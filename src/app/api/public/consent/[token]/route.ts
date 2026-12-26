@@ -53,9 +53,9 @@ export async function POST(req: Request, { params }: Params) {
     await tx.query(`UPDATE leads SET age_band = 'minor', consent = 'pending', consent_by = NULL WHERE id = $1`, [leadId]);
     const asked = await tx.query(`SELECT 1 AS x FROM timeline_events WHERE lead_id = $1 AND meta->>'linkFor' = 'parent' AND occurred_at > now() - interval '24 hours'`, [leadId]);
     if (!asked.rows[0]) {
-      await sealContact(tx, leadId, { kind: 'phone', value: phone, relation: 'parent' });
+      const contactId = await sealContact(tx, leadId, { kind: 'phone', value: phone, relation: 'parent' });
       // To the parent's phone only. The child is never given the parent's link.
-      await sendConsentLink(tx, leadId, null, 'parent', { route: 'whatsapp', masked: maskContact('phone', phone) });
+      await sendConsentLink(tx, leadId, null, 'parent', { route: 'whatsapp', masked: maskContact('phone', phone), contactId });
     }
     return reply({ ok: true, message: 'Thank you. We have sent your parent a message. We will write once they agree.' });
   });

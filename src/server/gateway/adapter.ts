@@ -8,13 +8,16 @@ export interface OutboundPayload {
 }
 
 export interface SendResult {
-  status: 'queued' | 'connected' | 'sent';
+  status: 'queued' | 'connected' | 'sent' | 'failed';
   simulated: boolean;
 }
 
 export interface ChannelAdapter {
   send(payload: OutboundPayload): Promise<SendResult>;
 }
+
+/** The site's own address, for links sent outside the app. */
+export const publicUrl = () => process.env.PUBLIC_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
 
 /**
  * Simulated adapter used when provider keys are not configured.

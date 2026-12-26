@@ -1,0 +1,6 @@
+# The only public door. It overwrites X-Real-IP, so a visitor can't pretend to be in the office.
+{$DOMAIN:localhost} {
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

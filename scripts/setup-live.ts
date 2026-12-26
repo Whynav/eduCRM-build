@@ -52,6 +52,16 @@ if (newPassword) {
   console.log('The new password works and is saved in .env.live. Your data and logins are unchanged.');
   process.exit(0);
 }
+if (process.argv.includes('--office')) {
+  // The office's internet address can change, mostly on mobile hotspots. This moves "Main Office" to where you are now.
+  const now = (await (await fetch('https://api.ipify.org')).text()).trim();
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(now)) { console.error('Could not find your internet address.'); process.exit(1); }
+  const r = await client.query(`UPDATE office_sites SET cidr = $1::cidr, active = true WHERE label = 'Main Office'`, [`${now}/32`]);
+  if (!r.rowCount) await client.query(`INSERT INTO office_sites (label, cidr, active) VALUES ('Main Office', $1::cidr, true)`, [`${now}/32`]);
+  await client.end();
+  console.log(`Your office network is now ${now}. Refresh the page.`);
+  process.exit(0);
+}
 const filled = (await client.query(`SELECT to_regclass('public.leads') IS NOT NULL AS y`)).rows[0].y;
 await client.end();
 if (filled && !process.argv.includes('--wipe')) {

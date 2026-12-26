@@ -136,38 +136,25 @@ export async function generateAiSummary(
     '</DATA>',
   ].join('\n');
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
+  // Google's servers are sometimes busy, so a second model gets one try before we fall back to plain rules.
+  for (const m of [...new Set([model, 'gemini-3.5-flash-lite'])]) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-        }),
-        signal: controller.signal,
-      }
-    );
-    if (!res.ok) {
-      console.warn(`AI summary skipped: ${model} answered ${res.status}`); // status only, never student text or the key
-      return rulesFallback(events, language, inputSeen);
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1000 } }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) { console.warn(`AI: ${m} answered ${res.status}`); continue; } // status only, never student text or the key
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      const parsed = parseAiJson(data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '');
+      if (parsed) return { ...parsed, model: m, inputSeen };
+      console.warn(`AI: ${m} sent an unreadable answer`);
+    } catch {
+      console.warn(`AI: ${m} did not answer in time`);
     }
-    const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    const parsed = parseAiJson(text);
-    if (!parsed) return rulesFallback(events, language, inputSeen);
-    return { ...parsed, model, inputSeen };
-  } catch {
-    console.warn(`AI summary skipped: ${model} did not answer in time`);
-    return rulesFallback(events, language, inputSeen);
-  } finally {
-    clearTimeout(timeout);
   }
+  return rulesFallback(events, language, inputSeen);
 }
 
 export type { AiNote };

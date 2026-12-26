@@ -6,7 +6,7 @@ import { ensureDeviceKeyPair, setStoredDeviceId } from '@/client/api';
 
 export default function EnrolPage() {
   const [code, setCode] = useState('');
-  const [label, setLabel] = useState('Office Browser');
+  const [label, setLabel] = useState('');
   const [status, setStatus] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [deviceId, setDeviceId] = useState('');
@@ -25,7 +25,7 @@ export default function EnrolPage() {
       const data = await res.json();
       if (!res.ok) {
         setStatus('error');
-        setMessage(data.message || 'Enrolment failed.');
+        setMessage(data.message || 'That did not work. Try again.');
         return;
       }
       setStoredDeviceId(data.deviceId);
@@ -33,8 +33,8 @@ export default function EnrolPage() {
       setStatus('done');
       setMessage(
         data.status === 'active'
-          ? 'Device registered and active. You can sign in now.'
-          : 'Device registered and pending manager approval.'
+          ? 'Device registered. You can sign in now.'
+          : 'Device registered. Your manager needs to approve it before you can sign in.'
       );
     } catch (err) {
       setStatus('error');
@@ -46,29 +46,30 @@ export default function EnrolPage() {
     <main className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-6 space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-[var(--ink)]">Enrol this device</h1>
+          <h1 className="text-lg font-semibold text-[var(--ink)]">Register this device</h1>
           <p className="text-sm text-[var(--muted)]">
-            Generates a non-extractable ECDSA P-256 key in this browser.
+            This browser gets its own key, which can’t be copied to another device.
           </p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Enrolment code</span>
+            <span className="text-xs font-medium text-[var(--muted)]">One-time code</span>
             <input
               type="text"
               required
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="BOOT-..."
+              placeholder="From your manager"
               className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm font-mono-tabular"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Device label</span>
+            <span className="text-xs font-medium text-[var(--muted)]">Name for this device</span>
             <input
               type="text"
               required
+              placeholder="Front desk laptop"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm"
@@ -79,7 +80,7 @@ export default function EnrolPage() {
             disabled={status === 'working'}
             className="w-full h-10 rounded-[6px] bg-[var(--action)] text-white text-sm font-medium disabled:opacity-60"
           >
-            {status === 'working' ? 'Enrolling...' : 'Enrol device'}
+            {status === 'working' ? 'Registering' : 'Register device'}
           </button>
         </form>
 
@@ -93,7 +94,7 @@ export default function EnrolPage() {
           >
             <p>{message}</p>
             {deviceId && (
-              <p className="mt-1 text-xs text-[var(--muted)] font-mono-tabular">ID: {deviceId}</p>
+              <p className="mt-1 text-xs text-[var(--muted)] font-mono-tabular">Device {deviceId.slice(0, 8)}</p>
             )}
           </div>
         )}

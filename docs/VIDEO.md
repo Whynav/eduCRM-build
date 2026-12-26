@@ -2,7 +2,7 @@
 
 About 380 words of speech. Record at 1440 wide, browser zoom 110%. Say it in your own words.
 
-**Before recording:** sign in on the laptop as Riya. Have a second browser open at `/login`. Put a phone on office Wi-Fi, registered and signed in. Dismiss old alerts. Never show a password, code or `.env` file.
+**Before recording:** sign in on the laptop as Riya. Have a second browser open at `/login`. Have a VPN app installed on the laptop, switched off: turning it on is the same as leaving the office. Dismiss old alerts. Never show a password, code or `.env` file.
 
 | Time | Show | Say |
 |---|---|---|
@@ -13,10 +13,10 @@ About 380 words of speech. Record at 1440 wide, browser zoom 110%. Say it in you
 | 1:05 | Web chat on the phone, reply from the desk, then a browser call | "This is a real chat, and a real call, in the browser. It's free, and neither side sees a number." |
 | 1:25 | Press Summarise, open "What the AI saw" | "The AI sums up the conversation and drafts a reply in the student's language. This is what it saw: no names, no numbers. A person always presses send." |
 | 1:40 | Second browser: sign in with the correct password, refused | "Now let's attack it. I have the right password, on the right Wi-Fi, but not a registered laptop. Refused." |
-| 1:55 | Phone: working on Wi-Fi, switch to mobile data, tap a student | "This phone is registered. Now I walk out of the office. Refused." |
+| 1:55 | Registered laptop: open a student, switch the VPN on, tap another student | "This laptop is registered. Now it leaves the office network. Same laptop, same login. Refused." |
 | 2:10 | `/control`: the alerts, then Check the log | "The manager sees both attempts. Every view is logged, and each entry is locked to the one before. If anyone edits one, it's named." |
 | 2:25 | An under-18 student, Ask for permission | "Many applicants are seventeen. Nobody can contact them until a parent agrees, and only the parent gets that link." |
 | 2:38 | Cost panel on `/control`, then the cost sheet | "Cost: sixty-two rupees per counsellor a month for the software. About two hundred with every call and message, at fifty counsellors." |
 | 2:50 | Back to the sealed contact | "The student gets a fast reply. The college keeps its data. And the number never leaves. EduCRM." |
 
-WhatsApp, SMS, phone and email are simulated in this build and say so on screen. Say it aloud if you show them.
+SMS, email and phone calls are simulated and say so on screen. WhatsApp messages are too, unless Meta's keys are set. Say it aloud if you show them.

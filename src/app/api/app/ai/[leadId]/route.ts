@@ -13,6 +13,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Repeats guarded()'s checks by hand, in the same order, for one reason: guarded() would hold the database during the AI call.
  * Runs in two short DB transactions so no database connection is held during the Gemini call.
  */
+export const maxDuration = 40;
+
 export async function POST(req: Request, context: { params: Promise<{ leadId: string }> }) {
   const { leadId } = await context.params;
   const db = await getDb();

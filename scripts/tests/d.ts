@@ -3,6 +3,7 @@
 // Run `npm run build` first, then: node --experimental-strip-types scripts/tests/d.ts
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -152,6 +153,37 @@ async function main() {
     const got = await (await fetch(`${BASE}/api/public/chat`, { headers: token })).json();
     assert.ok(got.replies[0].joinUrl.startsWith('/consent/'));
     console.log('PASS  a permission link reaches an open web chat');
+
+    // Real WhatsApp against a stand-in for Meta: signed in, answered out, never to a number that didn't write
+    const sentTo: { to: string; text: { body: string } }[] = [];
+    let refuse = false;
+    const meta = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (!refuse) sentTo.push(JSON.parse(b)); r.statusCode = refuse ? 400 : 200; r.end('{}'); }); });
+    await new Promise<void>((ok) => meta.listen(0, ok));
+    await start({ WHATSAPP_API: `http://127.0.0.1:${(meta.address() as { port: number }).port}`, WHATSAPP_TOKEN: 't', WHATSAPP_PHONE_ID: '55', WHATSAPP_APP_SECRET: 'app-secret', WHATSAPP_VERIFY_TOKEN: 'verify-me' });
+    const hook = (path: string) => fetch(`${BASE}/api/webhooks/meta${path}`);
+    assert.equal(await (await hook('?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=77')).text(), '77');
+    assert.equal((await hook('?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=77')).status, 403);
+    const wa = (id: string, body: string) => JSON.stringify({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '55' }, contacts: [{ wa_id: '919811177709', profile: { name: 'Wamika Test' } }], messages: [{ id, from: '919811177709', timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body } }] } }] }] });
+    const deliver = async (raw: string, key = 'app-secret') => (await fetch(`${BASE}/api/webhooks/meta`, { method: 'POST', headers: { 'x-hub-signature-256': `sha256=${crypto.createHmac('sha256', key).update(raw).digest('hex')}` }, body: raw })).status;
+    const first = wa('wamid.1', 'Hi, papa ka number 9811177708 hai');
+    assert.equal(await deliver(first, 'wrong'), 401);
+    assert.equal(await deliver(first), 200); assert.equal(await deliver(first), 200);
+    const wam = (await call('/api/app/leads?q=Wamika')).rows; assert.equal(wam.length, 1);
+    let open = await call(`/api/app/leads/${wam[0].id}`);
+    assert.equal(open.timeline.filter((e: any) => e.channel === 'whatsapp').length, 1, 'Meta retries must not repeat a message');
+    assert.ok(!/98111777/.test(JSON.stringify(open)), 'numbers stay sealed');
+    await call(`/api/app/consent/${wam[0].id}`, {});
+    assert.equal(sentTo[0]?.to, '919811177709'); const waLink = /\/consent\/\S+/.exec(sentTo[0].text.body)![0];
+    await pub(`/api/public${waLink}`, { action: 'submit', dob: '2000-01-01', agree: true });
+    open = await call(`/api/app/leads/${wam[0].id}`);
+    const self = open.contacts.find((c: any) => c.relation === 'student'), papa = open.contacts.find((c: any) => c.relation === 'father');
+    const say = (contactId: string, text: string) => call('/api/app/dispatch', { leadId: wam[0].id, contactId, channel: 'whatsapp', text });
+    assert.equal((await say(self.id, 'BBA fees are on the site.')).status, 'sent'); assert.equal(sentTo.length, 2);
+    await say(papa.id, 'Hello sir.'); assert.equal(sentTo.length, 2, 'a number that never wrote to us is not messaged');
+    refuse = true; assert.equal((await say(self.id, 'Second try')).error, 'invalid_input');
+    assert.ok(!JSON.stringify(await call(`/api/app/leads/${wam[0].id}`)).includes('Second try'), 'a refused message is not shown as sent');
+    meta.close();
+    console.log('PASS  real WhatsApp: only signed messages in, only to people who wrote, failures are never shown as sent');
 
     // Names stay out of what the AI sees
     const all = (await call('/api/app/leads')).rows as { id: string; displayName: string }[];

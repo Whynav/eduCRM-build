@@ -1,0 +1,26 @@
+# The whole CRM on one small server. See "Run it on your own server" in README.md
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: edu, POSTGRES_DB: edu, POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env}" }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U edu -h 127.0.0.1"], interval: 3s, retries: 20 }
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      DATABASE_URL: "postgres://edu:${DB_PASSWORD}@db:5432/edu"
+      DATABASE_PRIVATE: "1"
+      TRUSTED_PROXY: caddy
+      PUBLIC_URL: "https://${DOMAIN:-localhost}"
+    env_file: [.env]
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN:-localhost}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [app]
+    restart: unless-stopped
+volumes: { db: {}, caddy: {} }

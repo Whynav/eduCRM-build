@@ -3,7 +3,8 @@ import { randomToken, sha256Hex, type DbClient } from '@/server/db.ts';
 import { openContact } from '@/server/vault/index.ts';
 import { chooseRoute, kindOf, RATE } from '@/server/gateway/routes.ts';
 import { loadReach } from '@/server/gateway/reach.ts';
-import { getAdapter } from '@/server/gateway/adapter.ts';
+import { publicUrl } from '@/server/gateway/adapter.ts';
+import { adapterFor } from '@/server/gateway/whatsapp.ts';
 import { systemEvent } from '@/server/gateway/inbound.ts';
 import { offPlatform } from '@/server/gateway/off-platform.ts';
 import { badInput, parseObject, str } from '@/server/gateway/input.ts';
@@ -16,6 +17,8 @@ const channelOf = (route: Route, asked: Channel): Channel =>
   route === 'browser' ? (asked === 'video' ? 'video' : 'call') : route === 'phone' || route === 'whatsapp_out' ? 'call' : (route as Channel);
 /** Simulated calls have no real length, so they are logged and priced as three minutes and marked simulated. */
 const SIMULATED_CALL_SEC = 180;
+
+const notSent = () => badInput('WhatsApp did not accept this message. Try again, or use another channel.');
 
 export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'gateway.dispatch' }, async (ctx) => {
   const b = parseObject(ctx.bodyText) ?? {};
@@ -37,8 +40,8 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
   if (!chosen) return badInput('That route is not available for this contact. Pick another.');
   ctx.leadIds.push(lead.id);
 
-  return ctx.asOwner(async (tx): Promise<DispatchResult> => {
-    const deliver = async (route: Route, body: string) => getAdapter(route).send({
+  return ctx.asOwner(async (tx): Promise<DispatchResult | Response> => {
+    const deliver = async (route: Route, body: string) => (await adapterFor(tx, route, contact.id)).send({
       route, masked: contact.masked, text: body, toPlaintext: route === 'webchat' ? '' : await openContact(tx, contact.id),
     });
     const add = (route: Route, safeText: string, cost: number, meta: Record<string, unknown>) => addEvent(tx, lead.id, ctx.userId, channelOf(route, asked), route, safeText, cost, meta);
@@ -53,7 +56,8 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
         `INSERT INTO call_rooms (token_hash, lead_id, host_id, kind, expires_at) VALUES ($1,$2,$3,$4, now() + interval '2 hours') RETURNING id`,
         [sha256Hex(token), lead.id, ctx.userId, asked]
       );
-      const sent = await deliver(link.route, `${process.env.PUBLIC_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')}${joinUrl}`);
+      const sent = await deliver(link.route, `Your admissions counsellor is calling. Tap to join in your browser: ${publicUrl()}${joinUrl}`);
+      if (sent.status === 'failed') return notSent();
       await add(link.route, `Sent a private ${asked === 'video' ? 'video' : 'call'} link.`, link.costInr, {
         simulated: sent.simulated, ...(link.route === 'webchat' ? { chatId: reach.chatId, joinUrl } : {}),
       });
@@ -63,11 +67,12 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
       const sent = await deliver(chosen.route, '');
       const cost = (SIMULATED_CALL_SEC / 60) * RATE[chosen.route];
       const eventId = await add(chosen.route, chosen.route === 'phone' ? 'Phone call.' : 'WhatsApp call.', cost, { simulated: sent.simulated, durationSec: SIMULATED_CALL_SEC });
-      result = { eventId, status: sent.status, route: chosen.route, costInr: cost };
+      result = { eventId, status: 'connected', route: chosen.route, costInr: cost };
     } else {
       const sent = await deliver(chosen.route, text);
+      if (sent.status === 'failed') return notSent();
       const eventId = await add(chosen.route, text, chosen.costInr, { simulated: sent.simulated, ...(chosen.route === 'webchat' ? { chatId: reach.chatId } : {}) });
-      result = { eventId, status: sent.status, route: chosen.route, costInr: chosen.costInr };
+      result = { eventId, status: 'sent', route: chosen.route, costInr: chosen.costInr };
     }
 
     await tx.query(`UPDATE leads SET first_response_at = coalesce(first_response_at, now()) WHERE id = $1`, [lead.id]);

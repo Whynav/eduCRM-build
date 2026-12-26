@@ -96,7 +96,7 @@ export async function POST(req: Request) {
       return deny('off_network', {
         ip,
         action: 'device.enrol',
-        message: 'Outside the office network. A valid, unused 24-hour visitor code is required.',
+        message: 'This device is not on the office network. Connect to the office Wi-Fi and try again. Judges: use the visitor code you were given.',
       });
     }
     return NextResponse.json(visitorResult, { status: 201, headers: { 'Cache-Control': 'no-store' } });

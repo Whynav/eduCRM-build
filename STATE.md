@@ -4,7 +4,7 @@
 **Not yet tested:** a call across two networks, the Cloudflare relay, real WhatsApp or email.
 **Next:** record the video from docs/VIDEO.md.
 **Live URL:** https://educrm-build.vercel.app. Outsider refused, enrolment and manager sign-in work.
-**Known gaps:** real WhatsApp and email, Hindi labels, docker compose.
+**Known gaps:** WhatsApp needs Meta keys. Calls need Cloudflare relay keys on many mobile networks. Email, SMS and phone are simulated. Hindi labels on the staff screens. `docker-compose.yml` has not been run.
 **Hosting:** the demo database is Supabase in Ireland (eu-west-1), so Vercel runs in Dublin (dub1) beside it. Test data only. Do not claim the demo keeps data in India; Mumbai is the production plan.
 **Decisions:** no lead scoring; no Supabase client library; no demo toggles; plain words in src/components/words.ts, never code names on screen.
 

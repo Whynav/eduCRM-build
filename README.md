@@ -45,7 +45,8 @@ New students go to a counsellor by course, then language, then who has the fewes
 |---|---|
 | Web chat, inquiry form, walk-in | Real |
 | Voice call and video in the browser | Real |
-| WhatsApp, SMS, phone, email | Simulated provider, real gateway. Marked "simulated" on every message |
+| WhatsApp messages | Real through Meta's Cloud API when its keys are set, otherwise simulated |
+| SMS, email, phone and WhatsApp calls | Simulated provider, real gateway. Marked "simulated" on every message |
 | Parent's identity check | Simulated |
 
 The simulator sends a signed event to the same address a real provider would use, so going live means adding a provider, not rebuilding the CRM.
@@ -64,6 +65,21 @@ npm run dev      # http://localhost:3000
 Optional: `GEMINI_API_KEY` in `.env.local` turns on AI summaries. Without it, a simple rules-based summary is used and labelled so.
 
 To host it: `npm run setup:live` fills an empty Postgres database and writes the settings to paste into your host.
+
+If the office's internet address changes, run `npm run office` from the office to move the allowed network to it.
+
+### Optional connections
+| What | Settings |
+|---|---|
+| Real WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. Webhook address: `/api/webhooks/meta`, field `messages` |
+| Private relay for calls, needed on many mobile networks | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` from Cloudflare Realtime |
+| AI summaries | `GEMINI_API_KEY` |
+
+### Run it on your own server
+`docker-compose.yml` puts the app, Postgres and HTTPS on one small server. This is the setup our cost sheet prices. The live demo runs on Vercel, and this file has not been run on a real server yet.
+1. In `.env`, set `DOMAIN`, `DB_PASSWORD`, `DATA_MODE`, `VAULT_KEY`, `INDEX_KEY`, `AUDIT_KEY` and `WEBHOOK_SECRET`. Make each key with `openssl rand -base64 32`, and the password with `openssl rand -hex 24`.
+2. `docker compose up -d --build`
+3. First time only, from the server: `docker compose run --rm -e SEED_LIVE=1 -e SEED_CONFIRM_WIPE=yes -e OFFICE_CIDR=<office address>/32 -e SEED_MANAGER_PASSWORD=<choose> -e SEED_STAFF_PASSWORD=<choose> app npm run seed`. This empties the database and fills it with test students.
 
 ## Tests
 ```bash

@@ -148,7 +148,7 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 **Phase 2, one agent**
 - [x] 2.1 AI panel and off-platform guard
 - [x] 2.2 Under-18 consent, erasure, judge access
-- [ ] 2.3 Real WhatsApp and email adapters, if keys are available
+- [x] 2.3 Real WhatsApp adapter, needs keys. Email stays simulated
 - [ ] 2.4 Tests 7 to 14, Hindi labels, visual polish, `docker compose`, README
 
 **If short of time, cut in this order:** judge access (offer screen share), purge action (keep hide), Hindi labels, real email, real WhatsApp. Never cut Phase 0, the sealed contact, browser calls or the cost meter.

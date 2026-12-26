@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import type { DbClient } from '../db.ts';
-import { getAdapter } from '../gateway/adapter.ts';
+import { publicUrl } from '../gateway/adapter.ts';
+import { adapterFor } from '../gateway/whatsapp.ts';
+import { openContact } from '../vault/index.ts';
 import { RATE } from '../gateway/routes.ts';
 import type { Route } from '@contracts/edu-crm.ts';
 
@@ -60,11 +62,15 @@ export function verifyConsentToken(token: string): ConsentTokenPayload | null {
  * so a counsellor who could open it could approve a child themselves.
  */
 export async function sendConsentLink(
-  tx: DbClient, leadId: string, actorId: string | null, to: 'student' | 'parent', chosen: { route: Route; chatId?: string | null; masked: string }
+  tx: DbClient, leadId: string, actorId: string | null, to: 'student' | 'parent', chosen: { route: Route; chatId?: string | null; masked: string; contactId: string }
 ): Promise<number> {
   const link = `/consent/${createConsentToken(leadId, to)}`;
   const costInr = RATE[chosen.route];
-  const sent = await getAdapter(chosen.route).send({ route: chosen.route, toPlaintext: '', masked: chosen.masked, text: 'consent link' });
+  const sent = await (await adapterFor(tx, chosen.route, chosen.contactId)).send({
+    route: chosen.route, toPlaintext: chosen.route === 'webchat' ? '' : await openContact(tx, chosen.contactId), masked: chosen.masked,
+    text: `The admissions office needs your permission before it can reply. Please confirm here: ${publicUrl()}${link}`,
+  });
+  if (sent.status === 'failed') throw new Error('WhatsApp did not accept the permission link');
   await tx.query(
     `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, actor_id, route, cost_inr) VALUES ($1, $2, 'out', $3, $4::jsonb, $5, $2, $6)`,
     [
