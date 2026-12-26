@@ -8,7 +8,7 @@ About 380 words of speech. Record at 1440 wide, browser zoom 110%. Say it in you
 |---|---|---|
 | 0:00 | A student's timeline, zoom on the message with the sealed number | "A student writes: talk to papa, his number is nine eight seven. Most CRMs hide the number in the contact field. But it's still sitting right here in the chat. In EduCRM, it isn't." |
 | 0:15 | Press the call button on the sealed contact | "Counsellors do the whole job without ever seeing a phone number. This is EduCRM." |
-| 0:25 | Type a message in Simulator with a number in words, then open that student | "Watch. I'll write the number in Hindi words. It arrives sealed. The real number is encrypted and never reaches this screen." |
+| 0:25 | On your phone, WhatsApp the college number: a question plus a number in Hindi words. Then open that student | "Watch. I'll write the number in Hindi words. It arrives sealed. The real number is encrypted and never reaches this screen." |
 | 0:45 | Scroll one student's timeline: WhatsApp, email, call, walk-in | "Calls, WhatsApp, SMS, email, web chat, video, walk-ins. Seven channels, one timeline. New students go to the right counsellor by course and language." |
 | 1:05 | Web chat on the phone, reply from the desk, then a browser call | "This is a real chat, and a real call, in the browser. It's free, and neither side sees a number." |
 | 1:25 | Press Summarise, open "What the AI saw" | "The AI sums up the conversation and drafts a reply in the student's language. This is what it saw: no names, no numbers. A person always presses send." |
@@ -19,4 +19,4 @@ About 380 words of speech. Record at 1440 wide, browser zoom 110%. Say it in you
 | 2:38 | Cost panel on `/control`, then the cost sheet | "Cost: thirty-six rupees per counsellor a month for the software. About one seventy-six with every call and message, at fifty counsellors." |
 | 2:50 | Back to the sealed contact | "The student gets a fast reply. The college keeps its data. And the number never leaves. EduCRM." |
 
-Phone calls are simulated and say so on screen. WhatsApp, email and SMS are real only if they show as Connected on `/control`. Run `npm run fresh` just before recording, so students don't all look late. Say it aloud if you show them.
+Phone calls are simulated and say so on screen. WhatsApp, email and the browser call are real and tested. Run `npm run fresh` just before recording, so students don't all look late. Say it aloud if you show them.

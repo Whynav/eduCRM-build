@@ -3,12 +3,13 @@
 export type FoundContact = { kind: 'phone' | 'email'; value: string };
 const WORDS: Record<string, number> = { zero:0, oh:0, shunya:0, one:1, ek:1, two:2, do:2, three:3, teen:3, four:4, char:4, chaar:4,
   five:5, paanch:5, panch:5, six:6, chhe:6, che:6, chhah:6, seven:7, saat:7, sat:7, eight:8, aath:8, nine:9, nau:9 };
-const EMAIL = /[\w.+-]+\s*(?:@|\(at\)|\[at\]|\sat\s)\s*[\w-]+(?:\s*(?:\.|\sdot\s)\s*[a-z]{2,})+/gi;
+// The last part stops me at riya dot sharma at gmail dot com from being read as me@riya.sharma.
+const EMAIL = /[\w.+-]+(?:\s+dot\s+[\w.+-]+)*\s*(?:@|\(at\)|\[at\]|\sat\s)\s*[\w-]+(?:\s*(?:\.|\sdot\s)\s*[a-z]{2,})+(?![a-z])(?!\s+at\s)/gi;
 type Part = { s: string; d: string };
 
 export function redact(text: string, place: (c: FoundContact) => string): string {
   let t = text.normalize('NFKC').replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)));
-  t = t.replace(EMAIL, m => place({ kind: 'email', value: m.replace(/\s*(\(at\)|\[at\]|\sat\s)\s*/i, '@').replace(/\sdot\s/gi, '.').replace(/\s/g, '').toLowerCase() }));
+  t = t.replace(EMAIL, m => place({ kind: 'email', value: m.replace(/\s*(\(at\)|\[at\]|\sat\s)\s*/i, '@').replace(/\s+dot\s+/gi, '.').replace(/\s/g, '').toLowerCase() }));
   let run: Part[] = [], out = '', repeat = 1;
   const flush = () => {
     const digits = run.map(r => r.d).join('').replace(/^(?:0091|91|0)(?=[6-9]\d{9}$)/, '');

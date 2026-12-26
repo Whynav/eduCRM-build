@@ -36,6 +36,7 @@ const sms: ChannelAdapter = {
 
 /**
  * Real only when this very contact wrote to us on the same channel. For WhatsApp that must be within 24 hours, its own rule for replies.
+ * A text may also go to a number that wrote to us on WhatsApp: it is the same proven number.
  * It also means an invented student's number or address can never be messaged by accident.
  */
 export async function adapterFor(owner: DbClient, route: Route, contactId: string): Promise<ChannelAdapter> {
@@ -43,7 +44,7 @@ export async function adapterFor(owner: DbClient, route: Route, contactId: strin
   if (!real) return getAdapter(route);
   const wrote = await owner.query(
     `SELECT 1 AS x FROM timeline_events e JOIN contacts c ON c.lead_id = e.lead_id
-     WHERE c.id = $1 AND e.channel = $2 AND e.meta->>'realFrom' = c.blind_index AND e.occurred_at > now() - ($3 || ' hours')::interval LIMIT 1`,
+     WHERE c.id = $1 AND (e.channel = $2 OR $2 = 'sms') AND e.meta->>'realFrom' = c.blind_index AND e.occurred_at > now() - ($3 || ' hours')::interval LIMIT 1`,
     [contactId, route, route === 'whatsapp' ? '24' : '720']);
   return wrote.rows[0] ? real : getAdapter(route);
 }

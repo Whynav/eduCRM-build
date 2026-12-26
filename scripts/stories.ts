@@ -8,6 +8,9 @@ export type StoryEvent = {
 };
 type Who = { i: number; first: string; course: string; city: string; stage: string; hindi: boolean; phone: string; fatherPhone: string; email: string };
 
+/** The same made-up fees the AI is given in contracts/college.json. */
+const FEE: Record<string, string> = { BBA: '95,000', BCA: '90,000', 'B.Com Hons': '70,000', 'B.Tech CS': '1,60,000', 'B.Des': '1,40,000', MBA: '2,40,000' };
+
 const DIGITS = ['zero', 'ek', 'do', 'teen', 'char', 'paanch', 'chhe', 'saat', 'aath', 'nau'];
 const spoken = (phone: string) => phone.slice(-10).split('').map((d) => DIGITS[Number(d)]).join(' ');
 const spaced = (phone: string) => `${phone.slice(-10, -5)} ${phone.slice(-5)}`;
@@ -34,7 +37,7 @@ export function story(w: Who): StoryEvent[] {
     call('whatsapp_in', 214, `Student called. Comparing us with two colleges in ${w.city}. Placement record matters most.`),
   ];
   const more: StoryEvent[] = [
-    msg('whatsapp', 'out', w.hindi ? `Namaste ${w.first}, ${w.course} ki fee ₹1,45,000 per year hai, aur hostel ₹68,000. Kya main aaj call karun?` : `Hi ${w.first}, ${w.course} is ₹1,45,000 a year and the hostel is ₹68,000. Shall I call you today?`),
+    msg('whatsapp', 'out', w.hindi ? `Namaste ${w.first}, ${w.course} ki fee ₹${FEE[w.course] ?? '95,000'} per year hai, aur hostel ₹85,000. Kya main aaj call karun?` : `Hi ${w.first}, ${w.course} is ₹${FEE[w.course] ?? '95,000'} a year and the hostel is ₹85,000. Shall I call you today?`),
     call(w.i % 3 === 0 ? 'whatsapp_out' : 'browser', 180 + (w.i * 37) % 420, `Explained the ${w.course} syllabus and fee instalments. Father wants to see last year's placements.`),
     msg('email', 'out', `Attached the ${w.course} placement report and the instalment plan we discussed.`, { subject: 'Placement report' }),
     msg('whatsapp', 'in', w.hindi ? 'Report mil gayi, thank you. Saturday ko campus dekh sakte hain?' : 'Got the report, thank you. Can we see the campus on Saturday?'),

@@ -42,3 +42,5 @@ h1, h2 { text-wrap: balance; }
 @keyframes appear { from { opacity: 0; transform: translateY(4px); } }
 .appear { animation: appear 160ms ease-out; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* Phones: iPhones zoom in on fields smaller than 16px, and thumbs need taller targets. */
+@media (max-width: 640px) { input:not([type="checkbox"]), select, textarea { font-size: 16px !important; min-height: 44px; } }

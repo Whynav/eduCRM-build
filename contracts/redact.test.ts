@@ -14,3 +14,11 @@ for (const [t, out, v] of [
 ] as const) test(t, () => { const r = run(t); assert.equal(r.out, out); assert.equal(r.f[0]?.value ?? null, v); });
 test('two contacts', () => assert.equal(run('me 9876543210, papa 9123456780').f.length, 2));
 test('already redacted text is stable', () => { const s = 'call {{contact:0a1b2c3d-1111-4222-8333-987654321098}}'; assert.equal(run(s).out, s); });
+
+test('an email written in words is sealed whole', () => {
+  const seen: string[] = [];
+  assert.equal(redact('Mail me at riya dot sharma at gmail dot com please', (c) => { seen.push(c.value); return 'X'; }), 'Mail me at X please');
+  assert.deepEqual(seen, ['riya.sharma@gmail.com']);
+  seen.length = 0; redact('riya@x.co.in or a (at) b.com', (c) => { seen.push(c.value); return 'X'; });
+  assert.deepEqual(seen, ['riya@x.co.in', 'a@b.com']);
+});

@@ -58,7 +58,7 @@ const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   off_network: { status: 403, message: 'Access refused: you are not on a registered office network.' },
   no_session: { status: 401, message: 'Sign in required. Your session is missing.' },
   session_expired: { status: 401, message: 'Your session expired. Sign in again.' },
-  device_unregistered: { status: 403, message: 'This device is not registered. Enrol it on the office network.' },
+  device_unregistered: { status: 403, message: 'This device is not registered. Register it on the office network.' },
   device_pending: { status: 403, message: 'This device is awaiting manager approval.' },
   device_revoked: { status: 403, message: 'This device has been revoked. Contact your manager.' },
   device_mismatch: { status: 403, message: 'Session belongs to a different device. Sign in on this device.' },

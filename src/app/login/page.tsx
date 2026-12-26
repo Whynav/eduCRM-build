@@ -36,14 +36,14 @@ export default function LoginPage() {
       <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-6 space-y-4">
         <div className="space-y-1">
           <h1 className="text-lg font-semibold text-[var(--ink)]">Sign in</h1>
-          <p className="text-sm text-[var(--muted)]">Office network and enrolled device required.</p>
+          <p className="text-sm text-[var(--muted)]">Works only on a registered device, on the office network.</p>
         </div>
 
         {!deviceId && (
           <div className="p-3 rounded-[6px] border border-[var(--warning)] text-sm text-[var(--warning)]">
-            No enrolled device found in this browser.{' '}
+            This browser is not registered yet.{' '}
             <Link href="/enrol" className="underline font-medium">
-              Enrol device
+              Register it
             </Link>
           </div>
         )}
@@ -87,7 +87,7 @@ export default function LoginPage() {
 
         <div className="pt-2 border-t border-[var(--line)] flex justify-between text-sm">
           <Link href="/enrol" className="text-[var(--action)] font-medium">
-            Enrol device
+            Register this device
           </Link>
           <Link href="/" className="text-[var(--muted)]">
             Home
