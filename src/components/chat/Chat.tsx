@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/icons';
+import { btnPrimary } from '@/components/ui';
 
 type Line = { id: string; mine: boolean; text: string; joinUrl?: string | null };
-const input = 'w-full h-11 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-base';
+const input = 'w-full h-11 px-4 rounded-[var(--r-control)] border border-[var(--field)] bg-[var(--surface)] text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)]';
 
 /** `guest` is the one-step version for judges and visitors: a first name and a message. Test data only. */
 export function Chat({ guest = false }: { guest?: boolean }) {
@@ -41,54 +43,173 @@ export function Chat({ guest = false }: { guest?: boolean }) {
   useEffect(() => { if (mine.length) { setLines((l) => [...l, ...mine]); setMine([]); } }, [mine]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [lines]);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitMessage() {
     if (!text.trim() || busy) return;
     setBusy(true);
     setError('');
     try {
       const res = await fetch('/api/public/chat', {
-        method: 'POST', headers: token ? { 'x-chat-token': token } : {}, body: JSON.stringify(token ? { text } : guest ? { guest: true, name: form.name, consent: form.consent, text } : { ...form, text }),
+        method: 'POST',
+        headers: token ? { 'x-chat-token': token } : {},
+        body: JSON.stringify(token ? { text } : guest ? { guest: true, name: form.name, consent: form.consent, text } : { ...form, text }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.message); return; }
       if (data.token) setToken(data.token);
       setMine([{ id: crypto.randomUUID(), mine: true, text }]);
       setText('');
-    } catch { setError('You seem to be offline. Your message was not sent.'); } finally { setBusy(false); }
+    } catch {
+      setError('You seem to be offline. Your message was not sent.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void submitMessage();
   }
 
   return (
-    <main className="min-h-dvh flex justify-center sm:p-6">
-      <div className="w-full max-w-md bg-[var(--surface)] sm:border border-[var(--line)] sm:rounded-[6px] flex flex-col min-h-dvh sm:min-h-0 sm:h-[640px]">
-        <header className="px-5 py-4 border-b border-[var(--line)]">
-          <h1 className="text-lg font-semibold">{guest ? 'Write to the college' : 'Chat with admissions'}</h1>
-          <p className="text-sm text-[var(--muted)]">A counsellor replies here. Keep this page open.</p>
+    <main className="min-h-dvh flex justify-center bg-[var(--surface)] sm:bg-[var(--bg)] sm:p-6">
+      <div className="w-full max-w-md bg-[var(--surface)] sm:rounded-[var(--r-panel)] sm:shadow-[var(--shadow-panel)] flex flex-col min-h-dvh sm:min-h-0 sm:h-[680px]">
+        <header className="shrink-0 px-5 pt-6 pb-4 border-b border-[var(--line)]">
+          <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">
+            {guest ? 'Write to the college' : 'Chat with admissions'}
+          </h1>
+          <p className="mt-1 text-[14px] leading-[20px] text-[var(--muted)]">
+            A counsellor replies here. Keep this page open.
+          </p>
         </header>
-        <div className="flex-1 overflow-y-auto p-5 space-y-2" aria-live="polite">
+
+        <div className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-3" aria-live="polite">
           {!token && !lines.length ? (
-            <div className="space-y-3">
-              <label className="block text-sm space-y-1"><span>{guest ? 'Your first name, or a made-up one' : 'Your name'}</span><input className={input} value={form.name} autoComplete="name" onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-              {!guest && <>
-              <label className="block text-sm space-y-1"><span>Mobile number</span><input className={input} inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-              <label className="block text-sm space-y-1"><span>Date of birth</span><input type="date" className={input} value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} /></label>
-              </>}
-              <label className="flex gap-3 items-start text-sm py-1"><input type="checkbox" className="mt-0.5 size-5 accent-[var(--action)]" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} />
-                {guest ? <span>I’m 18 or over, and I’m only trying this out.</span> : <span>You can store my details and contact me about admissions.<br /><span lang="hi" className="text-[var(--muted)]">आप मेरी जानकारी रख सकते हैं और प्रवेश के बारे में मुझसे संपर्क कर सकते हैं।</span></span>}</label>
-              {guest ? <p className="text-[13px] text-[var(--muted)]">Write anything a student might. Put a made-up phone number in it, any way you like, and watch what the counsellor gets.</p> : <p className="text-xs text-[var(--muted)]">Under 18? We will ask a parent to agree before we reply.</p>}
+            <div className="space-y-4">
+              <label className="block text-[14px] space-y-2">
+                <span className="font-medium">{guest ? 'Your first name, or a made-up one' : 'Your name'}</span>
+                <input
+                  className={input}
+                  value={form.name}
+                  autoComplete="name"
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </label>
+              {!guest && (
+                <>
+                  <label className="block text-[14px] space-y-2">
+                    <span className="font-medium">Mobile number</span>
+                    <input
+                      className={input}
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    />
+                  </label>
+                  <label className="block text-[14px] space-y-2">
+                    <span className="font-medium">Date of birth</span>
+                    <input
+                      type="date"
+                      className={input}
+                      value={form.dob}
+                      onChange={(e) => setForm({ ...form, dob: e.target.value })}
+                    />
+                  </label>
+                </>
+              )}
+              <label className="flex gap-3 items-start text-[14px] leading-[20px] py-1">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 accent-[var(--action)] shrink-0"
+                  checked={form.consent}
+                  onChange={(e) => setForm({ ...form, consent: e.target.checked })}
+                />
+                {guest ? (
+                  <span>I’m 18 or over, and I’m only trying this out.</span>
+                ) : (
+                  <span>
+                    You can store my details and contact me about admissions.<br />
+                    <span lang="hi" className="text-[var(--muted)]">
+                      आप मेरी जानकारी रख सकते हैं और प्रवेश के बारे में मुझसे संपर्क कर सकते हैं।
+                    </span>
+                  </span>
+                )}
+              </label>
+              {guest ? (
+                <p className="text-[13px] leading-[20px] text-[var(--muted)]">
+                  Write anything a student might. Put a made-up phone number in it, any way you like, and watch what the counsellor gets.
+                </p>
+              ) : (
+                <p className="text-[13px] leading-[20px] text-[var(--muted)]">
+                  Under 18? We will ask a parent to agree before we reply.
+                </p>
+              )}
             </div>
-          ) : lines.map((l) => (
-            <div key={l.id} className={`max-w-[85%] w-fit px-3 py-2 rounded-[6px] text-[15px] whitespace-pre-wrap break-words ${l.mine ? 'ml-auto bg-[var(--action)] text-white' : 'bg-[var(--bg)]'}`}>
-              {l.joinUrl?.startsWith('/join/') ? 'Your counsellor is calling you here.' : l.joinUrl ? 'Before we can reply, please confirm your age and permission.' : l.text}
-              {l.joinUrl && /^\/(join|consent)\//.test(l.joinUrl) && <a href={l.joinUrl} target="_blank" rel="noreferrer" className="mt-2 h-10 px-4 flex items-center justify-center rounded-[6px] bg-[var(--action)] text-white text-sm font-medium">{l.joinUrl.startsWith('/join/') ? 'Join the call' : 'Confirm'}</a>}
-            </div>
-          ))}
+          ) : (
+            lines.map((l, idx) => {
+              const isLastMine = l.mine && idx === lines.length - 1;
+              return (
+                <div key={l.id} className={`appear flex flex-col ${l.mine ? 'items-end' : 'items-start'}`}>
+                  <div
+                    className={`max-w-[85%] w-fit px-4 py-2.5 rounded-[var(--r-block)] text-[16px] leading-[24px] whitespace-pre-wrap break-words ${
+                      l.mine ? 'bg-[var(--ink)] text-[var(--on-action)]' : 'bg-[var(--bg)] text-[var(--ink)]'
+                    }`}
+                  >
+                    {l.joinUrl?.startsWith('/join/')
+                      ? 'Your counsellor is calling you here.'
+                      : l.joinUrl
+                        ? 'Before we can reply, please confirm your age and permission.'
+                        : l.text}
+                    {l.joinUrl && /^\/(join|consent)\//.test(l.joinUrl) && (
+                      <a
+                        href={l.joinUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${btnPrimary} mt-2.5 h-11 px-5 w-full`}
+                      >
+                        {l.joinUrl.startsWith('/join/') ? 'Join the call' : 'Confirm'}
+                      </a>
+                    )}
+                  </div>
+                  {isLastMine && (
+                    <span className="mt-1 px-1 text-[13px] text-[var(--muted)]">Sent</span>
+                  )}
+                </div>
+              );
+            })
+          )}
           <div ref={end} />
         </div>
-        {error && <p role="alert" className="px-5 pb-2 text-sm text-[var(--blocked)]">{error}</p>}
-        <form onSubmit={send} className="p-4 border-t border-[var(--line)] flex gap-2">
-          <input aria-label="Message" placeholder={guest ? 'Write like a student would' : 'Ask about courses, fees or hostel'} className={input} value={text} onChange={(e) => setText(e.target.value)} />
-          <button disabled={busy} className="h-11 px-5 rounded-[6px] bg-[var(--action)] text-white font-medium disabled:opacity-60">Send</button>
+
+        {error && (
+          <p role="alert" className="px-5 pb-2 text-[14px] text-[var(--blocked)]">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={onSubmit} className="shrink-0 p-4 pt-2">
+          <div className="rounded-[var(--r-control)] bg-[var(--bg)] p-3 space-y-2 focus-within:outline-2 focus-within:outline-[var(--action)] focus-within:outline-offset-2">
+            <textarea
+              rows={3}
+              aria-label="Message"
+              placeholder={guest ? 'Write like a student would' : 'Ask about courses, fees or hostel'}
+              className="w-full resize-none bg-transparent px-1 py-0.5 text-[16px] leading-[24px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void submitMessage();
+                }
+              }}
+            />
+            <div className="flex justify-end">
+              <button type="submit" disabled={busy || !text.trim()} className={`${btnPrimary} h-11 px-5`}>
+                <Icon name="send" />
+                Send
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     </main>
