@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { LeadRow } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
+import { IconSelect } from '@/components/IconSelect';
 import { btnSecondary, panel, tabDarkActive, tabDarkIdle } from '@/components/ui';
 import { CHANNEL, needLabel, STAGE, STAGES } from './format';
 
@@ -23,7 +24,8 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
   return (
     <nav aria-label="Students" className={`${panel} flex flex-col min-h-0 h-full overflow-hidden`}>
       <div className="p-3 space-y-2.5 shrink-0">
-        <label className="relative block">
+        <div className="flex items-center gap-1">
+        <label className="relative block flex-1 min-w-0">
           <span className="sr-only">Search students by name</span>
           <Icon name="search" className="size-4 absolute left-3.5 top-3 text-[var(--muted)]" />
           <input
@@ -35,7 +37,12 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
             className="w-full h-10 pl-10 pr-3.5 rounded-full bg-[var(--bg)] text-[14px] text-[var(--ink)] placeholder:text-[var(--muted)]"
           />
         </label>
-        <div className="flex items-center gap-1 overflow-x-auto" role="group" aria-label="Show">
+        <IconSelect label="Show one stage" icon="filter" value={filters.stage} onChange={(stage) => setFilters({ ...filters, stage })}>
+          <option value="">Every stage</option>
+          {STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}
+        </IconSelect>
+        </div>
+        <div className="flex items-center gap-0.5" role="group" aria-label="Show">
           {DUE.map(([v, label]) => (
             <button
               key={v}
@@ -62,7 +69,7 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
           </label>
         )}
       </div>
-      <ul className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 space-y-0.5" aria-busy={loading}>
+      <ul className="relative flex-1 overflow-y-auto overscroll-contain px-2 pb-2 space-y-0.5" aria-busy={loading}>
         {rows === null && Array.from({ length: 8 }, (_, i) => (
           <li key={i} className="h-[64px] px-3 py-3 rounded-[var(--r-block)] space-y-2">
             <div className="h-3.5 w-2/5 bg-[var(--bg)] rounded-full" />
@@ -95,7 +102,7 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
                   <span className="truncate">
                     {l.course === 'Not said yet' ? 'Course not known' : l.course}, {l.language}
                   </span>
-                  {l.ageBand === 'minor' && <span className="ml-auto whitespace-nowrap text-[var(--ink)] font-medium">Under 18</span>}
+                  {l.ageBand === 'minor' && <span className="ml-auto whitespace-nowrap">Under 18</span>}
                 </span>
               </button>
             </li>

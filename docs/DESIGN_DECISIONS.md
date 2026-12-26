@@ -17,3 +17,5 @@ Choices nobody asked for, and what else was considered. Add a row whenever you m
 | Visible edge on form fields | The reference's borderless fields are hard to find when empty | Grey fill only |
 | One shared class module (`src/components/ui.ts`) | Keeps button, tab, field and panel radii/heights consistent across every page | Repeating utility strings per component |
 | Full-width 44px yellow pill in side panel, 30px inline with 40px hit area | Matches `DESIGN.md` target while preserving phone-size click targets inside chat bubbles | Identical 36px chips everywhere |
+| Filter and call type become icon buttons where space is short | Keeps every control without a second row | Hiding them, wrapping to two rows |
+| Masked usernames get a yellow pill too | One rule: sealed is yellow | Plain "[username sealed]" text |

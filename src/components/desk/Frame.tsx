@@ -74,7 +74,7 @@ export function Refusal({ error }: { error: ApiError }) {
 export function Watermark({ me }: { me: Me }) {
   const url = useMemo(() => {
     const line = `${me.user.name}  ${me.perimeter.deviceLabel}  ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}`.replace(/[<>&"']/g, '');
-    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="460" height="230"><text x="10" y="150" transform="rotate(-18 230 115)" font-family="sans-serif" font-size="14" fill="#0a0a0a" fill-opacity="0.045">${line}</text></svg>`)}")`;
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="460" height="230"><text x="10" y="150" transform="rotate(-18 230 115)" font-family="sans-serif" font-size="14" fill="#0a0a0a" fill-opacity="0.06">${line}</text></svg>`)}")`;
   }, [me]);
   return <div aria-hidden className="pointer-events-none absolute inset-0 z-10 rounded-[var(--r-panel)] overflow-hidden" style={{ backgroundImage: url }} />;
 }

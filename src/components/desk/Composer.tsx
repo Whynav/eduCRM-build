@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Route, RouteOption, SealedContact as Contact } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
+import { IconSelect } from '@/components/IconSelect';
 import { btnIcon, btnPrimary, btnSecondary } from '@/components/ui';
 
 /** One grey block with everything for sending inside it. Send is the only black button. */
@@ -38,7 +39,7 @@ export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
         value={value}
         onChange={(e) => set(e.target.value as Route)}
         title={list.find((o) => o.route === value)?.why}
-        className="h-10 px-3 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[13px] font-medium text-[var(--ink)] max-w-[180px]"
+        className="h-10 px-3 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[13px] font-medium text-[var(--ink)] max-w-[132px] xl:max-w-[180px]"
       >
         {list.map((o) => (
           <option key={o.route} value={o.route} disabled={!o.allowed}>
@@ -51,7 +52,7 @@ export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
 
   return (
     <div className="shrink-0 px-4 pb-4 pt-2">
-      <div className={`rounded-[var(--r-control)] p-3 space-y-2 ${note ? 'bg-[var(--note)] border border-[var(--line)]' : 'bg-[var(--bg)]'}`}>
+      <div className={`rounded-[var(--r-control)] p-3 space-y-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-[var(--action)] ${note ? 'bg-[var(--note)] border border-[var(--line)]' : 'bg-[var(--bg)]'}`}>
         {blocked && !note && (
           <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-block)] bg-[var(--surface)] text-[14px] text-[var(--ink)]">
             <p>{blocked}</p>
@@ -88,6 +89,9 @@ export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
             {!note && call && (
               <>
                 <span className="hidden xl:inline-flex">{pick('Call by', calls, call.route, setLine)}</span>
+                <IconSelect label={`Call by: ${call.label}`} icon="down" value={call.route} onChange={(v) => setLine(v as Route)} className="xl:hidden bg-[var(--surface)] border border-[var(--line)]">
+                  {calls.map((o) => <option key={o.route} value={o.route} disabled={!o.allowed}>{o.label}{o.allowed ? '' : `. ${o.why}`}</option>)}
+                </IconSelect>
                 <button
                   type="button"
                   disabled={busy}

@@ -12,8 +12,17 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
   const box = useRef<HTMLDivElement>(null);
   const last = events.at(-1)?.id;
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [last]);
+  // The message box can grow and squeeze this area. Keep the newest message in view when it does.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => el.scrollTo({ top: el.scrollHeight }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   const byId = new Map(contacts.map((c) => [c.id, c]));
-  const text = (t: string) => t.split(/(\{\{contact:[^}]+\}\})/g).map((part, i) => {
+  const text = (t: string) => t.split(/(\{\{contact:[^}]+\}\}|\[username sealed\])/g).map((part, i) => {
+    if (part === '[username sealed]') return <span key={i} className="inline-flex items-center gap-1.5 h-[30px] px-2.5 align-middle rounded-full bg-[var(--seal)] text-[var(--ink)] text-[14px]"><Icon name="lock" className="size-3.5" />Username</span>;
     const id = /^\{\{contact:([^}]+)\}\}$/.exec(part)?.[1];
     const c = id ? byId.get(id) : undefined;
     return id ? (
@@ -59,7 +68,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
               )}
               {e.direction === 'internal' && !isNote ? (
                 <p className="text-center text-[13px] text-[var(--muted)]">
-                  {e.safeText}{e.actorName ? `, ${e.actorName}` : ''}, {time(e.occurredAt)}
+                  {e.safeText.replace(/\.$/, '')}{e.actorName ? `, ${e.actorName}` : ''}, {time(e.occurredAt)}
                 </p>
               ) : (
                 <div className={`flex flex-col ${mine && !isNote ? 'items-end' : 'items-start'}`}>

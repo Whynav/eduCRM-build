@@ -86,6 +86,14 @@ Prove tests 10 and 12, plus every refusal above, in `scripts/tests/d.ts`, and ad
 > 5. **`/team`, `/simulator`, `/login`, `/enrol`, the front page `/`, `/apply`, `/walkin`, `/consent`, `/join`.**
 > 6. **Phones** for the staff pages, as DESIGN.md describes.
 >
+> **Steps 1 and 2 are done and checked by Claude.** Pull first, then start at step 3. Lessons from the check:
+> - Never drop or hide a control. The stage filter and the call type went missing on Desk. Before each page, list its controls, and tick them off after. If one doesn't fit, use `src/components/IconSelect.tsx`.
+> - `h-10` is now really 40px. Do not change the font size on `html`.
+> - A scrolling list needs `relative`, or hidden screen-reader text stretches the page.
+> - A hidden outline on a field needs a visible one on its box.
+> - Reuse `src/components/ui.ts`, and yellow for every sealed thing.
+> - If you can't open a browser, skip the screenshots and say so. Do not ask for remote debugging. Claude takes them.
+>
 > **When finished:**
 > 1. Screenshot every page at 1440x900, Desk also at 1152x720, and the student pages at 390x844.
 > 2. With the app running, run `npx impeccable detect` on `/`, `/try`, `/apply` and `/login`, and on `src/`. Fix what is a real problem. DESIGN.md wins when they disagree; say where.
