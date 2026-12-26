@@ -1,18 +1,11 @@
 import { NextResponse } from 'next/server';
 import { DenyError, guarded } from '@/server/guard/index.ts';
-import type {
-  AgeBand,
-  AiNote,
-  Channel,
-  Consent,
-  Direction,
-  LeadDetail,
-  LeadRow,
-  Route,
-  SealedContact,
-  Stage,
-  TimelineEvent,
-} from '@contracts/edu-crm.ts';
+import { sealContact } from '@/server/vault/index.ts';
+import { systemEvent } from '@/server/gateway/inbound.ts';
+import { badInput, parseObject, str } from '@/server/gateway/input.ts';
+import { LEAD_SELECT, STAGES, toLeadRow, type LeadSql } from '@/server/leads.ts';
+import { redact, type FoundContact } from '@contracts/redact.ts';
+import type { AiNote, Channel, Direction, LeadDetail, Route, SealedContact, Stage, TimelineEvent } from '@contracts/edu-crm.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,28 +21,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
   return guarded(
     { roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.read', view: true },
     async (ctx) => {
-      const leadRes = await ctx.tx.query<{
-        id: string;
-        display_name: string;
-        course: string;
-        city: string | null;
-        language: string;
-        source: string;
-        stage: Stage;
-        owner_name: string | null;
-        age_band: AgeBand;
-        consent: Consent;
-        first_response_due: Date | string | null;
-        next_action_at: Date | string | null;
-      }>(
-        `SELECT l.id, l.display_name, l.course, l.city, l.language, l.source, l.stage,
-                u.name AS owner_name, l.age_band, l.consent, l.first_response_due, l.next_action_at
-         FROM leads l
-         LEFT JOIN users u ON u.id = l.owner_id
-         WHERE l.id = $1 AND l.erasure_requested_at IS NULL
-         LIMIT 1`,
-        [id]
-      );
+      const leadRes = await ctx.tx.query<LeadSql>(`${LEAD_SELECT} WHERE id = $1`, [id]);
 
       const row = leadRes.rows[0];
       if (!row) {
@@ -87,7 +59,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
          FROM timeline_events e
          LEFT JOIN users u ON u.id = e.actor_id
          WHERE e.lead_id = $1
-         ORDER BY e.occurred_at DESC`,
+         ORDER BY e.occurred_at DESC LIMIT 200`,
         [row.id]
       );
 
@@ -107,20 +79,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         [row.id]
       );
 
-      const lead: LeadRow = {
-        id: row.id,
-        displayName: row.display_name,
-        course: row.course,
-        city: row.city,
-        language: row.language,
-        source: row.source,
-        stage: row.stage,
-        ownerName: row.owner_name,
-        ageBand: row.age_band,
-        consent: row.consent,
-        firstResponseDue: row.first_response_due ? new Date(row.first_response_due).toISOString() : null,
-        nextActionAt: row.next_action_at ? new Date(row.next_action_at).toISOString() : null,
-      };
+      const lead = toLeadRow(row);
 
       const contacts: SealedContact[] = contactsRes.rows.map((c) => ({
         id: c.id,
@@ -129,7 +88,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         masked: c.masked,
       }));
 
-      const timeline: TimelineEvent[] = eventsRes.rows.map((e) => ({
+      const timeline: TimelineEvent[] = eventsRes.rows.reverse().map((e) => ({
         id: e.id,
         channel: e.channel,
         direction: e.direction,
@@ -143,6 +102,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           ...(e.meta?.durationSec !== undefined ? { durationSec: e.meta.durationSec } : {}),
           ...(e.meta?.subject ? { subject: e.meta.subject } : {}),
           ...(e.meta?.simulated ? { simulated: true } : {}),
+          ...(e.meta?.note ? { note: true } : {}),
           ...(e.meta?.unverified ? { unverified: true } : {}),
         },
       }));
@@ -169,4 +129,42 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       return detail;
     }
   )(req);
+}
+
+const NAMES: Record<Stage, string> = {
+  new: 'New', contacted: 'Contacted', counselled: 'Counselled', visit: 'Visit', applied: 'Applied', enrolled: 'Enrolled', dropped: 'Dropped',
+};
+
+/** One save for stage, follow-up and note, so the after-call panel is a single click. */
+export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  return guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.update' }, async (ctx) => {
+    const b = parseObject(ctx.bodyText) ?? {};
+    const lead = UUID_RE.test(id) ? (await ctx.tx.query<{ id: string; stage: Stage }>(`SELECT id, stage FROM leads WHERE id = $1`, [id])).rows[0] : undefined;
+    if (!lead) throw new DenyError('not_in_scope', UUID_RE.test(id) ? [id] : []);
+    ctx.leadIds.push(lead.id);
+
+    const note = str(b.note, 4000);
+    const when = b.nextActionAt === null ? null : str(b.nextActionAt, 40);
+    if (b.stage !== undefined && !STAGES.includes(b.stage as Stage)) return badInput('Unknown stage.');
+    if (when && !(Date.parse(when) > Date.now() - 60_000)) return badInput('Choose a time in the future.');
+
+    if (note) {
+      const text = note.replace(/\{\{\s*contact:/gi, '(');
+      const found: FoundContact[] = [];
+      redact(text, (c) => { found.push(c); return ''; });
+      await ctx.asOwner(async (tx) => {
+        const ids = new Map<string, string>();
+        for (const c of found) ids.set(c.value, await sealContact(tx, lead.id, { ...c, relation: 'mentioned' }));
+        await systemEvent(tx, lead.id, redact(text, (c) => `{{contact:${ids.get(c.value)}}}`), { note: true }, ctx.userId);
+      });
+    }
+    if (b.stage !== undefined && b.stage !== lead.stage) {
+      const stage = b.stage as Stage;
+      await ctx.tx.query(`UPDATE leads SET stage = $2 WHERE id = $1`, [lead.id, stage]);
+      await ctx.asOwner((tx) => systemEvent(tx, lead.id, `Moved from ${NAMES[lead.stage]} to ${NAMES[stage]}.`, {}, ctx.userId));
+    }
+    if (b.nextActionAt !== undefined) await ctx.tx.query(`UPDATE leads SET next_action_at = $2::timestamptz WHERE id = $1`, [lead.id, when || null]);
+    return { ok: true, previousStage: lead.stage };
+  })(req);
 }

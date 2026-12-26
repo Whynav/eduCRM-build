@@ -200,7 +200,9 @@ async function main() {
       redact(ev.text, (c) => { found.push(c); return ''; });
       for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(db, leadId, { ...c, relation: ev.relation ?? 'other' }));
       const safeText = redact(ev.text, (c) => `{{contact:${ids.get(c.value)}}}`);
-      const at = isNew ? createdMs + n * MIN : createdMs + (n / tale.length) * -createdMs * 0.9;
+      let at = isNew ? createdMs + n * MIN : createdMs + (n / tale.length) * -createdMs * 0.9;
+      // Past conversations happen in office hours, India time.
+      if (at < -DAY) { const ist = new Date(Date.now() + at + 5.5 * HOUR); at += (10 + ((i + n * 3) % 8) - ist.getUTCHours()) * HOUR; }
       await db.query(
         `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, raw_ciphertext, route, cost_inr, meta, actor_id, occurred_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,

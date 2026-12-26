@@ -27,6 +27,8 @@ Folders: `src/server/gateway/`, `src/app/api/webhooks/`, `src/app/api/public/`, 
 Every inbound event goes: verify signature, drop duplicates, match student, seal contacts, redact, append to timeline. Use `sealContact`, `openContact` and `sealText` from src/server/vault/. Contacts found inside a message become new sealed contacts on that student. Build `chooseRoute()` from contracts/rates.json, and one WebRTC component for browser calls (camera off) and video, with polled signalling through call_rooms. Block outreach to under-18s without consent. Prove acceptance tests 7, 9, 12 and 13.
 
 ### Part B, Desk (branch `phase1-b`)
+**Done and merged.** Reuse its parts: `PerimeterStrip`, `Refusal` and `Watermark` in src/components/desk/Frame.tsx, `Icon` in src/components/icons.tsx, `SealedContact`, and the helpers in src/components/desk/format.ts. Match its look.
+
 Folders: `src/app/desk/`, `src/components/desk/`, `src/components/sealed-contact/`, `src/app/api/app/leads/`
 
 Rebuild `/desk` to the Design and Ease of use sections. The current page only proves the data flows; replace its look completely. Three panels: queue, timeline, and sealed contacts with an AI panel placeholder. The sealed contact must look and work the same in the side panel and inside a message. The timeline reads oldest to newest like a chat, incoming and outgoing look different, and calls show length and cost. "Up next" sorts overdue, due today, then new. Fix paging: `nextCursor` is returned but ignored today. No total count. Add search by name, filters, notes, stage with undo, follow-ups, the after-call panel and the watermark. Check at 1440px and 1024px. Count the clicks for each Ease of use target in your report.

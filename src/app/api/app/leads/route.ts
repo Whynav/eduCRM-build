@@ -1,57 +1,26 @@
 import { guarded } from '@/server/guard/index.ts';
-import type { AgeBand, Consent, LeadPage, LeadRow, Stage } from '@contracts/edu-crm.ts';
+import { LEAD_ORDER, LEAD_SELECT, STAGES, toLeadRow, type LeadSql } from '@/server/leads.ts';
+import type { LeadPage, Stage } from '@contracts/edu-crm.ts';
 
-const PAGE_SIZE = 20;
+const PAGE = 20;
 
-export const GET = guarded(
-  { roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.list' },
-  async (ctx) => {
-    const res = await ctx.tx.query<{
-      id: string;
-      display_name: string;
-      course: string;
-      city: string | null;
-      language: string;
-      source: string;
-      stage: Stage;
-      owner_name: string | null;
-      age_band: AgeBand;
-      consent: Consent;
-      first_response_due: Date | string | null;
-      next_action_at: Date | string | null;
-    }>(
-      `SELECT l.id, l.display_name, l.course, l.city, l.language, l.source, l.stage,
-              u.name AS owner_name, l.age_band, l.consent, l.first_response_due, l.next_action_at
-       FROM leads l
-       LEFT JOIN users u ON u.id = l.owner_id
-       WHERE l.erasure_requested_at IS NULL
-       ORDER BY l.created_at DESC, l.id DESC
-       LIMIT $1`,
-      [PAGE_SIZE + 1]
+/** GET ?q=&stage=&due=reply|overdue|today&cursor=. Names only: no contact is searchable or returned, and there is no total. */
+export async function GET(req: Request) {
+  const p = new URL(req.url).searchParams;
+  const q = (p.get('q') ?? '').trim().slice(0, 60);
+  const stage = STAGES.includes(p.get('stage') as Stage) ? p.get('stage') : null;
+  const due = ['reply', 'overdue', 'today'].includes(p.get('due') ?? '') ? p.get('due') : null;
+  const skip = Math.min(Math.max(Number(Buffer.from(p.get('cursor') ?? '', 'base64url').toString()) || 0, 0), 2000);
+  return guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.list' }, async (ctx): Promise<LeadPage> => {
+    // Digits or @ mean someone is trying to look a student up by contact. Answer as if nobody matched.
+    if (/\d|@/.test(q)) return { rows: [], nextCursor: null };
+    const { rows } = await ctx.tx.query<LeadSql>(
+      `${LEAD_SELECT} WHERE ($1 = '' OR display_name ILIKE '%' || $1 || '%') AND ($2::text IS NULL OR stage = $2) AND ($3::text IS NULL OR needs = $3)
+       ${LEAD_ORDER} LIMIT ${PAGE + 1} OFFSET $4`,
+      [q.replace(/[\\%_]/g, '\\$&'), stage, due, Math.floor(skip)]
     );
-
-    const hasMore = res.rows.length > PAGE_SIZE;
-    const slice = res.rows.slice(0, PAGE_SIZE);
-    ctx.leadIds.push(...slice.map((r) => r.id));
-    const rows: LeadRow[] = slice.map((r) => ({
-      id: r.id,
-      displayName: r.display_name,
-      course: r.course,
-      city: r.city,
-      language: r.language,
-      source: r.source,
-      stage: r.stage,
-      ownerName: r.owner_name,
-      ageBand: r.age_band,
-      consent: r.consent,
-      firstResponseDue: r.first_response_due ? new Date(r.first_response_due).toISOString() : null,
-      nextActionAt: r.next_action_at ? new Date(r.next_action_at).toISOString() : null,
-    }));
-
-    const page: LeadPage = {
-      rows,
-      nextCursor: hasMore ? slice[slice.length - 1].id : null,
-    };
-    return page;
-  }
-);
+    const page = rows.slice(0, PAGE);
+    ctx.leadIds.push(...page.map((r) => r.id));
+    return { rows: page.map(toLeadRow), nextCursor: rows.length > PAGE ? Buffer.from(String(skip + PAGE)).toString('base64url') : null };
+  })(req);
+}

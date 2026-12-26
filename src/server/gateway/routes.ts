@@ -33,7 +33,7 @@ export function listRouteOptions(ctx: RouteContext): RouteOption[] {
   const noPhone = ctx.hasPhone ? null : 'No phone number for this contact.';
   const noEmail = ctx.hasEmail ? null : 'No email for this contact.';
   const options = [
-    make('browser', 'Browser call', 'minute', null, 'We send a private link; the student taps to join.'),
+    make('browser', 'Browser call', 'minute', null, 'Free talk time. The link goes by message, at that message’s price.'),
     make('whatsapp_out', 'WhatsApp call', 'minute', noPhone, 'Rings the student on WhatsApp.'),
     make('phone', 'Phone call', 'minute', noPhone, 'Rings the student on a normal line.'),
     make('webchat', 'Web chat', 'message', ctx.chatOpen ? null : 'The student is not on the chat page now.', 'The student has the chat open.'),
