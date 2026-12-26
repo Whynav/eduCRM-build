@@ -143,7 +143,7 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 **Phase 1, three agents, separate folders**
 - [x] A Gateway: vault, webhooks, matching, simulator, dispatch, cheapest route, browser call and video, `/apply`, `/walkin`, `/chat`
 - [x] B Desk: full counsellor workspace, sealed contact, one composer, after-call panel, name search, filters, follow-ups, notes, watermark
-- [ ] C Control: `/team`, `/control`, allocation, devices, networks, alerts, chain check, reports, live cost meter
+- [x] C Control: `/team`, `/control`, allocation, devices, networks, alerts, chain check, reports, live cost meter
 
 **Phase 2, one agent**
 - [ ] 2.1 AI panel and off-platform guard

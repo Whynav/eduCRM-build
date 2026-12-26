@@ -1,6 +1,7 @@
 'use client';
 
 import { STAGE, rupees } from '@/components/desk/format';
+import { ROUTE } from '@/components/words';
 import type { CostMeter, Stage } from '@contracts/edu-crm';
 
 export type FunnelRow = { stage: Stage; count: number };
@@ -31,17 +32,18 @@ export function ReportsAndCost({
       <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-3">
           <div>
-            <h2 className="text-[15px] font-semibold">Monthly cost meter</h2>
+            <h2 className="text-[15px] font-semibold">Cost this month</h2>
             <p className="text-[13px] text-[var(--muted)]">
-              {cost ? `${cost.month} · ${cost.seats} active counsellors · includes ${Math.round((cost.gstRate ?? 0.18) * 100)}% GST` : 'Loading cost data'}
-              {cost?.hasSimulated ? ' · simulated prices for simulated events' : ''}
+              {cost ? `${cost.seats} counsellors, including ${Math.round((cost.gstRate ?? 0.18) * 100)}% GST` : 'Loading cost data'}
+              {cost?.hasSimulated ? '. Test events use real price lists.' : ''}
             </p>
           </div>
           {cost && (
             <div className="text-right font-mono-tabular">
-              <div className="text-lg font-semibold text-[var(--ink)]">{rupees(cost.perSeatInr)} / seat</div>
+              <div className="text-lg font-semibold text-[var(--ink)]">{rupees(cost.perSeatInr)} a seat</div>
+              <div className="text-[13px] text-[var(--ink)]">{rupees(cost.perSeatAt50Inr)} a seat with 50 counsellors at this usage</div>
               <div className="text-[12px] text-[var(--muted)]">
-                Software {rupees(cost.softwareInr / cost.seats)} · Usage {rupees(cost.usageInr / cost.seats)}
+                Server {rupees(cost.softwareInr / cost.seats)}, messages and calls {rupees(cost.usageInr / cost.seats)}
               </div>
             </div>
           )}
@@ -57,13 +59,13 @@ export function ReportsAndCost({
               <tr className="text-left text-[var(--muted)] border-b border-[var(--line)]">
                 <th className="py-2 font-medium">Route</th>
                 <th className="py-2 font-medium text-right">Events</th>
-                <th className="py-2 font-medium text-right">Usage cost (ex-GST)</th>
+                <th className="py-2 font-medium text-right">Cost before GST</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line)] font-mono-tabular">
               {cost.byRoute.map((r) => (
                 <tr key={r.route}>
-                  <td className="py-2 font-sans">{r.route}</td>
+                  <td className="py-2 font-sans">{ROUTE[r.route]}</td>
                   <td className="py-2 text-right">{r.count}</td>
                   <td className="py-2 text-right">{rupees(r.costInr)}</td>
                 </tr>

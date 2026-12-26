@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { guarded } from '@/server/guard/index.ts';
 import { sha256Hex } from '@/server/db.ts';
+import { badInput } from '@/server/gateway/input.ts';
 
 export const GET = guarded(
   { roles: ['manager'], action: 'control.codes.list' },
@@ -40,6 +41,7 @@ export const POST = guarded(
     } catch {
       body = {};
     }
+    if (body.kind === 'visitor' && process.env.DATA_MODE !== 'synthetic') return badInput('Visitor codes work only with test data.');
     const kind = body.kind === 'visitor' ? 'visitor' : 'device';
     const prefix = kind === 'visitor' ? 'VISIT' : 'DEV';
     const code = `${prefix}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;

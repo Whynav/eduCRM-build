@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
+import { actionText, alertText, alertTitle, REASON } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
@@ -166,7 +167,7 @@ export default function ControlPage() {
           <div>
             <h1 className="text-xl font-semibold">Control</h1>
             <p className="text-[13px] text-[var(--muted)]">
-              Live blocked attempts, audit chain verification, devices, office networks, reports and cost.
+              Who tried to get in, what was opened, and what it costs.
             </p>
           </div>
           {notice && (
@@ -181,7 +182,7 @@ export default function ControlPage() {
           <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
             <div>
               <h2 className="text-[15px] font-semibold">Blocked attempts and alerts</h2>
-              <p className="text-[13px] text-[var(--muted)]">Updates every 2.5 seconds. Repeated attempts count on one row.</p>
+              <p className="text-[13px] text-[var(--muted)]">Live. Repeats are counted on one line.</p>
             </div>
             <span className="text-[12px] font-mono-tabular text-[var(--muted)]">{alerts.length} open</span>
           </div>
@@ -195,16 +196,16 @@ export default function ControlPage() {
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
                       <span className={`font-medium ${a.severity === 'critical' ? 'text-[var(--blocked)]' : 'text-[var(--warning)]'}`}>
-                        {a.kind}
+                        {alertTitle(a.kind)}
                       </span>
                       <span className="font-mono-tabular text-[var(--muted)]">
-                        {a.hits > 1 ? `${a.hits} hits` : '1 hit'}
+                        {a.hits > 1 ? `${a.hits} times` : 'once'}
                       </span>
                       {a.auditSeq && (
-                        <span className="font-mono-tabular text-[var(--muted)]">entry #{a.auditSeq}</span>
+                        <span className="font-mono-tabular text-[var(--muted)]">log entry {a.auditSeq}</span>
                       )}
                     </div>
-                    <p className="text-[var(--ink)]">{a.message}{a.userName ? ` · ${a.userName}` : ''}</p>
+                    <p className="text-[var(--ink)]">{alertText(a.kind, a.message)}{a.userName ? `. Account: ${a.userName}` : ''}</p>
                     <p className="text-[12px] text-[var(--muted)] font-mono-tabular">
                       {day(a.createdAt)}, {time(a.createdAt)}
                     </p>
@@ -230,7 +231,7 @@ export default function ControlPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
             <div>
               <h2 className="text-[15px] font-semibold">Audit log check</h2>
-              <p className="text-[13px] text-[var(--muted)]">Tamper-evident HMAC chain. Editing or deleting a row breaks verification.</p>
+              <p className="text-[13px] text-[var(--muted)]">Every entry is locked to the one before it. Changing one shows up here.</p>
             </div>
             <button
               type="button"
@@ -238,7 +239,7 @@ export default function ControlPage() {
               onClick={() => void runChainCheck()}
               className="h-10 px-4 rounded-[6px] bg-[var(--action)] text-white text-[13px] font-medium disabled:opacity-60"
             >
-              Verify chain
+              Check the log
             </button>
           </div>
 
@@ -246,11 +247,11 @@ export default function ControlPage() {
             <div className={`p-3 rounded-[6px] border text-[13px] ${chain.ok ? 'border-[var(--action)] text-[var(--ink)]' : 'border-[var(--blocked)] text-[var(--blocked)]'}`}>
               {chain.ok ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Chain unbroken across <strong className="font-mono-tabular">{chain.count}</strong> entries.</span>
-                  <span className="font-mono-tabular text-[12px] text-[var(--muted)] break-all">Head: {chain.head}</span>
+                  <span>Nothing has been changed in <strong className="font-mono-tabular">{chain.count}</strong>  entries.</span>
+                  <span className="font-mono-tabular text-[12px] text-[var(--muted)] break-all">Seal: {chain.head.slice(0, 16)}</span>
                 </div>
               ) : (
-                <span>Chain broken at entry <strong className="font-mono-tabular">#{chain.brokenAtSeq}</strong>.</span>
+                <span>Someone changed entry <strong className="font-mono-tabular">#{chain.brokenAtSeq}</strong>.</span>
               )}
             </div>
           )}
@@ -272,9 +273,9 @@ export default function ControlPage() {
                   <tr key={r.seq}>
                     <td className="py-2 font-mono-tabular">#{r.seq}</td>
                     <td className="py-2 font-mono-tabular text-[var(--muted)] whitespace-nowrap">{time(r.at)}</td>
-                    <td className="py-2">{r.action}</td>
+                    <td className="py-2">{actionText(r.action)}</td>
                     <td className={`py-2 font-medium ${r.outcome === 'blocked' ? 'text-[var(--blocked)]' : 'text-[var(--action)]'}`}>
-                      {r.outcome}{r.reason ? ` (${r.reason})` : ''}
+                      {r.outcome === 'blocked' ? `Blocked: ${r.reason ? REASON[r.reason] : ''}` : 'Allowed'}
                     </td>
                     <td className="py-2 text-[var(--muted)]">{r.actorName ?? '—'}</td>
                     <td className="py-2 text-[var(--muted)]">{r.deviceLabel ?? '—'}</td>

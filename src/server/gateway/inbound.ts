@@ -2,6 +2,7 @@ import type { DbClient } from '../db.ts';
 import { blindIndex, sealContact, sealText } from '../vault/index.ts';
 import { redact, type FoundContact } from '@contracts/redact.ts';
 import type { AgeBand, Channel, Consent, InboundEvent, Route } from '@contracts/edu-crm.ts';
+import { assignLead } from '../allocation/index.ts';
 import { parseContact, parseObject, str } from './input.ts';
 import { verifyWebhookSignature } from './signature.ts';
 
@@ -132,17 +133,13 @@ function consentFor(d: ApplicantDetails): { consent: Consent; by: 'self' | null 
 }
 
 async function createLead(tx: DbClient, name: string, source: Channel, d: ApplicantDetails): Promise<string> {
-  // Fewest open students first. Part C's assignLead() replaces this with course and language matching.
-  const owner = (await tx.query<{ id: string; team_id: string | null }>(
-    `SELECT u.id, u.team_id FROM users u WHERE u.role = 'counsellor' AND u.active
-     ORDER BY (SELECT count(*) FROM leads l WHERE l.owner_id = u.id AND l.stage NOT IN ('enrolled','dropped')), u.id LIMIT 1`
-  )).rows[0];
   const c = consentFor(d);
   const res = await tx.query<{ id: string }>(
-    `INSERT INTO leads (display_name, course, city, language, source, owner_id, team_id, age_band, consent, consent_by, first_response_due)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now() + interval '15 minutes') RETURNING id`,
-    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, owner?.id ?? null, owner?.team_id ?? null, d.ageBand ?? 'unknown', c.consent, c.by]
+    `INSERT INTO leads (display_name, course, city, language, source, age_band, consent, consent_by, first_response_due)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() + interval '15 minutes') RETURNING id`,
+    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, d.ageBand ?? 'unknown', c.consent, c.by]
   );
+  await assignLead(tx, res.rows[0].id);
   return res.rows[0].id;
 }
 

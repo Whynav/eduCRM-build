@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+import { badInput } from '@/server/gateway/input.ts';
 import { DenyError, guarded } from '@/server/guard/index.ts';
 
 export const GET = guarded(
@@ -47,11 +49,16 @@ export const POST = guarded(
     if (body.action === 'add') {
       const label = body.label?.trim() ?? '';
       const cidr = body.cidr?.trim() ?? '';
-      if (!label || !cidr) throw new DenyError('not_in_scope');
+      const [address, bits] = cidr.split('/');
+      const v = isIP(address), prefix = bits === undefined ? (v === 6 ? 128 : 32) : Number(bits);
+      // A wide range would let in half the internet, so only office-sized networks are accepted.
+      if (!label || !v || !Number.isInteger(prefix) || prefix > (v === 6 ? 128 : 32) || prefix < (v === 6 ? 48 : 24)) {
+        return badInput('Enter a name and an office address such as 203.0.113.7 or 203.0.113.0/24.');
+      }
       const res = await ctx.asOwner((ownerTx) =>
         ownerTx.query<{ id: string }>(
           `INSERT INTO office_sites (label, cidr, active) VALUES ($1, $2::cidr, true) RETURNING id`,
-          [label, cidr]
+          [label.slice(0, 60), `${address}/${prefix}`]
         )
       );
       ctx.detail = { action: 'add', siteId: res.rows[0].id };
@@ -59,9 +66,17 @@ export const POST = guarded(
     }
 
     if (body.action === 'toggle' && body.id && typeof body.active === 'boolean') {
-      await ctx.asOwner((ownerTx) =>
-        ownerTx.query(`UPDATE office_sites SET active = $2 WHERE id = $1`, [body.id, body.active])
-      );
+      const locked = await ctx.asOwner(async (ownerTx) => {
+        const others = await ownerTx.query(
+          `SELECT 1 AS x FROM office_sites WHERE id <> $1 AND active AND expires_at IS NULL AND $2::inet <<= cidr`, [body.id, ctx.ip]);
+        if (!body.active && !others.rows[0]) {
+          const mine = await ownerTx.query(`SELECT 1 AS x FROM office_sites WHERE id = $1 AND $2::inet <<= cidr`, [body.id, ctx.ip]);
+          if (mine.rows[0]) return true;
+        }
+        await ownerTx.query(`UPDATE office_sites SET active = $2 WHERE id = $1`, [body.id, body.active]);
+        return false;
+      });
+      if (locked) return badInput('You are on this network now. Turning it off would lock everyone out.');
       ctx.detail = { action: 'toggle', siteId: body.id, active: body.active };
       return { ok: true, id: body.id, active: body.active };
     }

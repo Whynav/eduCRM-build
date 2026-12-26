@@ -34,12 +34,32 @@ Folders: `src/app/desk/`, `src/components/desk/`, `src/components/sealed-contact
 Rebuild `/desk` to the Design and Ease of use sections. The current page only proves the data flows; replace its look completely. Three panels: queue, timeline, and sealed contacts with an AI panel placeholder. The sealed contact must look and work the same in the side panel and inside a message. The timeline reads oldest to newest like a chat, incoming and outgoing look different, and calls show length and cost. "Up next" sorts overdue, due today, then new. Fix paging: `nextCursor` is returned but ignored today. No total count. Add search by name, filters, notes, stage with undo, follow-ups, the after-call panel and the watermark. Check at 1440px and 1024px. Count the clicks for each Ease of use target in your report.
 
 ### Part C, Control (branch `phase1-c`)
+**Done and merged.**
+
 Folders: `src/app/team/`, `src/app/control/`, `src/components/control/`, `src/app/api/app/team/`, `src/app/api/app/control/`, `src/server/allocation/`
 
 The manager sees a blocked attempt within 3 seconds by polling (use `quiet: true`), with the `hits` count. Add: approve and revoke devices, create one-time enrolment codes, office networks (warn before removing the one you are using), audit list with a chain check that names the first broken row, funnel and counsellor reports, reassign, and the cost meter from cost_inr plus contracts/rates.json. Export `assignLead(tx, leadId)` from src/server/allocation/ for the gateway. It replaces the simple owner choice in `createLead()` in src/server/gateway/inbound.ts; Claude will connect it at merge. Prove test 14, and that a counsellor gets `role_denied` on every control path.
 
-## 4. Join up, AI, consent (one agent)
-> Read AGENTS.md, SPEC.md and STATE.md. The three branches are already merged. Connect the gateway to allocation, then do 2.1 and 2.2. AI receives safe_text only. Prove acceptance tests 8, 10, 11 and 12.
+## 4. AI, consent, judge access (one agent, branch `phase2`)
+Folders: `src/server/ai/`, `src/server/consent/`, `src/app/api/app/ai/`, `src/app/api/app/consent/`, `src/app/api/app/control/erasure/`, `src/app/api/public/consent/`, `src/app/consent/`, `src/components/ai/`, `src/components/consent/`, `scripts/tests/d.ts`. You may also edit `src/app/desk/page.tsx`, `src/app/control/page.tsx`, `src/components/words.ts` and `src/app/api/auth/enrol/route.ts`. Nothing else. Commit and push after each step.
+
+**Step 1, AI panel.** `POST /api/app/ai/[leadId]`, run by a button, "Summarise", never automatically.
+- Input is only `safe_text` from the last 30 events, with each `{{contact:id}}` replaced by "[sealed father's number]". No names, no contacts. Save exactly what was sent as `input_seen`.
+- Read the data and check scope in one guarded call, call Gemini outside any transaction, then save in a second guarded call or a new transaction. Never hold the database open during a network call. 10 second limit.
+- Model from `GEMINI_MODEL`, key from `GEMINI_API_KEY`. No key or any failure: a rules-based summary, with `model` saved as "rules" and shown as "Without AI".
+- Output is JSON with summary (3 short lines), nextAction, draftReply in the student's language. Check it with plain code and drop it if it doesn't fit. Student text goes inside clear markers as data. Pass the draft through `offPlatform()`.
+- UI in the desk's right panel: summary, next step, "Use this reply" (puts the draft in the message box, never sends), and "What the AI saw", which opens the exact redacted input. That last one is a demo moment.
+
+**Step 2, consent.** A student whose age or consent is unknown can't be answered today.
+- Where the composer shows the block, add one button: "Ask for age and consent". It sends a fixed template, not free text, on the channel the student last used, with a link to `/consent/[token]`. Allowed at most once a day per student, logged on the timeline, priced from rates.json.
+- The page asks date of birth and consent. An adult who agrees is unlocked. For an under-18, it asks for a parent's name and number, seals that number as a contact, and sends the parent their own link. Parent approval sets consent "given" by "parent". Say on the page that identity checking is simulated in this build.
+- "Stop contacting me" on the same page sets consent "withdrawn".
+
+**Step 3, erasure.** On `/control`, a manager enters a request for one student found by name. The student disappears from every staff screen at once, and `purge_after` is set one year ahead. "Purge what is due" deletes the vault key, contacts and message text for students past that date. The audit check must still pass afterwards. The seed has one student ready to purge.
+
+**Step 4, judge access.** A visitor code from `/control` lasts 24 hours and works only when `DATA_MODE=synthetic`. Using it at `/enrol` from any network adds that one address as an office site and makes the device active, both expiring in 24 hours. Without a valid visitor code, an outside address is still refused. This changes the gate's front door, so test it hardest: used twice, expired, wrong code, normal device code from outside, and `DATA_MODE=live` must all be refused.
+
+Prove tests 10 and 12, plus every refusal above, in `scripts/tests/d.ts`, and add it to `npm run test:gate`.
 
 ## 5. Harsh review (new conversation)
 > Do not edit code. Act as a CRM developer judging this. Use the live app as each role with DevTools open. Try to find one full phone number, open another counsellor's student, and export a list. Then, as a counsellor on their first day, reply to a new student, call them and set a follow-up, counting every click and every moment you were unsure. Then score the app out of 100 using the table in SPEC.md, and list the ten things that look most generic or unfinished, each with a specific fix. Do not praise anything.

@@ -168,6 +168,15 @@ async function main() {
     assert.ok(Math.abs(cost.perSeatInr - (cost.softwareInr + cost.usageInr) / cost.seats) < 0.05, 'perSeatInr mismatch');
     console.log('PASS  14 cost meter matches timeline_events costs + rates.json fixed share with GST');
 
+    const post = async (p: string, body: object) => (await send(p, { method: 'POST', cookie: mgrCookie, device, body: JSON.stringify(body) }));
+    for (const cidr of ['0.0.0.0/0', '10.0.0.0/8', 'nonsense', '::/0']) {
+      assert.equal((await post('/api/app/control/sites', { action: 'add', label: 'Open', cidr })).status, 400, `${cidr} must be refused`);
+    }
+    const site = JSON.parse((await send('/api/app/control/sites', { cookie: mgrCookie, device })).text).sites[0];
+    assert.equal((await post('/api/app/control/sites', { action: 'toggle', id: site.id, active: false })).status, 400);
+    assert.equal((await post('/api/app/control/devices', { id: device.id, status: 'revoked' })).status, 400);
+    console.log('PASS  the gate cannot be opened to the internet, and a manager cannot lock everyone out');
+
     console.log('\nAll Part C acceptance tests passed.');
   } finally {
     await stop();

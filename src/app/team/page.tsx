@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
+import { alertText, alertTitle } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { STAGE, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
@@ -112,7 +113,7 @@ export default function TeamPage() {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
           <div>
             <h1 className="text-xl font-semibold">Team</h1>
-            <p className="text-[13px] text-[var(--muted)]">Overdue leads, load per counsellor, reassign and team alerts.</p>
+            <p className="text-[13px] text-[var(--muted)]">Who is waiting too long, and who has room to help.</p>
           </div>
           {notice && (
             <p className={`text-[13px] font-medium ${notice.bad ? 'text-[var(--blocked)]' : 'text-[var(--action)]'}`}>
@@ -213,13 +214,13 @@ export default function TeamPage() {
                   <li key={a.id} className="py-2.5 text-[13px] space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className={a.severity === 'critical' ? 'text-[var(--blocked)] font-medium' : 'text-[var(--warning)] font-medium'}>
-                        {a.kind}
+                        {alertTitle(a.kind)}
                       </span>
                       <span className="font-mono-tabular text-[12px] text-[var(--muted)]">
                         {a.hits > 1 ? `${a.hits} hits` : '1 hit'}
                       </span>
                     </div>
-                    <p>{a.message}{a.userName ? ` · ${a.userName}` : ''}</p>
+                    <p>{alertText(a.kind, a.message)}{a.userName ? `. Account: ${a.userName}` : ''}</p>
                   </li>
                 ))}
               </ul>

@@ -1,3 +1,4 @@
+import { badInput } from '@/server/gateway/input.ts';
 import { DenyError, guarded } from '@/server/guard/index.ts';
 
 export const GET = guarded(
@@ -46,6 +47,7 @@ export const POST = guarded(
       throw new DenyError('not_in_scope');
     }
 
+    if (body.id === ctx.deviceId && body.status === 'revoked') return badInput('This is the device you are using. Remove it from another one.');
     await ctx.asOwner(async (ownerTx) => {
       if (body.status === 'active') {
         await ownerTx.query(
