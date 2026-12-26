@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PersonReport } from '@contracts/edu-crm';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { day, time } from '@/components/desk/format';
@@ -11,6 +11,7 @@ const ROLE: Record<string, string> = { counsellor: 'Counsellor', team_lead: 'Tea
 
 export function People({ onChanged }: { onChanged: () => void }) {
   const [people, setPeople] = useState<Person[]>([]);
+  const shown = useRef<string | null>(null); // bring a newly opened report into view once, not on every refresh
   const [report, setReport] = useState<(PersonReport & { id: string }) | null>(null);
   const [asking, setAsking] = useState<Person | null>(null);
   const [done, setDone] = useState<{ message: string; to: { name: string; n: number }[] } | null>(null);
@@ -170,7 +171,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
       </section>
 
       {report && (
-        <section className={`${panel} appear p-6 space-y-5`} aria-live="polite">
+        <section key={report.id} ref={(el) => { if (el && shown.current !== report.id) { shown.current = report.id; el.scrollIntoView({ block: 'center' }); } }} className={`${panel} appear p-6 space-y-5`} aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-[18px] leading-[28px] font-semibold">What {report.name} saw</h3>
             <div className="flex flex-wrap items-center gap-1">
@@ -186,7 +187,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
                   {l}
                 </button>
               ))}
-              <button type="button" aria-label="Close" onClick={() => setReport(null)} className="size-10 rounded-full hover:bg-[var(--tint)] text-[16px]">
+              <button type="button" aria-label="Close" onClick={() => { shown.current = null; setReport(null); }} className="size-10 rounded-full hover:bg-[var(--tint)] text-[16px]">
                 ×
               </button>
             </div>
@@ -216,7 +217,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
           </dl>
 
           <p className="text-[13px] text-[var(--muted)]">
-            {report.last ? `Last active ${day(report.last)}, ${time(report.last)}, on ${report.devices.join(', ') || 'no registered device'}.` : 'No activity in this time.'} This comes from the log, and opening this report was logged too.
+            {report.last ? `Last active ${day(report.last).replace(/^[TY]/, (c) => c.toLowerCase())}, ${time(report.last)}, on ${report.devices.join(', ') || 'no registered device'}.` : 'No activity in this time.'} This comes from the log, and opening this report was logged too.
           </p>
 
           {report.opened.length > 0 && (
@@ -226,7 +227,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
                   <span className="font-semibold w-44 truncate">{o.name}</span>
                   <span className="text-[13px] text-[var(--muted)] w-28">{o.course}</span>
                   <span className="flex-1 text-[13px] tabular-nums text-[var(--muted)]">
-                    {o.times === 1 ? 'Opened once' : `Opened ${o.times} times`}, last {day(o.last)}, {time(o.last)}
+                    {o.times === 1 ? 'Opened once' : `Opened ${o.times} times`}, last {day(o.last).replace(/^[TY]/, (c) => c.toLowerCase())}, {time(o.last)}
                   </span>
                   <span className={`text-[13px] ${o.contacted ? 'text-[var(--ink)]' : 'font-semibold text-[var(--ink)]'}`}>
                     {o.contacted ? 'Contacted' : 'Never contacted'}

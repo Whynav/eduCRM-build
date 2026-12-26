@@ -36,19 +36,16 @@ export function ReportsAndCost({
             <h2 className="text-[18px] leading-[28px] font-semibold">Cost this month</h2>
             <p className="text-[13px] text-[var(--muted)]">
               {cost ? `${cost.seats} counsellors, including ${Math.round((cost.gstRate ?? 0.18) * 100)}% GST` : 'Loading cost data'}
-              {cost?.hasSimulated ? '. Test events use real price lists.' : ''}
+              {cost?.hasSimulated ? '. Test messages, real prices' : ''}{cost ? '. AI summaries are not counted here.' : ''}
             </p>
           </div>
           {cost && (
-            <div className="text-left sm:text-right">
+            <div>
               <div className="text-[30px] leading-[38px] tracking-[-0.75px] font-semibold tabular-nums">
-                {rupees(cost.perSeatInr)} <span className="text-[14px] font-normal text-[var(--muted)]">a seat</span>
-              </div>
-              <div className="text-[13px] text-[var(--ink)] tabular-nums">
-                {rupees(cost.perSeatAt50Inr)} a seat with 50 counsellors at this usage
+                {rupees(cost.perSeatAt50Inr)} <span className="text-[14px] font-normal tracking-normal text-[var(--muted)]">a seat in an office of 50</span>
               </div>
               <div className="text-[13px] text-[var(--muted)] tabular-nums">
-                Server {rupees(cost.softwareInr / cost.seats)}, messages and calls {rupees(cost.usageInr / cost.seats)}
+                {rupees(cost.perSeatInr)} a seat for these {cost.seats}: {rupees(cost.softwareInr / cost.seats)} server, {rupees(cost.usageInr / cost.seats)} messages and calls
               </div>
             </div>
           )}

@@ -69,6 +69,16 @@ export default function ControlPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   const [activeSection, setActiveSection] = useState<string>('alerts');
+  // The menu follows the page: the current section is the last one whose top has passed under the bar.
+  useEffect(() => {
+    const follow = () => {
+      const seen = SECTIONS.map(([id]) => id).filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160);
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && window.scrollY > 0;
+      setActiveSection(end ? SECTIONS[SECTIONS.length - 1][0] : seen.at(-1) ?? 'alerts');
+    };
+    window.addEventListener('scroll', follow, { passive: true });
+    return () => window.removeEventListener('scroll', follow);
+  }, []);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [chain, setChain] = useState<ChainCheck | null>(null);
@@ -281,7 +291,7 @@ export default function ControlPage() {
                         onClick={() => void act(async () => {
                           await apiFetch('/api/app/control/alerts', { method: 'POST', body: { id: a.id } });
                         })}
-                        className={btnSecondary}
+                        className={`${btnSecondary} bg-[var(--surface)]`}
                       >
                         Dismiss
                       </button>

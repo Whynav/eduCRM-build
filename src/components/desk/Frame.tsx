@@ -16,8 +16,8 @@ export function PerimeterStrip({ me, children }: { me: Me; children?: React.Reac
   return (
     <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3 md:gap-5 bg-[var(--bg)] text-[var(--ink)]">
       <Link href="/desk" className="font-semibold text-[16px] tracking-[-0.02em] shrink-0">EduCRM</Link>
-      <nav className="flex items-center gap-1 min-w-0">{children}</nav>
-      <div className="ml-auto flex items-center gap-3 min-w-0">
+      <nav className="flex items-center gap-1 min-w-0 overflow-x-auto py-1 -my-1 px-0.5 [scrollbar-width:none]">{children}</nav>
+      <div className="ml-auto flex items-center gap-3 shrink-0">
         <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] truncate max-w-[360px]" title={facts}>
           <Icon name="shield" className="size-4 text-[var(--muted)]" />
           <span className="truncate">{facts}</span>

@@ -11,10 +11,10 @@ export default function HomePage() {
           <Link href="/login" className={tabIdle}>Staff sign in</Link>
         </div>
       </header>
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-10 lg:gap-16 items-start">
-        <div className="space-y-6 lg:pt-4">
-          <h1 className="text-[34px] sm:text-5xl leading-[1.08] font-semibold tracking-[-0.03em]">
-            Help every student. Never see a phone number.
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-10 lg:gap-16 items-start lg:items-center lg:-mt-14">
+        <div className="space-y-6">
+          <h1 className="text-[34px] sm:text-5xl lg:text-[44px] leading-[1.08] font-semibold tracking-[-0.03em]">
+            Help every student.<br />Never see a phone number.
           </h1>
           <p className="text-[16px] sm:text-[18px] text-[var(--muted)] max-w-[34rem] leading-relaxed">
             One admissions desk for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Student data opens only on the college’s own computers, on its own network.

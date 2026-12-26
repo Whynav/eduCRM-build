@@ -21,7 +21,7 @@ The judges do the attacking. No slides after the first line.
 | Paste Sameer's email and the lent password in the Teams chat. Switch to Control | "Now here is a counsellor's real password. Please log in. ... This might be the only login page where I'm happy you have the password." |
 | Their refusals appear live | "Right password, wrong place. That's every one of you, logged." |
 | Staff panel, Neha: Leaving, confirm, read the report | "The bigger risk is someone who already has a login. She's leaving. One click. And this is everything she opened. Sealed contacts revealed: none." |
-| Cost panel | "Thirty-six rupees a seat for the software. One seventy-six with every message and call." |
+| Click Cost in the side menu | "Thirty-six rupees a seat for the software. One seventy-six with a full month of messages and calls, for fifty counsellors. This panel shows less because it only counts our test messages." |
 
 ## If something goes wrong
 | Problem | Do |
