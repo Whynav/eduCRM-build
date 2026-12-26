@@ -235,7 +235,7 @@ async function main() {
     assert.equal(await twIn('t1', 'BBA fees?'), 200); await twIn('t1', 'BBA fees?');
     const tan = (await lead('Tanmay'))[0].id; assert.equal((await call(`/api/app/leads/${tan}`)).timeline.filter((e: any) => e.channel === 'whatsapp').length, 1);
     await call(`/api/app/consent/${tan}`, {}); assert.equal(new URLSearchParams(tw[0]).get('To'), 'whatsapp:+919811177714'); assert.match(new URLSearchParams(tw[0]).get('Body')!, /https:\/\/crm\.test\/consent\//);
-    await twIn('t2', 'Hostel?', 'tok', '+919811177715', 'Sms Twilio'); const st = (await lead('Sms'))[0].id;
+    await twIn('t2', 'Hostel?', 'tok', '+919811177715', 'Sumanta Twilio'); const st = (await lead('Sumanta'))[0].id;
     assert.equal((await call(`/api/app/leads/${st}`)).timeline.filter((e: any) => e.channel === 'sms')[0].safeText, 'Hostel?');
     await call(`/api/app/consent/${st}`, {}); assert.equal(new URLSearchParams(tw.at(-1)).get('To'), '+919811177715'); assert.equal(new URLSearchParams(tw.at(-1)).get('From'), '+12165009209');
     twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
