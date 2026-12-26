@@ -1,15 +1,15 @@
 # Cost per counsellor seat per month (₹)
 
-**At 50 seats: ₹42 for the software, ₹182 including every call and message. Both with 18% GST.**
+**At 50 seats: ₹62 for the software, ₹202 including every call and message. Both with 18% GST.**
 
 | | 10 seats | 50 seats | 200 seats |
 |---|---|---|---|
 | **SOFTWARE** |  |  |  |
 | Server (app + database, Mumbai) | 111.61 | 22.32 | 11.16 |
 | Backups and domain | 20.00 | 4.00 | 1.00 |
-| AI summaries and drafts | 8.93 | 8.93 | 8.93 |
+| AI summaries and drafts | 26.51 | 26.51 | 26.51 |
 | Video and browser-call relay | 0.00 | 0.00 | 8.14 |
-| **Software per seat, with GST** | 165.84 | 41.60 | 34.49 |
+| **Software per seat, with GST** | 186.58 | 62.34 | 55.23 |
 | **CALLS AND MESSAGES** |  |  |  |
 | WhatsApp calls we place | 52.45 | 52.45 | 52.45 |
 | Phone calls | 48.35 | 32.35 | 29.35 |
@@ -18,7 +18,7 @@
 | WhatsApp templates | 6.90 | 6.90 | 6.90 |
 | SMS (fallback only) | 2.50 | 2.50 | 2.50 |
 | Email | 3.72 | 3.72 | 3.72 |
-| **Everything per seat, with GST** | 313.83 | 181.57 | 172.95 |
+| **Everything per seat, with GST** | 334.57 | 202.31 | 193.70 |
 
 ## Assumptions per seat per month
 300 call minutes (40% free, 45% WhatsApp calls we place, 15% phone), 200 WhatsApp replies, 60 templates, 10 SMS, 400 emails, 5 video hours, 300 AI summaries. The call mix is our estimate, not measured data. The app's cost meter replaces it with real usage.
@@ -28,8 +28,8 @@ WhatsApp calls we place need the student's permission and are capped at 100 conn
 ## If the call mix is wrong
 | Everything per seat, with GST | 10 | 50 | 200 |
 |---|---|---|---|
-| All calls placed on WhatsApp | 356.02 | 223.75 | 215.14 |
-| All calls by phone | 441.51 | 309.24 | 300.63 |
+| All calls placed on WhatsApp | 376.76 | 244.50 | 235.89 |
+| All calls by phone | 462.25 | 329.99 | 321.38 |
 
 Rates checked 2026-12-26. SMS, backup and domain prices are assumed. GST is applied to every line. Excluded: office internet, computers, headsets, setup, support, SMS registration, marketing campaigns.
 

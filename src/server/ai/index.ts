@@ -121,7 +121,7 @@ export async function generateAiSummary(
 ): Promise<GeneratedAiNote> {
   const inputSeen = buildAiInput(events, contacts, language, names);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.1-flash-lite';
 
   if (!apiKey) {
     return rulesFallback(events, language, inputSeen);
@@ -151,7 +151,10 @@ export async function generateAiSummary(
         signal: controller.signal,
       }
     );
-    if (!res.ok) return rulesFallback(events, language, inputSeen);
+    if (!res.ok) {
+      console.warn(`AI summary skipped: ${model} answered ${res.status}`); // status only, never student text or the key
+      return rulesFallback(events, language, inputSeen);
+    }
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
@@ -160,6 +163,7 @@ export async function generateAiSummary(
     if (!parsed) return rulesFallback(events, language, inputSeen);
     return { ...parsed, model, inputSeen };
   } catch {
+    console.warn(`AI summary skipped: ${model} did not answer in time`);
     return rulesFallback(events, language, inputSeen);
   } finally {
     clearTimeout(timeout);

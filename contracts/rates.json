@@ -6,12 +6,12 @@
     "email": 0.009301, "webchat": 0, "walkin": 0
   },
   "free": { "whatsapp_reply_per_number": 1000, "turn_gb": 1000 },
-  "usd": { "server_small": 12, "server_large": 24, "turn_gb": 0.05, "ai_in_per_m": 0.10, "ai_out_per_m": 0.40 },
+  "usd": { "server_small": 12, "server_large": 24, "turn_gb": 0.05, "ai_in_per_m": 0.25, "ai_out_per_m": 1.50 },
   "fixedInr": { "phone_number": 200, "backup_and_domain": 200 },
   "notes": {
     "call_phone_min": "Plivo: 0.38 phone leg + 0.25 browser leg",
     "sms": "Assumed. Volume price starts at 0.18; small volumes cost more",
     "backup_and_domain": "Assumed", "usdInr": "24 Dec 2026 close",
-    "ai": "Gemini 2.5 Flash-Lite, standard paid tier", "server": "AWS Lightsail Linux, 2 GB up to 50 seats, 4 GB at 200"
+    "ai": "Gemini 3.1 Flash-Lite, standard paid tier. 2.5 Flash-Lite is closed to new users", "server": "AWS Lightsail Linux, 2 GB up to 50 seats, 4 GB at 200"
   }
 }
