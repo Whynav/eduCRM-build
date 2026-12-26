@@ -19,7 +19,7 @@ export default function HomePage() {
             One admissions desk for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Student data opens only on the college’s own computers, on its own network.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/chat" className={`${main} bg-[var(--action)] text-white hover:bg-[#095A3E]`}>Chat as a student</Link>
+            <Link href="/try" className={`${main} bg-[var(--action)] text-white hover:bg-[#095A3E]`}>Write as a student</Link>
             <Link href="/apply" className={`${main} border border-[var(--ink)] hover:bg-[var(--surface)]`}>Send an inquiry</Link>
           </div>
           <p className="text-[13px] text-[var(--muted)]">

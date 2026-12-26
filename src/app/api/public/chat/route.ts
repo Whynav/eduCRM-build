@@ -42,13 +42,15 @@ export async function POST(req: Request) {
       });
       return ok ? reply({ ok: true }, 202) : reply({ error: 'not_found', message: 'This chat has ended. Start a new one.' }, 404);
     }
-    const name = str(b.name, 80), phone = parseContact('phone', str(b.phone, 30));
+    // Visitors trying the demo give no number of their own, so an unused made-up one stands in. Never with real data.
+    const guest = b.guest === true && process.env.DATA_MODE === 'synthetic';
+    const name = str(b.name, 80), phone = parseContact('phone', guest ? `6000${crypto.randomInt(100_000, 1_000_000)}` : str(b.phone, 30));
     if (!name) return badInput('Please enter your name.');
     if (!phone) return badInput('Please enter a 10-digit mobile number.');
-    if (b.consent !== true) return badInput('Please tick the box so we can reply to you.');
+    if (b.consent !== true) return badInput(guest ? 'Please tick the box first.' : 'Please tick the box so we can reply to you.');
     const fresh = randomToken(24);
     await db.withTransaction(async (tx) => {
-      const r = await ingest(tx, { ...now, name, from: { kind: 'phone', value: phone }, meta: { unverified: true } }, { ageBand: ageBandFrom(str(b.dob, 10)), consentGiven: true });
+      const r = await ingest(tx, { ...now, name, from: { kind: 'phone', value: phone }, meta: { unverified: true } }, { ageBand: guest ? 'adult' : ageBandFrom(str(b.dob, 10)), consentGiven: true });
       if (r.status !== 'duplicate') await tx.query(`INSERT INTO chat_sessions (token_hash, lead_id) VALUES ($1, $2)`, [sha256Hex(fresh), r.leadId]);
     });
     return reply({ ok: true, token: fresh }, 202);

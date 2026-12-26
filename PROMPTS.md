@@ -66,3 +66,20 @@ Prove tests 10 and 12, plus every refusal above, in `scripts/tests/d.ts`, and ad
 
 ## 6. Finish
 > Fix the review items I paste below, smallest change first. Then write README.md: the problem in three lines, screenshot, live link, one-command local setup, the diagram from SPEC.md, a real versus simulated table, and test results. Do not claim anything the tests do not prove.
+
+**Done.** The README exists. Do not rewrite it.
+
+## 7. Design polish, last (one agent, branch `polish`)
+> Read AGENTS.md, STATE.md and the Design section of SPEC.md. Features are finished. Change how things look, never what they do.
+>
+> You may edit only: `src/app/globals.css`, `src/components/**`, and the markup in `src/app/**/page.tsx`. Do not touch `src/server`, `src/app/api`, `contracts`, `scripts`, `docs` or `package.json`. Keep every aria-label, button name and heading text, because tests and the demo script use them. No new packages, no gradients, no emoji, no invented numbers.
+>
+> Fix in this order, and commit after each:
+> 1. **`/try` and `/chat` on a phone (390px).** Judges see this first. Labels sit too close to their boxes. The message box should grow to three lines so a long message can be read before sending. Show a clear "Sent" state.
+> 2. **`/desk` at 1440px with 125% zoom**, which is how it looks on a Teams call. The sealed contact must be the clearest thing on the screen. When a new message arrives, its row should appear with one short, calm movement. Respect reduced motion.
+> 3. **`/control`.** The page is long. Give it a sticky row of links to its sections. Alerts mix two typefaces; use one. A new blocked attempt should be impossible to miss.
+> 4. **The Staff report.** "Sealed contacts revealed: None" is the line that matters. Make it lead.
+> 5. **The front page `/`.** Check it at 390px and 1440px.
+> 6. **Every page:** loading, empty and error states, keyboard focus, contrast of 4.5 to 1 for text. The watermark must stay readable in a photo without making tables hard to read.
+>
+> Then run `npm test` and `npm run build && npm run test:gate`. Everything must pass. Report before and after screenshots of each page, and anything you chose not to change. Do not merge to `main`; Claude checks first.

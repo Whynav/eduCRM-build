@@ -15,7 +15,15 @@
 
 Every entry is also compared with the sponsor's own demo product, so basics must not be missing: name search, filters, notes, follow-up reminders, funnel and counsellor reports.
 
-## The four moments the demo is built on
+## The moments the demo is built on
+Judges take part. They are on a Teams call, so nothing may depend on switching our own network off.
+- **Try to break it.** Judges open `/try` on their phones and hide a made-up number in a message. They watch it arrive sealed on the shared Desk.
+- **Here is the password.** We show a real counsellor login (`npm run lend`). Judges try it from their own laptops. Each try is refused and appears on `/control` live.
+- **Someone is leaving.** One button locks them out and hands over their students. "What did they see?" lists every student they opened.
+- Then one real WhatsApp message and one real browser call.
+
+Moment 3 below is for the video only: a VPN would drop the Teams call.
+
 1. **The number inside the message.** A student writes "call papa on nau aath saat…". The counsellor sees a sealed chip and clicks Call. The number never reaches the browser.
 2. **The stolen login.** The same username, password and cookies in another browser on the office Wi-Fi are refused, because the device key is missing.
 3. **Walking out of the office.** A registered phone works on office Wi-Fi. Switch it to mobile data and the next tap is refused, and the manager sees it.
@@ -96,6 +104,7 @@ Provider: Gemini through `GEMINI_API_KEY` and `GEMINI_MODEL`. With no key, a rul
 | `/control` | manager | funnel, live blocked attempts, devices, office networks, audit chain check, erasure |
 | `/simulator` | manager | send an inbound event on any simulated channel |
 | `/apply`, `/walkin`, `/chat` | public | write-only capture |
+| `/try` | judges, visitors | one-step chat: first name, 18+, message. A made-up number is assigned. Refuses to work with real data |
 
 **Judge access:** a one-time visitor code, 24 hours, registers the judge's browser and current network as a temporary site. The same gate code runs. Allowed only when `DATA_MODE=synthetic`.
 
@@ -167,6 +176,9 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 11. Counsellor types a personal number in a reply: blocked and alerted.
 12. Outreach to an under-18 without parent consent: blocked.
 13. Browser call between two machines connects, and lands on the timeline with its length and cost.
+15. A number in a name, or split across two messages, never reaches staff. STOP on any channel ends contact.
+16. A child gives their own number as the parent's: refused, and staff are told.
+17. A manager removes a counsellor: signed out at once, login refused, every open student has a new owner. The report lists exactly what they opened.
 14. The cost meter equals the sum of event costs plus the fixed share, and matches `cost/model.mjs` for the same usage.
 
 ## What we admit

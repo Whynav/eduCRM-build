@@ -7,11 +7,18 @@ One CRM for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Every cha
 Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
 
 - **Live demo:** https://educrm-build.vercel.app (made-up students only; it refuses anyone outside the office)
-- **Security note, one page:** [docs/SECURITY.md](docs/SECURITY.md)
+- **Security note, one page:** [PDF](docs/SECURITY.pdf), [text](docs/SECURITY.md)
 - **Cost per seat:** [cost/COST.md](cost/COST.md)
 
 ## What makes it different
-Other CRMs can hide the number in its field. But a student types "papa ka number nau aath saat…" into the chat, and it sits there for anyone to copy. EduCRM seals numbers and emails **inside messages too**, even ones written in words. The counsellor sees a sealed contact and can still press Call.
+Other CRMs can hide the number in its field. But a student types "papa ka number nau aath saat…" into the chat, and it sits there for anyone to copy. EduCRM seals numbers and emails **inside messages too**, even ones written in words, in eight Indian languages, or split across two messages. The counsellor sees a sealed contact and can still press Call.
+
+**Try it:** open [/try](https://educrm-build.vercel.app/try) and write to the college as a student. Hide a made-up number any way you like.
+
+**The person most likely to take the list is someone who already has a login.** So one button locks out a counsellor who is leaving and hands over their students, and "What did they see?" answers from the log.
+
+## What is ours
+Everything here was written during the event; the commit history starts on 26 December 2026. It is not a skin on an existing CRM. We wrote the gate, the signed requests, the sealing, the locked log, the consent flow and the channel gateway. We use Next.js, Postgres and standard browser features (WebCrypto, WebRTC), and outside services for delivery only: Twilio, Resend, Cloudflare's call relay and Google's Gemini.
 
 ## How it works
 ```mermaid
@@ -35,8 +42,8 @@ All staff data requests pass the same five checks on the server. The screens onl
 |---|---|---|
 | Counsellor | `/desk` | Students in order of urgency, one timeline, one box to write or call, follow-ups, AI summary |
 | Team lead | `/team` | Late replies, load per counsellor, reassign |
-| Manager | `/control` | Blocked attempts, log check, devices, networks, erasure, live cost, admissions funnel |
-| Student | `/apply`, `/chat`, `/walkin` | Can send details in, can't read anything back |
+| Manager | `/control` | Blocked attempts, staff leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
+| Student | `/apply`, `/chat`, `/walkin`, `/try` | Can send details in, can't read anything back |
 
 New students go to a counsellor by course, then language, then who has the fewest open.
 
@@ -86,7 +93,7 @@ If the office's internet address changes, run `npm run office` from the office t
 npm test            # sealing numbers, signatures, network rules
 npm run build && npm run test:gate   # the full app, attacked from outside and inside
 ```
-The second set tries a stolen login, a copied request, a fake network address, another counsellor's student, the 31st student in an hour, an edited log entry, and a child approving their own consent. Each must fail.
+The second set tries a stolen login, a copied request, a fake network address, another counsellor's student, the 31st student in an hour, an edited log entry, a child naming themselves as the parent, and a counsellor who has left. Each must fail. `npm test` also tries about 50 ways of disguising a contact, and 31 ordinary messages that must come through unchanged.
 
 ## Code map
 | Folder | Holds |

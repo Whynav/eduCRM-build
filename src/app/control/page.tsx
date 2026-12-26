@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Channels } from '@/components/control/Channels';
+import { People } from '@/components/control/People';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { actionText, alertText, alertTitle, REASON } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
@@ -239,6 +240,8 @@ export default function ControlPage() {
             </ul>
           )}
         </section>
+
+        <People onChanged={() => void loadStatic()} />
 
         {/* 2. Audit log and chain check */}
         <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-4">

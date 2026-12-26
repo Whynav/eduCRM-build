@@ -13,12 +13,12 @@ const ACTION: Record<string, string> = {
   'auth.login': 'Sign in', 'device.enrol': 'Register a device', 'perimeter.check': 'Open EduCRM', 'leads.list': 'See the student list', 'leads.read': 'Open a student',
   'leads.update': 'Update a student', 'leads.export': 'Export students', 'gateway.dispatch': 'Message or call', 'simulator.send': 'Send a test event',
   'room.poll': 'Join a call', 'room.signal': 'Join a call', 'routes.list': 'See ways to contact', 'leads.pulse': 'Check for updates',
-  'control.channels.connect': 'Connect the SMS number', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
+  'control.people.update': 'Change who can sign in', 'control.people.report': 'See what someone opened', 'control.channels.connect': 'Connect the SMS number', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
   'team.view': 'Open team page', 'team.assign': 'Reassign a student', 'control.audit.verify': 'Check the log', 'control.codes.create': 'Create a device code',
   'control.devices.update': 'Change a device', 'control.sites.update': 'Change office networks', 'control.alerts.resolve': 'Dismiss an alert',
 };
 export const actionText = (a: string) => ACTION[a] ?? (a.startsWith('control.') ? 'Open control page' : a);
-export const alertTitle = (kind: string) => REASON[kind as DenyReason] ?? (kind === 'view_quota_warning' ? 'Opening many students' : kind.replaceAll('_', ' '));
+export const alertTitle = (kind: string) => REASON[kind as DenyReason] ?? (kind === 'view_quota_warning' ? 'Opening many students' : kind === 'looking_not_working' ? 'Opening students, contacting almost none' : kind.replaceAll('_', ' '));
 /** Refusals are stored as "code: action". Other alerts already carry a sentence. */
 export const alertText = (kind: string, message: string) => (message.startsWith(`${kind}: `) ? `While trying to: ${actionText(message.slice(kind.length + 2)).toLowerCase()}` : message);
 export const ROUTE: Record<Route, string> = {

@@ -50,6 +50,8 @@ export class DenyError extends Error {
 }
 
 export const VIEW_LIMIT = Number(process.env.VIEW_LIMIT_PER_HOUR) || 30;
+/** Opened this many in an hour while working with fewer than one in five: worth a look. */
+const LOOKING = 12;
 const VIEW_WARN = Math.floor((VIEW_LIMIT * 2) / 3);
 /** After this many refusals from one address in a minute, count them on the alert instead of adding audit rows. */
 const REFUSAL_ROWS_PER_MINUTE = 60;
@@ -338,6 +340,15 @@ export function guarded(
           await recordBlockedAlert(tx, {
             kind: 'view_quota_warning', severity: 'warn', userId: sess.user_id, auditSeq,
             message: `${sess.user_name} opened ${seen.size} different students in an hour`,
+          });
+        }
+
+        // Someone who opens many students and contacts almost none stays under the limit for days. This catches the pattern, not just the count.
+        if (sess.role === 'counsellor' && before < LOOKING && seen.size >= LOOKING) {
+          const worked = await tx.query<{ n: number }>(`SELECT count(DISTINCT lead_id)::int AS n FROM timeline_events WHERE actor_id = $1 AND occurred_at > now() - interval '1 hour'`, [sess.user_id]);
+          if (worked.rows[0].n * 5 < seen.size) await recordBlockedAlert(tx, {
+            kind: 'looking_not_working', severity: 'warn', userId: sess.user_id, auditSeq,
+            message: `${sess.user_name} opened ${seen.size} students in an hour and worked with ${worked.rows[0].n}`,
           });
         }
 

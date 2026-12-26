@@ -1,5 +1,5 @@
 import { getDb, type DbClient } from '@/server/db.ts';
-import { maskContact, sealContact } from '@/server/vault/index.ts';
+import { blindIndex, maskContact, sealContact } from '@/server/vault/index.ts';
 import { ageBandFrom } from '@/server/gateway/age.ts';
 import { systemEvent } from '@/server/gateway/inbound.ts';
 import { badInput, parseContact, parseObject, readBody, reply, slowDown, str, tooMany } from '@/server/gateway/input.ts';
@@ -50,6 +50,12 @@ export async function POST(req: Request, { params }: Params) {
     }
     const phone = parseContact('phone', str(b.parentPhone, 30));
     if (!phone) return badInput('You are under 18, so please enter a parent’s 10-digit mobile number.');
+    // The number we already know as the student's can't also be the parent who approves them. Families do share phones, but then a person must check.
+    const own = await tx.query(`SELECT 1 AS x FROM contacts WHERE lead_id = $1 AND relation = 'student' AND blind_index = $2`, [leadId, blindIndex('phone', phone)]);
+    if (own.rows[0]) {
+      await systemEvent(tx, leadId, 'Gave their own number as the parent’s. Permission was not asked for. Speak to a parent in person.');
+      return badInput('That is your own number. Please enter a parent’s number, or visit the admissions office with a parent.');
+    }
     await tx.query(`UPDATE leads SET age_band = 'minor', consent = 'pending', consent_by = NULL WHERE id = $1`, [leadId]);
     const asked = await tx.query(`SELECT 1 AS x FROM timeline_events WHERE lead_id = $1 AND meta->>'linkFor' = 'parent' AND occurred_at > now() - interval '24 hours'`, [leadId]);
     if (!asked.rows[0]) {

@@ -57,3 +57,9 @@ export type AuditRow = {
 export type ChainCheck = { ok: true; count: number; head: string } | { ok: false; brokenAtSeq: number };
 export type Alert = { id: string; kind: string; severity: 'info' | 'warn' | 'critical'; userName: string | null; message: string; hits: number; auditSeq: number | null; createdAt: string };
 export type PerimeterStatus = { network: boolean; device: boolean; session: boolean; siteLabel: string | null; deviceLabel: string | null };
+
+/** What one member of staff saw, for a manager who has to answer that question fast. */
+export type PersonReport = {
+  name: string; days: number; listed: number; blocked: number; first: string | null; last: string | null; devices: string[];
+  opened: { name: string; course: string; times: number; last: string; contacted: boolean }[];
+};

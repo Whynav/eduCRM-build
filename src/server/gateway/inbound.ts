@@ -1,6 +1,6 @@
 import type { DbClient } from '../db.ts';
 import { blindIndex, sealContact, sealText } from '../vault/index.ts';
-import { redact, type FoundContact } from '@contracts/redact.ts';
+import { findContacts, HIDDEN, plain, redact, type FoundContact } from '@contracts/redact.ts';
 import type { AgeBand, Channel, Consent, InboundEvent, Route } from '@contracts/edu-crm.ts';
 import { assignLead } from '../allocation/index.ts';
 import { parseContact, parseObject, str } from './input.ts';
@@ -86,6 +86,9 @@ export async function ingest(tx: DbClient, event: InboundEvent, details: Applica
   for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(tx, leadId, { ...c, relation }));
   const safeText = redact(text, (c) => `{{contact:${ids.get(c.value)}}}`);
 
+  // Stop means stop, on any channel, without a link or a form.
+  const stop = event.channel !== 'call' && event.channel !== 'video' && STOP.test(event.text.trim());
+
   // Subjects are sealed here, in the one place every channel passes through.
   const meta = { ...event.meta, ...(event.meta?.subject ? { subject: redact(event.meta.subject, () => '••••') } : {}) };
   const at = Date.parse(event.occurredAt), now = Date.now();
@@ -97,11 +100,41 @@ export async function ingest(tx: DbClient, event: InboundEvent, details: Applica
       event.providerEventId, new Date(Number.isFinite(at) ? Math.min(at, now) : now).toISOString(),
     ]
   );
+  await sealSplitNumber(tx, leadId, res.rows[0].id, relation);
+  if (stop) {
+    await tx.query(`UPDATE leads SET consent = 'withdrawn', consent_by = NULL, next_action_at = NULL WHERE id = $1`, [leadId]);
+    await systemEvent(tx, leadId, 'Asked us to stop. No one can contact this student now.');
+  }
   if ('sameContactAs' in who && who.sameContactAs) {
     await systemEvent(tx, leadId, 'Possible match: another student uses the same contact under a different name. Check before merging.', { possibleMatchOf: who.sameContactAs });
   }
   return { status: who.status, eventId: res.rows[0].id, leadId };
 }
+
+const STOP = /^(?:please\s+)?(?:stop|unsubscribe|opt\s?-?out|remove me|do(?:n['’]?t| not) (?:contact|call|message|text) me(?: again)?|band karo|mat karo|message mat karo|call mat karo|बंद करो|मत करो|रोको)[\s.!]*$/iu;
+
+/** "98765" in one message and "43210" in the next is still a number. Looks back over the last few minutes and seals both halves. */
+async function sealSplitNumber(tx: DbClient, leadId: string, eventId: string, relation: string): Promise<void> {
+  const { rows } = await tx.query<{ id: string; safe_text: string }>(
+    `SELECT id, safe_text FROM timeline_events WHERE lead_id = $1 AND direction = 'in' AND occurred_at > now() - interval '10 minutes' ORDER BY occurred_at DESC, (id = $2) DESC LIMIT 5`, [leadId, eventId]);
+  const parts = rows.reverse();
+  if (parts.length < 2 || !/[\p{L}\p{Nd}]/u.test(parts.at(-1)!.safe_text)) return;
+  let whole = '';
+  const at = parts.map((p) => { const start = whole.length; whole += `${plain(p.safe_text)}\n`; return { id: p.id, start, end: whole.length - 1 }; });
+  const last = at.at(-1)!;
+  for (const s of findContacts(whole).reverse()) {
+    if (s.contact?.kind !== 'phone' || s.start >= last.start || s.end <= last.start) continue; // only a number that crosses into the new message
+    const token = `{{contact:${await sealContact(tx, leadId, { ...s.contact, relation })}}}`;
+    for (const p of at) {
+      if (s.end <= p.start || s.start >= p.end) continue;
+      const text = whole.slice(p.start, Math.max(p.start, s.start)) + (p.id === last.id ? token : '••••') + whole.slice(Math.min(p.end, s.end), p.end);
+      await tx.query(`UPDATE timeline_events SET safe_text = $2 WHERE id = $1`, [p.id, text]);
+    }
+    return;
+  }
+}
+
+const unnumbered = (t?: string) => (t ? redact(t, () => ' ').replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim() || undefined : undefined);
 
 async function findOrCreate(tx: DbClient, event: InboundEvent, details: ApplicantDetails) {
   const index = blindIndex(event.from.kind, event.from.value);
@@ -112,7 +145,9 @@ async function findOrCreate(tx: DbClient, event: InboundEvent, details: Applican
      WHERE c.blind_index = $1 AND l.erasure_requested_at IS NULL ORDER BY l.created_at DESC`,
     [index]
   )).rows;
-  const name = event.name?.trim() ?? '';
+  // A name, city or course is shown to staff too, so a number hidden there is taken out as well.
+  const name = unnumbered(event.name) ?? '';
+  details = { ...details, city: unnumbered(details.city), course: unnumbered(details.course) };
   const match = known.find((l) => !name || couldBeSame(l.display_name, name));
   const leadId = match?.id ?? (await createLead(tx, name || UNKNOWN, event.channel, details));
   if (match) await fillGaps(tx, match.id, name, details);

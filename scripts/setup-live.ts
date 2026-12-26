@@ -62,6 +62,17 @@ if (process.argv.includes('--office')) {
   console.log(`Your office network is now ${now}. Refresh the page.`);
   process.exit(0);
 }
+if (process.argv.includes('--lend')) {
+  // A throwaway password for one test counsellor, safe to show an audience: it still needs the office network and a registered device.
+  const { hashPassword } = await import('../src/server/db.ts');
+  const password = crypto.randomBytes(6).toString('base64url');
+  const r = await client.query(`UPDATE users SET password_hash = $1, locked_until = NULL WHERE email = 'sameer@educrm.local' AND role = 'counsellor'`, [hashPassword(password)]);
+  await client.query(`DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = 'sameer@educrm.local')`);
+  await client.end();
+  if (!r.rowCount) { console.error('The test counsellor Sameer was not found.'); process.exit(1); }
+  console.log(`Show this one: sameer@educrm.local  ${password}\nRun it again after the demo to change it.`);
+  process.exit(0);
+}
 if (process.argv.includes('--fresh')) {
   // Test students grow old: after a day everyone looks hours late. This moves every time forward so the newest message is 4 minutes old.
   const { rows } = await client.query(`SELECT now() - max(occurred_at) - interval '4 minutes' AS d, now() - max(occurred_at) > interval '10 minutes' AS old FROM timeline_events`);

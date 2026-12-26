@@ -144,6 +144,48 @@ async function main() {
     assert.equal((await call(`/api/app/consent/${tara}`, {})).error, 'consent_required', 'no asking again after a no');
     console.log('PASS  12 only the student or parent gets the link; a child cannot approve or age up; stop means stop');
 
+    // The student's own number is not a parent
+    await call('/api/app/dispatch/simulate', { channel: 'whatsapp', kind: 'phone', value: '9811177721', name: 'Uma Sly', text: 'Hi' });
+    const uma = (await call('/api/app/leads?q=Uma')).rows[0].id; await call(`/api/app/consent/${uma}`, {});
+    const umaLink = await inbox('student', 'Uma Sly');
+    assert.equal((await pub(`/api/public${umaLink}`, { action: 'submit', dob: child, parentPhone: '+91 98111 77721' })).status, 400);
+    assert.equal(await inbox('parent', 'Uma Sly'), undefined); assert.equal((await call(`/api/app/leads/${uma}`)).lead.consent, 'pending');
+    console.log('PASS  a child cannot name themselves as the parent');
+
+    // What a judge will try: one step in, numbers in the name, split across messages, and STOP
+    const g = await pub('/api/public/chat', { guest: true, name: 'Guesty 9811177722', consent: true, text: 'Hi, about BBA. Mera number 98111' });
+    assert.equal(g.status, 202); const gt = { 'x-chat-token': g.json.token };
+    const gid = (await call('/api/app/leads?q=Guesty')).rows[0].id;
+    await pub('/api/public/chat', { text: '77723 hai' }, gt);
+    let gl = await call(`/api/app/leads/${gid}`);
+    assert.equal(gl.lead.displayName, 'Guesty'); assert.equal(gl.lead.consent, 'given'); assert.doesNotMatch(JSON.stringify(gl.timeline), /98111|77723/);
+    assert.ok(gl.contacts.some((c: any) => c.masked.endsWith('7723')), 'the two halves become one sealed contact');
+    await pub('/api/public/chat', { text: 'Stop.' }, gt); gl = await call(`/api/app/leads/${gid}`);
+    assert.equal(gl.lead.consent, 'withdrawn');
+    assert.equal((await call('/api/app/dispatch', { leadId: gid, contactId: gl.contacts[0].id, channel: 'webchat', text: 'One more thing' })).error, 'consent_required');
+    console.log('PASS  live input: no number survives in a name or across two messages, and STOP stops us');
+
+    // Someone leaves
+    const riya = await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'riya@educrm.local', password: PASSWORD }) });
+    assert.equal(riya.status, 200); const hers = JSON.parse((await send('/api/app/leads', { cookie: riya.cookie, device })).text).rows as { id: string }[];
+    const as = (p: string, o: { method?: string; body?: string } = {}) => send(p, { ...o, cookie: riya.cookie, device });
+    await as(`/api/app/leads/${hers[0].id}`); await as(`/api/app/leads/${hers[1].id}`);
+    assert.equal((await as('/api/app/control/people')).status, 403); 
+    const staff = (await call('/api/app/control/people')).people as { id: string; name: string; openStudents: number; isYou: boolean }[];
+    const her = staff.find((p) => p.name.startsWith('Riya'))!;
+    assert.equal((await as(`/api/app/control/people/${her.id}`)).status, 403, 'only a manager reads this report');
+    const saw = await call(`/api/app/control/people/${her.id}?days=1`);
+    assert.equal(saw.opened.length, 2); assert.ok(saw.blocked >= 2 && saw.listed >= 2); assert.doesNotMatch(JSON.stringify(saw), /\d{10}|@/);
+    assert.equal((await call('/api/app/control/people', { id: staff.find((p) => p.isYou)!.id, action: 'leave' })).error, 'invalid_input');
+    const left = await call('/api/app/control/people', { id: her.id, action: 'leave' });
+    assert.equal(left.moved, her.openStudents); assert.equal(left.to.reduce((n: number, t: any) => n + t.n, 0), left.moved); assert.ok(!left.to.some((t: any) => t.name === her.name));
+    assert.equal((await as('/api/app/leads')).status, 401, 'signed out at once');
+    assert.notEqual((await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'riya@educrm.local', password: PASSWORD }) })).status, 200);
+    assert.equal((await call('/api/app/control/people')).people.find((p: any) => p.id === her.id).openStudents, 0);
+    await call('/api/app/control/people', { id: her.id, action: 'return' });
+    assert.equal((await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'riya@educrm.local', password: PASSWORD }) })).status, 200);
+    console.log('PASS  someone leaving: signed out, locked out, students handed over; the log answers what they saw');
+
     // In a web chat the link arrives in the chat itself
     const chat = await pub('/api/public/chat', { name: 'Chat Test', phone: '9811177703', consent: true, text: 'Hello' });
     const token = { 'x-chat-token': chat.json.token };
