@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/client/api';
 import { day } from '@/components/desk/format';
+import { btnDanger, btnSecondary, field, panel } from '@/components/ui';
 
 type ErasureState = {
   dueCount: number;
@@ -60,10 +61,10 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
   }
 
   return (
-    <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+    <section id="erasure" className={`${panel} p-6 space-y-4 scroll-mt-20`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold">Erasure requests (s.12)</h2>
+          <h2 className="text-[18px] leading-[28px] font-semibold">Erasure requests (s.12)</h2>
           <p className="text-[13px] text-[var(--muted)]">
             Hides the student from staff at once. Keys and text are destroyed after the 1-year retention date (Rule 8(3)).
           </p>
@@ -72,7 +73,7 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
           type="button"
           disabled={busy || state.dueCount === 0}
           onClick={() => void purgeDue()}
-          className="h-10 px-4 rounded-[6px] border border-[var(--blocked)] text-[var(--blocked)] text-[13px] font-medium disabled:opacity-40"
+          className={btnDanger}
         >
           Purge what is due ({state.dueCount})
         </button>
@@ -83,29 +84,33 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
           e.preventDefault();
           void load(query);
         }}
-        className="flex gap-2"
+        className="flex flex-wrap gap-2"
       >
+        <label className="sr-only" htmlFor="erasure-search">Search student by name</label>
         <input
-          placeholder="Search student by name..."
+          id="erasure-search"
+          placeholder="Search student by name"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 h-10 px-3 rounded-[6px] border border-[var(--line)] text-[13px]"
+          className={`${field} flex-1 min-w-[200px]`}
         />
-        <button type="submit" disabled={busy} className="h-10 px-4 rounded-[6px] border border-[var(--line)] text-[13px]">
+        <button type="submit" disabled={busy} className={btnSecondary}>
           Find
         </button>
       </form>
 
       {state.matches.length > 0 && (
-        <ul className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-[6px]">
+        <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
           {state.matches.map((m) => (
-            <li key={m.id} className="px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-              <span><strong>{m.displayName}</strong> · {m.course} ({m.stage})</span>
+            <li key={m.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-[14px]">
+              <span>
+                <strong className="font-semibold">{m.displayName}</strong>, {m.course}, {m.stage}
+              </span>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void requestErasure(m.id, m.displayName)}
-                className="h-9 px-3 rounded-[6px] border border-[var(--blocked)] text-[var(--blocked)] text-[13px]"
+                className={btnDanger}
               >
                 Request erasure
               </button>
@@ -117,11 +122,11 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
       {state.pending.length === 0 ? (
         <p className="text-[13px] text-[var(--muted)]">No erasure requests yet.</p>
       ) : (
-        <ul className="divide-y divide-[var(--line)] text-[13px]">
+        <ul className="divide-y divide-[var(--line)] text-[14px] border-t border-[var(--line)]">
           {state.pending.map((p) => (
-            <li key={p.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{p.displayName}</span>
-              <span className="text-[12px] font-mono-tabular text-[var(--muted)]">
+            <li key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">{p.displayName}</span>
+              <span className="text-[13px] tabular-nums text-[var(--muted)]">
                 {p.purged
                   ? 'Purged'
                   : p.purgeAfter
