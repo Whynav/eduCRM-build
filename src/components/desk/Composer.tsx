@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Route, RouteOption, SealedContact as Contact } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
+import { btnIcon, btnPrimary, btnSecondary } from '@/components/ui';
 
-const field = 'h-10 px-2 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-[13px] w-[148px]';
-
-/** One box for every channel. The right route is already chosen; changing it is optional. */
+/** One grey block with everything for sending inside it. Send is the only black button. */
 export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
   ask?: ReactNode;
-  to: Contact | null; options: RouteOption[] | null; busy: boolean; onSend: (text: string, route: Route) => Promise<boolean>; onCall: (route: Route, video?: boolean) => void; onNote: (text: string) => Promise<boolean>;
+  to: Contact | null; options: RouteOption[] | null; busy: boolean;
+  onSend: (text: string, route: Route) => Promise<boolean>;
+  onCall: (route: Route, video?: boolean) => void;
+  onNote: (text: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState(false);
@@ -28,32 +30,95 @@ export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
     if (!canSend) return;
     if (await (note ? onNote(text) : onSend(text, route!.route))) { setText(''); setNote(false); }
   }
+
   const pick = (label: string, list: RouteOption[], value: string, set: (r: Route) => void) => (
-    <label><span className="sr-only">{label}</span>
-      <select className={field} value={value} onChange={(e) => set(e.target.value as Route)} title={list.find((o) => o.route === value)?.why}>
-        {list.map((o) => <option key={o.route} value={o.route} disabled={!o.allowed}>{o.label}{o.allowed ? '' : `. ${o.why}`}</option>)}
-      </select></label>
+    <label>
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => set(e.target.value as Route)}
+        title={list.find((o) => o.route === value)?.why}
+        className="h-10 px-3 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[13px] font-medium text-[var(--ink)] max-w-[180px]"
+      >
+        {list.map((o) => (
+          <option key={o.route} value={o.route} disabled={!o.allowed}>
+            {o.label}{o.allowed ? '' : `. ${o.why}`}
+          </option>
+        ))}
+      </select>
+    </label>
   );
+
   return (
-    <div className="border-t border-[var(--line)] bg-[var(--surface)] px-4 sm:px-6 py-3">
-      <div className="max-w-[720px] mx-auto space-y-2">
-        {blocked && !note && <div className="pl-3 pr-1.5 py-1.5 min-h-10 flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-[var(--note)] text-[var(--warning)]"><p>{blocked}</p>{ask}</div>}
-        <textarea ref={box} rows={2} value={text} disabled={Boolean(blocked) && !note} aria-label={note ? 'Note' : 'Message'}
-          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-          placeholder={note ? 'Write a note for your team' : to ? `Message ${to.relation} ${to.masked}` : 'Message'}
-          className={`w-full resize-none px-3 py-2 rounded-[6px] border border-[var(--line)] text-[15px] leading-relaxed disabled:opacity-60 ${note ? 'bg-[var(--note)]' : 'bg-[var(--bg)]'}`} />
+    <div className="shrink-0 px-4 pb-4 pt-2">
+      <div className={`rounded-[var(--r-control)] p-3 space-y-2 ${note ? 'bg-[var(--note)] border border-[var(--line)]' : 'bg-[var(--bg)]'}`}>
+        {blocked && !note && (
+          <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-block)] bg-[var(--surface)] text-[14px] text-[var(--ink)]">
+            <p>{blocked}</p>
+            {ask}
+          </div>
+        )}
+        <textarea
+          ref={box}
+          rows={2}
+          value={text}
+          disabled={Boolean(blocked) && !note}
+          aria-label={note ? 'Note' : 'Message'}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void send();
+            }
+          }}
+          placeholder={note ? 'Write a note for your team' : to ? `Write to ${to.relation} ${to.masked}` : 'Message'}
+          className="w-full resize-none px-1 py-0.5 bg-transparent text-[16px] leading-[24px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none disabled:opacity-55"
+        />
         <div className="flex flex-wrap items-center gap-2">
           {!note && route && pick('Send by', messages, route.route, setMsg)}
-          <button type="button" onClick={() => void send()} disabled={!canSend} className="h-10 px-4 inline-flex items-center gap-2 rounded-[6px] bg-[var(--action)] text-white font-medium disabled:opacity-50 transition-[background-color,transform] duration-150 active:scale-[0.97]">
-            {!note && <Icon name="send" />}{note ? 'Save note' : 'Send'}</button>
-          <button type="button" aria-pressed={note} onClick={() => { setNote(!note); box.current?.focus(); }} className="h-10 px-3 rounded-[6px] text-[13px] text-[var(--muted)] hover:bg-[var(--bg)]">{note ? 'Cancel note' : 'Add note'}</button>
-          {!note && call && (
-            <div className="sm:ml-auto flex gap-2">
-              {pick('Call by', calls, call.route, setLine)}
-              <button type="button" disabled={busy} onClick={() => onCall(call.route)} className="h-10 px-4 inline-flex items-center gap-2 rounded-[6px] bg-[var(--ink)] text-white font-medium disabled:opacity-50 transition-[background-color,transform] duration-150 active:scale-[0.97]"><Icon name="phone" />Call</button>
-              <button type="button" disabled={busy} onClick={() => onCall('browser', true)} aria-label="Video call, free" title="Video call, free" className="w-10 h-10 grid place-items-center rounded-[6px] border border-[var(--line)] hover:bg-[var(--bg)] disabled:opacity-50"><Icon name="video" /></button>
-            </div>
-          )}
+          <button
+            type="button"
+            aria-pressed={note}
+            onClick={() => { setNote(!note); box.current?.focus(); }}
+            className="h-10 px-3 rounded-full text-[13px] font-medium text-[var(--muted)] hover:bg-[var(--tint)] hover:text-[var(--ink)] transition-colors duration-150"
+          >
+            {note ? 'Cancel note' : 'Add note'}
+          </button>
+          <div className="ml-auto flex items-center gap-2">
+            {!note && call && (
+              <>
+                <span className="hidden xl:inline-flex">{pick('Call by', calls, call.route, setLine)}</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onCall('browser', true)}
+                  aria-label="Video call, free"
+                  title="Video call, free"
+                  className={btnIcon}
+                >
+                  <Icon name="video" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onCall(call.route)}
+                  className={`${btnSecondary} bg-[var(--surface)] border border-[var(--line)]`}
+                >
+                  <Icon name="phone" />
+                  Call
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => void send()}
+              disabled={!canSend}
+              className={btnPrimary}
+            >
+              {!note && <Icon name="send" />}
+              {note ? 'Save note' : 'Send'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

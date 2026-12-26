@@ -14,6 +14,7 @@ import { Queue, type Filters } from '@/components/desk/Queue';
 import { Timeline } from '@/components/desk/Timeline';
 import { Icon } from '@/components/icons';
 import { SealedContact } from '@/components/sealed-contact/SealedContact';
+import { btnSecondary, fieldSelect, panel } from '@/components/ui';
 import type { ApiError, DispatchResult, LeadDetail, LeadPage, LeadPatch, LeadRow, Route, RouteOption, SealedContact as Contact, Stage } from '@contracts/edu-crm';
 
 /** These end the session on screen. Anything else is shown beside the action that failed. */
@@ -35,6 +36,7 @@ export default function DeskPage() {
   const [room, setRoom] = useState<{ id: string; kind: 'call' | 'video'; leadId: string } | null>(null);
   const [wrapUp, setWrapUp] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const current = useRef<string | null>(null);
 
@@ -59,7 +61,7 @@ export default function DeskPage() {
     const same = current.current === id;
     current.current = id;
     setOpenId(id);
-    if (!same) { setOpen(null); setTo(null); setOptions(null); setWrapUp(null); }
+    if (!same) { setOpen(null); setTo(null); setOptions(null); setWrapUp(null); setDetailsOpen(false); }
     try {
       const d = await apiFetch<LeadDetail>(`/api/app/leads/${id}`);
       if (current.current !== id) return;
@@ -74,7 +76,7 @@ export default function DeskPage() {
     if (!me) return;
     const t = window.setTimeout(async () => {
       const got = await loadQueue();
-      if (first.current && got?.[0] && window.matchMedia('(min-width: 768px)').matches) void openLead(got[0].id);
+      if (first.current && got?.[0] && window.matchMedia('(min-width: 900px)').matches) void openLead(got[0].id);
       first.current = false;
     }, first.current ? 0 : 250);
     return () => window.clearTimeout(t);
@@ -139,78 +141,210 @@ export default function DeskPage() {
   const callEnded = useCallback(() => setRoom((r) => { if (r) setWrapUp(r.leadId); return null; }), []);
 
   if (fatal) return <Refusal error={fatal} />;
-  if (!me) return <main className="min-h-dvh grid place-items-center text-[var(--muted)]" role="status">Checking network, device and sign-in</main>;
+  if (!me) {
+    return (
+      <div className="h-dvh flex flex-col bg-[var(--bg)]" role="status" aria-label="Loading EduCRM">
+        <div className="h-14 px-6 flex items-center gap-4">
+          <div className="h-5 w-20 rounded-full bg-[var(--tint)]" />
+          <div className="h-8 w-44 rounded-full bg-[var(--tint)]" />
+        </div>
+        <div className="flex-1 min-h-0 px-3 pb-3 grid gap-3 lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]">
+          <div className={`${panel}`} />
+          <div className={`${panel}`} />
+          <div className={`${panel} hidden lg:block`} />
+        </div>
+      </div>
+    );
+  }
 
   const lead = open?.lead, blocked = !options?.some((o) => o.allowed);
   const actions = { active: to?.id ?? null, disabled: blocked || busy, onPick: setTo, onCall: (c: Contact) => { setTo(c); call(c, undefined); } };
   const changeStage = (stage: Stage) => { const was = lead!.stage; void save({ stage }, `${lead!.displayName} moved to ${STAGE[stage]}.`, { stage: was }); };
-  const select = 'h-10 px-2 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-[13px]';
+  const showOverlay = Boolean(room || (lead && wrapUp === lead.id) || detailsOpen);
+
   return (
-    <div className="h-dvh flex flex-col overflow-hidden">
-      <PerimeterStrip me={me}>{me.user.role !== 'counsellor' && <StaffNav role={me.user.role} active="desk" />}</PerimeterStrip>
-      <div className="flex-1 min-h-0 grid md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)_288px] xl:grid-cols-[320px_minmax(0,1fr)_320px]">
+    <div className="h-dvh flex flex-col overflow-hidden bg-[var(--bg)]">
+      <PerimeterStrip me={me}>
+        <StaffNav role={me.user.role} active="desk" />
+      </PerimeterStrip>
+
+      <div className="flex-1 min-h-0 px-3 pb-3 grid gap-3 grid-cols-1 md:grid-cols-[264px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]">
         <div className={`min-h-0 ${openId ? 'hidden md:block' : ''}`}>
           <Queue rows={rows} filters={filters} setFilters={setFilters} openId={openId} onOpen={(id) => void openLead(id)} more={cursor ? () => void loadQueue(cursor) : null} loading={loading} now={now} />
         </div>
-        <main className={`relative min-h-0 flex flex-col ${openId ? '' : 'hidden md:flex'}`}>
+
+        <main className={`${panel} relative min-h-0 flex flex-col overflow-hidden ${openId ? '' : 'hidden md:flex'}`}>
           {lead && open ? <>
             <Watermark me={me} />
-            <div className="shrink-0 px-4 sm:px-6 py-3 bg-[var(--surface)] border-b border-[var(--line)] flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button type="button" aria-label="Back to students" onClick={() => { current.current = null; setOpenId(null); setOpen(null); }} className="md:hidden -ml-2 size-10 grid place-items-center"><Icon name="back" className="size-5" /></button>
+            <div className="shrink-0 px-5 py-3.5 border-b border-[var(--line)] flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                aria-label="Back to students"
+                onClick={() => { current.current = null; setOpenId(null); setOpen(null); }}
+                className="md:hidden -ml-2 size-10 grid place-items-center rounded-full hover:bg-[var(--tint)]"
+              >
+                <Icon name="back" className="size-5" />
+              </button>
               <div className="min-w-0 mr-auto">
-                <h1 className="text-lg font-semibold truncate">{lead.displayName}</h1>
-                <p className="text-[13px] text-[var(--muted)]">{[lead.course === 'Not said yet' ? 'Course not known' : lead.course, lead.city, lead.language].filter(Boolean).join(', ')}{lead.ageBand === 'minor' && <strong className="font-medium text-[var(--warning)]">, under 18</strong>}</p>
+                <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold truncate">{lead.displayName}</h1>
+                <p className="text-[13px] leading-[20px] text-[var(--muted)]">
+                  {[lead.course === 'Not said yet' ? 'Course not known' : lead.course, lead.city, lead.language].filter(Boolean).join(', ')}
+                  {lead.ageBand === 'minor' && <strong className="font-semibold text-[var(--ink)]">, under 18</strong>}
+                </p>
               </div>
-              <label className="text-[13px] text-[var(--muted)]">Stage <select className={`${select} ml-1 text-[var(--ink)] font-medium`} value={lead.stage} disabled={busy} onChange={(e) => changeStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}</select></label>
-              <label className="text-[13px] text-[var(--muted)]">Follow up <select className={`${select} ml-1 text-[var(--ink)]`} value="now" disabled={busy}
-                onChange={(e) => void save({ nextActionAt: e.target.value || null }, e.target.value ? 'Follow-up set.' : 'Follow-up cleared.', { nextActionAt: lead.nextActionAt && Date.parse(lead.nextActionAt) > Date.now() ? lead.nextActionAt : null })}>
-                <option value="now">{lead.nextActionAt ? `${day(lead.nextActionAt)}, ${time(lead.nextActionAt)}` : 'Not set'}</option>{followUps().map((f) => <option key={f.label} value={f.at}>{f.label}</option>)}{lead.nextActionAt && <option value="">Clear</option>}</select></label>
+              <div className="flex items-center gap-2">
+                <label>
+                  <span className="sr-only">Stage</span>
+                  <select className={fieldSelect} value={lead.stage} disabled={busy} onChange={(e) => changeStage(e.target.value as Stage)}>
+                    {STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span className="sr-only">Follow up</span>
+                  <select
+                    className={fieldSelect}
+                    value="now"
+                    disabled={busy}
+                    onChange={(e) => void save(
+                      { nextActionAt: e.target.value || null },
+                      e.target.value ? 'Follow-up set.' : 'Follow-up cleared.',
+                      { nextActionAt: lead.nextActionAt && Date.parse(lead.nextActionAt) > Date.now() ? lead.nextActionAt : null }
+                    )}
+                  >
+                    <option value="now">{lead.nextActionAt ? `${day(lead.nextActionAt)}, ${time(lead.nextActionAt)}` : 'Follow up'}</option>
+                    {followUps().map((f) => <option key={f.label} value={f.at}>{f.label}</option>)}
+                    {lead.nextActionAt && <option value="">Clear</option>}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen(true)}
+                  className={`${btnSecondary} lg:hidden`}
+                >
+                  Details
+                </button>
+              </div>
             </div>
             <Timeline events={open.timeline} contacts={open.contacts} actions={actions} />
-            <Composer to={to} options={options} busy={busy} onSend={send} onCall={(r, v) => to && call(to, r, v)} onNote={(note) => save({ note }, 'Note saved.')}
-              ask={blocked && lead.consent === 'pending' ? <ConsentAction leadId={lead.id} onError={fail} onDone={(msg) => { setToast({ text: msg }); void openLead(lead.id); }} /> : null} />
-          </> : <div className="flex-1 grid place-items-center text-[var(--muted)]" role="status">{openId ? 'Opening' : 'Choose a student to begin'}</div>}
-        </main>
-        <aside aria-label="Student details" className={`${room || (lead && wrapUp === lead.id) ? 'fixed inset-x-3 bottom-3 z-20 max-h-[80dvh] rounded-[6px] shadow-[0_8px_32px_rgba(19,32,27,0.24)] lg:static lg:shadow-none lg:rounded-none lg:max-h-none' : 'hidden lg:block'} overflow-y-auto bg-[var(--surface)] lg:border-l border-[var(--line)] p-4 space-y-5`}>
-          {room && <CallRoom key={room.id} mode="host" kind={room.kind} roomId={room.id} autoStart onEnded={callEnded} />}
-          {!room && lead && wrapUp === lead.id && <AfterCall key={lead.id} stage={lead.stage} onSkip={() => setWrapUp(null)} onSave={async (p) => { const ok = await save(p, 'Saved. Next student is ready.', undefined); if (ok) setWrapUp(null); return ok; }} />}
-          {open && <div className={`${room || wrapUp ? 'hidden lg:block' : ''} space-y-5`}>
-            <section className="space-y-2">
-              <h2 className="text-[13px] font-semibold">Contacts</h2>
-              <div className="flex flex-col items-start gap-1.5">{open.contacts.map((c) => <SealedContact key={c.id} contact={c} active={c.id === to?.id} disabled={actions.disabled} onPick={actions.onPick} onCall={actions.onCall} />)}</div>
-              <p className="text-[13px] text-[var(--muted)]">Sealed. Write or call without seeing the number.</p>
-            </section>
-            <AiPanel
-              key={open.lead.id}
-              leadId={open.lead.id}
-              initial={open.ai}
-              onError={fail}
-              onUseDraft={(draft) => {
-                const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
-                if (!el) return;
-                const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
-                setter?.call(el, draft);
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.focus();
-                setToast({ text: 'Draft placed in message box. Review before sending.' });
-              }}
+            <Composer
+              to={to}
+              options={options}
+              busy={busy}
+              onSend={send}
+              onCall={(r, v) => to && call(to, r, v)}
+              onNote={(note) => save({ note }, 'Note saved.')}
+              ask={blocked && lead.consent === 'pending' ? (
+                <ConsentAction leadId={lead.id} onError={fail} onDone={(msg) => { setToast({ text: msg }); void openLead(lead.id); }} />
+              ) : null}
             />
-            <section className="space-y-1.5 text-[13px]">
-              <h2 className="font-semibold">Details</h2>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 [&>dt]:text-[var(--muted)]">
-                <dt>Counsellor</dt><dd>{open.lead.ownerName ?? 'Not assigned'}</dd>
-                <dt>Consent</dt><dd>{{ given: 'Given', pending: open.lead.ageBand === 'minor' ? 'Waiting for a parent' : 'Not yet', withdrawn: 'Withdrawn' }[open.lead.consent]}</dd>
-                <dt>Your views left</dt><dd className="tabular-nums">{open.viewsLeftThisHour} this hour</dd>
-              </dl>
-            </section>
-          </div>}
+          </> : (
+            <div className="flex-1 grid place-items-center text-[14px] text-[var(--muted)]" role="status">
+              {openId ? 'Opening conversation...' : 'Choose a student to begin'}
+            </div>
+          )}
+        </main>
+
+        <aside
+          aria-label="Student details"
+          className={`${panel} ${
+            showOverlay
+              ? 'fixed inset-x-3 bottom-3 z-20 max-h-[82dvh] shadow-[var(--shadow-float)] lg:static lg:shadow-[var(--shadow-panel)] lg:max-h-none'
+              : 'hidden lg:block'
+          } overflow-y-auto p-5 space-y-5 min-h-0`}
+        >
+          {detailsOpen && (
+            <div className="flex items-center justify-between lg:hidden pb-2 border-b border-[var(--line)]">
+              <h2 className="text-[14px] font-semibold">Details</h2>
+              <button type="button" onClick={() => setDetailsOpen(false)} className={btnSecondary}>Close</button>
+            </div>
+          )}
+          {room && <CallRoom key={room.id} mode="host" kind={room.kind} roomId={room.id} autoStart onEnded={callEnded} />}
+          {!room && lead && wrapUp === lead.id && (
+            <AfterCall
+              key={lead.id}
+              stage={lead.stage}
+              onSkip={() => setWrapUp(null)}
+              onSave={async (p) => { const ok = await save(p, 'Saved. Next student is ready.', undefined); if (ok) setWrapUp(null); return ok; }}
+            />
+          )}
+          {open && (
+            <div className={`${room || wrapUp ? 'hidden lg:block' : ''} space-y-5`}>
+              <section className="space-y-3">
+                <h2 className="text-[14px] font-semibold">Sealed contacts</h2>
+                <div className="flex flex-col gap-2">
+                  {open.contacts.map((c) => (
+                    <SealedContact
+                      key={c.id}
+                      size="panel"
+                      contact={c}
+                      active={c.id === to?.id}
+                      disabled={actions.disabled}
+                      onPick={actions.onPick}
+                      onCall={actions.onCall}
+                    />
+                  ))}
+                </div>
+                <p className="text-[13px] leading-[20px] text-[var(--muted)]">
+                  You can call or write. Nobody here can see the number.
+                </p>
+              </section>
+
+              <AiPanel
+                key={open.lead.id}
+                leadId={open.lead.id}
+                initial={open.ai}
+                onError={fail}
+                onUseDraft={(draft) => {
+                  const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+                  if (!el) return;
+                  const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+                  setter?.call(el, draft);
+                  el.dispatchEvent(new Event('input', { bubbles: true }));
+                  el.focus();
+                  setToast({ text: 'Draft placed in message box. Review before sending.' });
+                }}
+              />
+
+              <section className="pt-5 border-t border-[var(--line)] space-y-2 text-[14px]">
+                <h2 className="sr-only">Details</h2>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 [&>dt]:text-[var(--muted)] [&>dd]:text-right [&>dd]:font-medium">
+                  <dt>Counsellor</dt><dd className="truncate">{open.lead.ownerName ?? 'Not assigned'}</dd>
+                  <dt>Consent</dt><dd>{{ given: 'Given', pending: open.lead.ageBand === 'minor' ? 'Waiting for a parent' : 'Not yet', withdrawn: 'Withdrawn' }[open.lead.consent]}</dd>
+                  <dt>Views left</dt><dd className="tabular-nums">{open.viewsLeftThisHour} this hour</dd>
+                </dl>
+              </section>
+            </div>
+          )}
         </aside>
       </div>
-      <div aria-live="polite" className="fixed left-1/2 -translate-x-1/2 top-14 z-30 w-max max-w-[calc(100vw-2rem)]">
-        {toast && <div className={`appear flex items-center gap-4 pl-4 pr-2 min-h-12 rounded-[6px] text-white shadow-[0_8px_24px_rgba(19,32,27,0.24)] ${toast.bad ? 'bg-[var(--blocked)]' : 'bg-[var(--ink)]'}`}>
-          <span className="py-2">{toast.text}</span>
-          {toast.undo && <button type="button" onClick={toast.undo} className="h-9 px-3 rounded-[6px] font-semibold text-[#7FD3B0] hover:bg-white/10">Undo</button>}
-          <button type="button" aria-label="Close" onClick={() => setToast(null)} className="size-9 rounded-[6px] hover:bg-white/10">×</button></div>}
+
+      <div aria-live="polite" className="fixed left-1/2 -translate-x-1/2 top-16 z-30 w-max max-w-[calc(100vw-2rem)]">
+        {toast && (
+          <div
+            className={`appear flex items-center gap-3 pl-5 pr-2 min-h-12 rounded-full text-[var(--on-action)] shadow-[var(--shadow-float)] ${
+              toast.bad ? 'bg-[var(--blocked)]' : 'bg-[var(--ink)]'
+            }`}
+          >
+            <span className="py-2 text-[14px]">{toast.text}</span>
+            {toast.undo && (
+              <button
+                type="button"
+                onClick={toast.undo}
+                className="h-9 px-3 rounded-full font-semibold text-[var(--seal)] hover:bg-white/10"
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setToast(null)}
+              className="size-9 rounded-full hover:bg-white/10"
+            >
+              ×
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

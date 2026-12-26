@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiFetch } from '@/client/api';
+import { btnPrimary } from '@/components/ui';
 
 export function ConsentAction({ leadId, onDone, onError }: { leadId: string; onDone: (msg: string) => void; onError: (err: unknown) => void }) {
   const [busy, setBusy] = useState(false);
@@ -17,7 +18,7 @@ export function ConsentAction({ leadId, onDone, onError }: { leadId: string; onD
     }
   }
   return (
-    <button type="button" disabled={busy} onClick={() => void ask()} className="h-9 px-3 shrink-0 rounded-[6px] bg-[var(--action)] text-white font-medium disabled:opacity-50">
+    <button type="button" disabled={busy} onClick={() => void ask()} className={`${btnPrimary} shrink-0`}>
       {busy ? 'Asking' : 'Ask for permission'}
     </button>
   );

@@ -18,12 +18,15 @@ export function span(ms: number): string {
 export function needLabel(l: LeadRow, now: number): { text: string; tone: string } {
   const at = l.needsAt ? Date.parse(l.needsAt) : now;
   switch (l.needs) {
-    case 'reply': return { text: `Waiting ${span(now - at)}`, tone: now - at > 15 * 60_000 ? 'text-[var(--blocked)]' : 'text-[var(--warning)]' };
-    case 'overdue': return { text: `Late by ${span(now - at)}`, tone: 'text-[var(--blocked)]' };
-    case 'today': return { text: `Due ${time(l.needsAt!)}`, tone: 'text-[var(--warning)]' };
+    case 'reply': {
+      const late = now - at > 15 * 60_000;
+      return { text: late ? `Late ${span(now - at)}` : span(now - at), tone: late ? 'text-[var(--ink)] font-semibold' : 'text-[var(--muted)]' };
+    }
+    case 'overdue': return { text: `Late ${span(now - at)}`, tone: 'text-[var(--ink)] font-semibold' };
+    case 'today': return { text: `Due ${time(l.needsAt!)}`, tone: 'text-[var(--ink)]' };
     case 'later': return { text: day(l.needsAt!), tone: 'text-[var(--muted)]' };
     case 'closed': return { text: STAGE[l.stage], tone: 'text-[var(--muted)]' };
-    default: return { text: l.needsAt ? `Answered ${span(now - at)} ago` : 'No follow-up set', tone: 'text-[var(--muted)]' };
+    default: return { text: l.needsAt ? `${span(now - at)} ago` : 'No follow-up', tone: 'text-[var(--muted)]' };
   }
 }
 export const length = (sec: number) => `${Math.floor(sec / 60)} min ${sec % 60} s`;
