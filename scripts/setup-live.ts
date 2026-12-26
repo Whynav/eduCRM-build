@@ -11,10 +11,6 @@ const rl = readline.createInterface({ input: process.stdin, output: process.stdo
 const old = fs.existsSync(FILE) ? Object.fromEntries(fs.readFileSync(FILE, 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])) : {};
 
 let url = old.DATABASE_URL ?? (await rl.question('Paste the Supabase "Transaction pooler" connection string:\n> ')).trim().replace(/^["']|["']$/g, '');
-if (/\.supabase\.com/.test(url) && !/ap-south-1/.test(url)) {
-  console.error('This database is not in Mumbai. Create the Supabase project again with the region South Asia (Mumbai), then run this again.');
-  process.exit(1);
-}
 const blank = /\[[^\]@]*PASSWORD[^\]@]*\]/i; // Supabase has used more than one wording
 if (blank.test(url)) {
   const password = encodeURIComponent((await rl.question('Paste the database password:\n> ')).trim());
