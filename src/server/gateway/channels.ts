@@ -5,6 +5,7 @@ import { blindIndex } from '../vault/index.ts';
 import { getAdapter, type ChannelAdapter, type SendResult } from './adapter.ts';
 import { ingest } from './inbound.ts';
 import { parseContact, parseObject, str } from './input.ts';
+import { twilio, twilioReady } from './twilio.ts';
 import { cloud, whatsappReady } from './whatsapp.ts';
 
 /** Real email and SMS. Same rule as WhatsApp: with the keys a channel is real, without them it is simulated and says so. */
@@ -38,7 +39,7 @@ const sms: ChannelAdapter = {
  * It also means an invented student's number or address can never be messaged by accident.
  */
 export async function adapterFor(owner: DbClient, route: Route, contactId: string): Promise<ChannelAdapter> {
-  const real = route === 'whatsapp' && whatsappReady() ? cloud : route === 'email' && emailReady() ? email : route === 'sms' && smsReady() ? sms : null;
+  const real = route === 'whatsapp' && whatsappReady() ? cloud : route === 'whatsapp' && twilioReady() ? twilio : route === 'email' && emailReady() ? email : route === 'sms' && smsReady() ? sms : null;
   if (!real) return getAdapter(route);
   const wrote = await owner.query(
     `SELECT 1 AS x FROM timeline_events e JOIN contacts c ON c.lead_id = e.lead_id
@@ -68,7 +69,7 @@ export function newPart(text: string): string {
   const cut = lines.findIndex((l, i) => /^>/.test(l) || /^-{2,}\s*(original|forwarded) message/i.test(l) || /^on .{5,120}wrote:$/i.test(`${l} ${lines[i + 1] ?? ''}`.trim()) || /^on .{5,200}wrote:$/i.test(l.trim()));
   return (cut > 0 ? lines.slice(0, cut) : lines).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-export type RealEvent = { id: string; channel: 'email' | 'sms'; kind: 'email' | 'phone'; value: string; name?: string; text: string; at: string; subject?: string; unverified?: boolean };
+export type RealEvent = { id: string; channel: 'email' | 'sms' | 'whatsapp'; kind: 'email' | 'phone'; value: string; name?: string; text: string; at: string; subject?: string; unverified?: boolean };
 
 /** The webhook has no body text, so it is fetched here, before any database work starts. */
 export async function readEmail(raw: string): Promise<RealEvent | null> {

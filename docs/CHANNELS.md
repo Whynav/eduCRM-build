@@ -21,10 +21,18 @@ The open-source [SMS Gateway for Android](https://sms-gate.app) turns a phone's 
 2. In Settings, Webhooks, copy the signing key: `SMS_GATE_SIGNING_KEY`.
 3. After redeploying, press **Connect phone** on `/control`.
 4. Test: from another phone, text `EDU BBA fees?`
+5. **On your own phone:** switch the app on only while testing and recording. Afterwards, turn off Cloud server and uninstall it.
 
 For a real college: use a registered (DLT) SMS sender. A personal SIM is for the demo and small volumes only.
 
-## WhatsApp (Meta)
+## WhatsApp, quick way (Twilio)
+No Meta account or business check. Uses Twilio's shared test number, for testing only.
+1. Sign up at twilio.com with your own mobile number. From the Console home, copy the Account SID (`TWILIO_ACCOUNT_SID`) and Auth Token (`TWILIO_AUTH_TOKEN`).
+2. Open Try it out, WhatsApp, and send the join message from your phone. The number it shows is `TWILIO_WHATSAPP_FROM`, for example `+14155238886`.
+3. In that page's inbound settings, choose a custom webhook: `SITE/api/webhooks/twilio`, method POST.
+4. Redeploy, then send the number a WhatsApp message. Trial accounts may limit free-form replies: if a reply is refused, the CRM says so and does not show it as sent.
+
+## WhatsApp, proper way (Meta)
 1. At developers.facebook.com, create an app with the WhatsApp use case. Meta gives you a test number.
 2. API Setup: add your own number as a recipient. Copy the **Phone number ID** (`WHATSAPP_PHONE_ID`) and a token (`WHATSAPP_TOKEN`). The temporary token expires within a day.
 3. App settings, Basic: copy the **App secret** (`WHATSAPP_APP_SECRET`).

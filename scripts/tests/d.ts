@@ -221,6 +221,21 @@ async function main() {
     assert.deepEqual(to.timeline.filter((e: any) => e.channel === 'sms').map((e: any) => e.safeText), ['BBA fees kitni hai', 'hostel bhi?']);
     await agree(texter, (o) => o.body.textMessage.text); assert.equal(out.at(-1)!.body.phoneNumbers[0], '+919811177712');
     const chans = (await call('/api/app/control/channels')).channels; assert.ok(chans.find((c: any) => c.id === 'sms').real && chans.find((c: any) => c.id === 'email').last && !chans.find((c: any) => c.id === 'whatsapp').real);
+    // WhatsApp through Twilio, with its own signature
+    const tw: string[] = [];
+    const twilio = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { tw.push(b); r.end('{}'); }); });
+    await new Promise<void>((ok) => twilio.listen(0, ok));
+    await start({ PUBLIC_URL: 'https://crm.test', TWILIO_API: `http://127.0.0.1:${(twilio.address() as { port: number }).port}`, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_WHATSAPP_FROM: '+1 415 523 8886' });
+    const twIn = async (id: string, text: string, key = 'tok') => {
+      const f: Record<string, string> = { MessageSid: id, From: 'whatsapp:+919811177714', ProfileName: 'Tanmay Wa', Body: text, NumMedia: '0' };
+      const sig = crypto.createHmac('sha1', key).update(Object.keys(f).sort().reduce((s, k) => s + k + f[k], 'https://crm.test/api/webhooks/twilio')).digest('base64');
+      return (await fetch(`${BASE}/api/webhooks/twilio`, { method: 'POST', headers: { 'x-twilio-signature': sig }, body: new URLSearchParams(f) })).status;
+    };
+    assert.equal(await twIn('t1', 'hi', 'bad'), 401); await twIn('t0', 'join happy-lion'); assert.equal((await lead('Tanmay')).length, 0);
+    assert.equal(await twIn('t1', 'BBA fees?'), 200); await twIn('t1', 'BBA fees?');
+    const tan = (await lead('Tanmay'))[0].id; assert.equal((await call(`/api/app/leads/${tan}`)).timeline.filter((e: any) => e.channel === 'whatsapp').length, 1);
+    await call(`/api/app/consent/${tan}`, {}); assert.equal(new URLSearchParams(tw[0]).get('To'), 'whatsapp:+919811177714'); assert.match(new URLSearchParams(tw[0]).get('Body')!, /https:\/\/crm\.test\/consent\//);
+    twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
     prov.close();
     console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');
 
