@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "seed": "node --experimental-strip-types scripts/seed.ts",
+    "setup:live": "node --experimental-strip-types scripts/setup-live.ts",
     "test": "node --test --experimental-strip-types contracts/redact.test.ts src/server/guard/*.test.ts",
     "test:gate": "node --experimental-strip-types scripts/test-gate.ts && node --experimental-strip-types scripts/tests/a.ts && node --experimental-strip-types scripts/tests/c.ts"
   },

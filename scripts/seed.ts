@@ -7,6 +7,7 @@ import { sealContact, sealText } from '../src/server/vault/index.ts';
 import { story } from './stories.ts';
 
 function ensureEnvLocal(): Record<string, string> {
+  if (process.env.SEED_LIVE) return process.env as Record<string, string>; // setup-live.ts has already made the keys
   const envPath = path.join(process.cwd(), '.env.local');
   const existing: Record<string, string> = {};
 

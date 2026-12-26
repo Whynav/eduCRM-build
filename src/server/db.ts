@@ -72,7 +72,12 @@ async function createPglitePool(): Promise<DbPool> {
 
 async function createPgPool(connectionString: string): Promise<DbPool> {
   const { Pool } = await import('pg');
-  const pool = new Pool({ connectionString });
+  const url = new URL(connectionString);
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  // Always encrypt to a hosted database. With DATABASE_CA (the provider's certificate) the server's identity is checked too.
+  url.searchParams.delete('sslmode');
+  const ca = process.env.DATABASE_CA?.replace(/\\n/g, '\n');
+  const pool = new Pool({ connectionString: url.toString(), max: 5, ssl: local ? false : ca ? { ca } : { rejectUnauthorized: false } });
   // Without this, a dropped idle connection would crash the server.
   pool.on('error', (err) => console.error('[db] idle connection error:', err.message));
 

@@ -53,7 +53,7 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
         `INSERT INTO call_rooms (token_hash, lead_id, host_id, kind, expires_at) VALUES ($1,$2,$3,$4, now() + interval '2 hours') RETURNING id`,
         [sha256Hex(token), lead.id, ctx.userId, asked]
       );
-      const sent = await deliver(link.route, `${process.env.PUBLIC_URL ?? ''}${joinUrl}`);
+      const sent = await deliver(link.route, `${process.env.PUBLIC_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')}${joinUrl}`);
       await add(link.route, `Sent a private ${asked === 'video' ? 'video' : 'call'} link.`, link.costInr, {
         simulated: sent.simulated, ...(link.route === 'webchat' ? { chatId: reach.chatId, joinUrl } : {}),
       });
