@@ -47,7 +47,7 @@ export type DispatchResult = { eventId: string; status: 'queued' | 'connected' |
 /** Every channel, real or simulated, becomes this before anything else happens. Signed with HMAC-SHA256 over the raw body. */
 export type InboundEvent = {
   providerEventId: string; channel: Exclude<Channel, 'system'>; from: { kind: 'phone' | 'email'; value: string };
-  name?: string; text: string; occurredAt: string; meta?: TimelineEvent['meta'] & { waFrom?: string };
+  name?: string; text: string; occurredAt: string; meta?: TimelineEvent['meta'] & { realFrom?: string };
 };
 
 export type AuditRow = {

@@ -112,7 +112,7 @@ async function main() {
     const ai = JSON.parse(aiRes.text) as { model: string; summary: string; nextAction: string; inputSeen: string };
     assert.equal(ai.model, 'rules');
     assert.ok(ai.summary.split('\n').length >= 3, 'Expected 3-line summary');
-    assert.ok(ai.inputSeen.includes('Language:'), 'Expected inputSeen to contain redacted snapshot');
+    assert.ok(ai.inputSeen.includes('Reply language:'), 'Expected inputSeen to contain redacted snapshot');
     const afterDetail = JSON.parse((await send(`/api/app/leads/${target.id}`, { cookie, device })).text);
     assert.equal(afterDetail.lead.stage, target.stage, 'AI must never change lead stage');
     console.log('PASS  10 AI summary uses rules fallback, saves input_seen, changes no lead state');
@@ -185,9 +185,48 @@ async function main() {
     meta.close();
     console.log('PASS  real WhatsApp: only signed messages in, only to people who wrote, failures are never shown as sent');
 
+    // Real email and SMS against stand-ins
+    const out: { url: string; body: any }[] = [];
+    const mail: Record<string, object> = {
+      e1: { from: 'Esha Mail <esha@student.test>', subject: 'MBA query 9811177711', text: 'What are the MBA fees?\n\nOn Sat, 26 Dec 2026 at 10:00, Admissions wrote:\n> old text', attachments: [{}], authentication: { dmarc: 'pass', dkim: 'pass' } },
+      e2: { from: 'Esha Mail <esha@student.test>', subject: 'x', text: 'Send me my file', authentication: { dmarc: 'fail', dkim: 'fail' } },
+    };
+    const prov = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (q.method === 'POST') out.push({ url: q.url!, body: JSON.parse(b) }); r.end(JSON.stringify(q.method === 'GET' ? mail[q.url!.split('/').pop()!] : {})); }); });
+    await new Promise<void>((ok) => prov.listen(0, ok));
+    const at = `http://127.0.0.1:${(prov.address() as { port: number }).port}`, rs = Buffer.from('resend-secret-key');
+    await start({ RESEND_API: at, RESEND_API_KEY: 'k', RESEND_WEBHOOK_SECRET: `whsec_${rs.toString('base64')}`, RESEND_INBOX: 'admissions@x.resend.app', SMS_GATE_API: at, SMS_GATE_USER: 'u', SMS_GATE_PASSWORD: 'p', SMS_GATE_SIGNING_KEY: 'sms-key' });
+    const mailIn = async (id: string, age = 0) => {
+      const raw = JSON.stringify({ type: 'email.received', data: { email_id: id } }), ts = String(Math.floor(Date.now() / 1000) - age);
+      const sig = crypto.createHmac('sha256', rs).update(`m.${ts}.${raw}`).digest('base64');
+      return (await fetch(`${BASE}/api/webhooks/resend`, { method: 'POST', headers: { 'svix-id': 'm', 'svix-timestamp': ts, 'svix-signature': `v1,${sig}` }, body: raw })).status;
+    };
+    const smsIn = async (id: string, sender: string, message: string, key = 'sms-key') => {
+      const raw = JSON.stringify({ id, event: 'sms:received', payload: { sender, message, receivedAt: new Date().toISOString() } }), ts = String(Math.floor(Date.now() / 1000));
+      return (await fetch(`${BASE}/api/webhooks/sms-gate`, { method: 'POST', headers: { 'x-timestamp': ts, 'x-signature': crypto.createHmac('sha256', key).update(raw + ts).digest('hex') }, body: raw })).status;
+    };
+    const lead = async (q: string) => (await call(`/api/app/leads?q=${q}`)).rows;
+    const agree = async (id: string, find: (o: { body: any }) => string) => { await call(`/api/app/consent/${id}`, {}); await pub(`/api/public${/\/consent\/\S+/.exec(find(out.at(-1)!))![0]}`, { action: 'submit', dob: '2000-01-01', agree: true }); };
+    assert.equal(await mailIn('e1', 900), 401, 'an old copied event is refused'); assert.equal(await mailIn('e1'), 200); assert.equal(await mailIn('e1'), 200);
+    const esha = (await lead('Esha'))[0].id; let eo = await call(`/api/app/leads/${esha}`);
+    const mails = eo.timeline.filter((e: any) => e.channel === 'email'); assert.equal(mails.length, 1); assert.match(mails[0].safeText, /^What are the MBA fees\?\n\(1 file attached/); assert.doesNotMatch(JSON.stringify(eo), /9811177711|esha@/);
+    await agree(esha, (o) => o.body.text); assert.equal(out.at(-1)!.body.to[0], 'esha@student.test');
+    await call('/api/app/dispatch', { leadId: esha, contactId: eo.contacts[0].id, channel: 'email', text: 'Two lakh forty.' }); assert.equal(out.at(-1)!.body.text, 'Two lakh forty.');
+    await mailIn('e2'); eo = await call(`/api/app/leads/${esha}`); assert.equal(eo.timeline.at(-1).meta.unverified, true, 'a forged sender is marked');
+    assert.equal(await smsIn('s1', '9811177712', 'EDU hello', 'bad'), 401);
+    const before = (await call('/api/app/control/reports')).funnel[0].count;
+    await smsIn('s2', 'VM-HDFCBK', 'Your OTP is 123456'); await smsIn('s3', '9811177713', 'Dinner at 8?');
+    assert.equal((await call('/api/app/control/reports')).funnel[0].count, before, 'bank codes and personal texts are dropped');
+    await smsIn('s4', '9811177712', 'edu BBA fees kitni hai'); await smsIn('s5', '9811177712', 'hostel bhi?');
+    const texter = (await lead('New student')).at(0).id, to = await call(`/api/app/leads/${texter}`);
+    assert.deepEqual(to.timeline.filter((e: any) => e.channel === 'sms').map((e: any) => e.safeText), ['BBA fees kitni hai', 'hostel bhi?']);
+    await agree(texter, (o) => o.body.textMessage.text); assert.equal(out.at(-1)!.body.phoneNumbers[0], '+919811177712');
+    const chans = (await call('/api/app/control/channels')).channels; assert.ok(chans.find((c: any) => c.id === 'sms').real && chans.find((c: any) => c.id === 'email').last && !chans.find((c: any) => c.id === 'whatsapp').real);
+    prov.close();
+    console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');
+
     // Names stay out of what the AI sees
     const all = (await call('/api/app/leads')).rows as { id: string; displayName: string }[];
-    for (const l of all.slice(0, 8)) {
+    for (const l of all.filter((x) => x.displayName !== 'New student').slice(0, 8)) {
       const seen = (await call(`/api/app/ai/${l.id}`, {})).inputSeen as string;
       for (const n of l.displayName.split(' ')) assert.ok(!new RegExp(`\\b${n}\\b`, 'i').test(seen), `${n} reached the AI: ${seen}`);
       assert.doesNotMatch(seen, /contact:|\/consent\/|\d{10}/);

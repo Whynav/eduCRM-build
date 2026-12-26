@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 const r = JSON.parse(fs.readFileSync(new URL('../contracts/rates.json', import.meta.url)));
 export const usage = { voiceMin: 300, mix: { free: 0.40, whatsappOut: 0.45, phone: 0.15 }, replies: 200, utility: 60, sms: 10,
-  email: 400, videoGb: 6.75, aiIn: 0.6, aiOut: 0.09 };
+  email: 400, videoGb: 6.75, aiIn: 0.3, aiOut: 0.06 };
 export function seat(n, u = usage) {
   const p = r.perUnitInr, fx = r.usdInr;
   const software = {
@@ -34,7 +34,7 @@ const md = `# Cost per counsellor seat per month (₹)
 ${table.map(t => `| ${t[1] === '' || t[0].includes('GST') ? `**${t[0]}**` : t[0]} | ${t.slice(1).join(' | ')} |`).join('\n')}
 
 ## Assumptions per seat per month
-300 call minutes (40% free, 45% WhatsApp calls we place, 15% phone), 200 WhatsApp replies, 60 templates, 10 SMS, 400 emails, 5 video hours, 300 AI summaries. The call mix is our estimate, not measured data. The app's cost meter replaces it with real usage.
+300 call minutes (40% free, 45% WhatsApp calls we place, 15% phone), 200 WhatsApp replies, 60 templates, 10 SMS, 400 emails, 5 video hours, 300 new AI summaries of about 1,000 tokens in and 200 out. Asking again when nothing has changed is free. The call mix is our estimate, not measured data. The app's cost meter replaces it with real usage.
 
 WhatsApp calls we place need the student's permission and are capped at 100 connected calls a day per number, so a 50-seat college needs two or more numbers, or more phone calls.
 
@@ -44,7 +44,7 @@ WhatsApp calls we place need the student's permission and are capped at 100 conn
 | All calls placed on WhatsApp | ${waOnly.map(f).join(' | ')} |
 | All calls by phone | ${phoneOnly.map(f).join(' | ')} |
 
-Rates checked ${r.asOf}. SMS, backup and domain prices are assumed. GST is applied to every line. Excluded: office internet, computers, headsets, setup, support, SMS registration, marketing campaigns.
+Rates checked ${r.asOf}. The SMS price and the AI length are assumed. Server size is measured: 50 counsellors working at once used 226 MB of memory for the app and database together, 200 used 255 MB, with no failed requests. GST is applied to every line. Excluded: office internet, computers, headsets, setup, support, SMS registration, marketing campaigns.
 
 Sources: [WhatsApp calls](https://developers.facebook.com/documentation/business-messaging/whatsapp/calling/pricing/), [WhatsApp messages](https://www.business-standard.com/world-news/whatsapp-business-pricing-changes-from-today-what-indian-firms-should-know-126100100165_1.html), [phone](https://www.plivo.com/voice/pricing/in/), [server](https://aws.amazon.com/lightsail/pricing), [email](https://aws.amazon.com/ses/pricing/), [video relay](https://developers.cloudflare.com/realtime/pricing/), [AI](https://aistudio.google.com/docs/pricing).
 `;

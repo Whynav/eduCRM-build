@@ -3,7 +3,7 @@ import { getDb, sha256Hex } from '@/server/db.ts';
 import { checkDevice, checkSite, deny } from '@/server/guard/index.ts';
 import { appendAudit } from '@/server/guard/audit.ts';
 import { parseCookie, SESSION_COOKIE } from '@/server/guard/session.ts';
-import { generateAiSummary, type AiEventInput } from '@/server/ai/index.ts';
+import { buildAiInput, generateAiSummary, type AiEventInput } from '@/server/ai/index.ts';
 import type { AiNote, Role } from '@contracts/edu-crm.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,11 +93,14 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
       `SELECT id, kind, relation FROM contacts WHERE lead_id = $1`,
       [lead.id]
     );
+    const last = (await tx.query<{ summary: string; next_action: string; draft_reply: string | null; model: string; input_seen: string; created_at: Date | string }>(
+      `SELECT summary, next_action, draft_reply, model, input_seen, created_at FROM ai_notes WHERE lead_id = $1 ORDER BY created_at DESC LIMIT 1`, [lead.id])).rows[0];
     const staff = await tx.query<{ name: string }>(`SELECT name FROM users`);
     await tx.exec('RESET ROLE');
 
     return {
-      names: [lead.display_name, ...staff.rows.map((u) => u.name)],
+      last,
+      names: [...(lead.display_name === 'New student' ? [] : [lead.display_name]), ...staff.rows.map((u) => u.name)],
       language: lead.language,
       stop: lead.consent === 'withdrawn' ? 'Do not contact. They asked us to stop.' : lead.age_band === 'minor' && lead.consent !== 'given' ? 'Ask a parent for permission first.' : null,
       events: eventsRes.rows.reverse().map<AiEventInput>((e) => ({
@@ -113,7 +116,15 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
     return deny('not_in_scope', { actorId: sess.user_id, deviceId: device.id, ip, action: 'ai.summarise', leadIds: [leadId] });
   }
 
-  // 3. Network call OUTSIDE any DB transaction (10s limit, rules fallback)
+  // Nothing new since the last AI summary: show that one again. It costs nothing.
+  const { last } = snapshot;
+  if (last && last.model !== 'rules' && !snapshot.stop && last.input_seen === buildAiInput(snapshot.events, snapshot.contacts, snapshot.language, snapshot.names)) {
+    await db.withTransaction((tx) => appendAudit(tx, { actorId: sess.user_id, deviceId: device.id, ip, action: 'ai.summarise', outcome: 'allowed', leadIds: [leadId], detail: { model: last.model, reused: true } }));
+    const again: AiNote = { summary: last.summary, nextAction: last.next_action, draftReply: last.draft_reply, model: last.model, inputSeen: last.input_seen, createdAt: new Date(last.created_at).toISOString() };
+    return NextResponse.json(again, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  // 3. Network call OUTSIDE any DB transaction (rules fallback)
   const generated = await generateAiSummary(snapshot.events, snapshot.contacts, snapshot.language, snapshot.names);
   // The rules decide who may be contacted, never the AI.
   if (snapshot.stop) Object.assign(generated, { nextAction: snapshot.stop, draftReply: null });

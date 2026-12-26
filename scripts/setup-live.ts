@@ -62,6 +62,20 @@ if (process.argv.includes('--office')) {
   console.log(`Your office network is now ${now}. Refresh the page.`);
   process.exit(0);
 }
+if (process.argv.includes('--fresh')) {
+  // Test students grow old: after a day everyone looks hours late. This moves every time forward so the newest message is 4 minutes old.
+  const { rows } = await client.query(`SELECT now() - max(occurred_at) - interval '4 minutes' AS d, now() - max(occurred_at) > interval '10 minutes' AS old FROM timeline_events`);
+  if (rows[0]?.old) {
+    await client.query('BEGIN');
+    await client.query(`CREATE TEMP TABLE shift ON COMMIT DROP AS SELECT now() - max(occurred_at) - interval '4 minutes' AS d FROM timeline_events`);
+    await client.query(`UPDATE timeline_events SET occurred_at = occurred_at + d FROM shift`);
+    await client.query(`UPDATE leads SET created_at = created_at + d, first_response_due = first_response_due + d, first_response_at = first_response_at + d, next_action_at = next_action_at + d FROM shift`);
+    await client.query('COMMIT');
+  }
+  await client.end();
+  console.log('Test students are fresh again. Refresh the page.');
+  process.exit(0);
+}
 const filled = (await client.query(`SELECT to_regclass('public.leads') IS NOT NULL AS y`)).rows[0].y;
 await client.end();
 if (filled && !process.argv.includes('--wipe')) {

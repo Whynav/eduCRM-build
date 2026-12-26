@@ -1,17 +1,17 @@
 {
-  "asOf": "2026-12-26", "usdInr": 93.01, "gst": 0.18,
+  "asOf": "2026-12-27", "usdInr": 93.01, "gst": 0.18,
   "perUnitInr": {
     "call_browser_min": 0, "call_whatsapp_in_min": 0, "call_whatsapp_out_min": 0.3885, "call_phone_min": 0.63,
     "whatsapp_reply": 0.115, "whatsapp_utility": 0.115, "whatsapp_marketing": 0.8631, "sms": 0.25,
     "email": 0.009301, "webchat": 0, "walkin": 0
   },
   "free": { "whatsapp_reply_per_number": 1000, "turn_gb": 1000 },
-  "usd": { "server_small": 12, "server_large": 24, "turn_gb": 0.05, "ai_in_per_m": 0.25, "ai_out_per_m": 1.50 },
-  "fixedInr": { "phone_number": 200, "backup_and_domain": 200 },
+  "usd": { "server_small": 7, "server_large": 12, "turn_gb": 0.05, "ai_in_per_m": 0.25, "ai_out_per_m": 1.50 },
+  "fixedInr": { "phone_number": 200, "backup_and_domain": 93 },
   "notes": {
     "call_phone_min": "Plivo: 0.38 phone leg + 0.25 browser leg",
     "sms": "Assumed. Volume price starts at 0.18; small volumes cost more",
-    "backup_and_domain": "Assumed", "usdInr": "24 Dec 2026 close",
-    "ai": "Gemini 3.1 Flash-Lite, standard paid tier. 2.5 Flash-Lite is closed to new users", "server": "AWS Lightsail Linux, 2 GB up to 50 seats, 4 GB at 200"
+    "backup_and_domain": "Lightsail object storage, 5 GB for $1. The web address is a subdomain of the college's own", "usdInr": "24 Dec 2026 close",
+    "ai": "Gemini 3.1 Flash-Lite, standard paid tier. 2.5 Flash-Lite is closed to new users", "server": "AWS Lightsail Linux, 1 GB up to 50 seats, 2 GB at 200. Measured: 50 counsellors at once used 226 MB for app and database, 200 used 255 MB"
   }
 }

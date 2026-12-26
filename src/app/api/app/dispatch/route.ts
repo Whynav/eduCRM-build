@@ -4,7 +4,7 @@ import { openContact } from '@/server/vault/index.ts';
 import { chooseRoute, kindOf, RATE } from '@/server/gateway/routes.ts';
 import { loadReach } from '@/server/gateway/reach.ts';
 import { publicUrl } from '@/server/gateway/adapter.ts';
-import { adapterFor } from '@/server/gateway/whatsapp.ts';
+import { adapterFor } from '@/server/gateway/channels.ts';
 import { systemEvent } from '@/server/gateway/inbound.ts';
 import { offPlatform } from '@/server/gateway/off-platform.ts';
 import { badInput, parseObject, str } from '@/server/gateway/input.ts';
@@ -18,7 +18,7 @@ const channelOf = (route: Route, asked: Channel): Channel =>
 /** Simulated calls have no real length, so they are logged and priced as three minutes and marked simulated. */
 const SIMULATED_CALL_SEC = 180;
 
-const notSent = () => badInput('WhatsApp did not accept this message. Try again, or use another channel.');
+const notSent = (r: Route) => badInput(`${{ whatsapp: 'WhatsApp', email: 'The email service', sms: 'The SMS phone' }[r as string] ?? 'The provider'} did not accept this message. Try again, or use another channel.`);
 
 export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'gateway.dispatch' }, async (ctx) => {
   const b = parseObject(ctx.bodyText) ?? {};
@@ -57,7 +57,7 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
         [sha256Hex(token), lead.id, ctx.userId, asked]
       );
       const sent = await deliver(link.route, `Your admissions counsellor is calling. Tap to join in your browser: ${publicUrl()}${joinUrl}`);
-      if (sent.status === 'failed') return notSent();
+      if (sent.status === 'failed') return notSent(link.route);
       await add(link.route, `Sent a private ${asked === 'video' ? 'video' : 'call'} link.`, link.costInr, {
         simulated: sent.simulated, ...(link.route === 'webchat' ? { chatId: reach.chatId, joinUrl } : {}),
       });
@@ -70,7 +70,7 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
       result = { eventId, status: 'connected', route: chosen.route, costInr: cost };
     } else {
       const sent = await deliver(chosen.route, text);
-      if (sent.status === 'failed') return notSent();
+      if (sent.status === 'failed') return notSent(chosen.route);
       const eventId = await add(chosen.route, text, chosen.costInr, { simulated: sent.simulated, ...(chosen.route === 'webchat' ? { chatId: reach.chatId } : {}) });
       result = { eventId, status: 'sent', route: chosen.route, costInr: chosen.costInr };
     }

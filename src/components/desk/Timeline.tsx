@@ -39,7 +39,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
                     {isCall && Boolean(e.meta.durationSec) && <span className="tabular-nums">{length(e.meta.durationSec!)}</span>}
                     {paid && <span className="tabular-nums">{rupees(e.costInr)}</span>}
                     {e.meta.simulated && <span>simulated</span>}
-                    {e.meta.unverified && <span title="Typed into a public form, so the sender is not proven.">not verified</span>}
+                    {e.meta.unverified && <span title="The sender is not proven.">not verified</span>}
                     {e.actorName && <span className="sr-only">by {e.actorName}</span>}
                   </header>
                   {e.meta.subject && <p className="mt-1 font-semibold">{e.meta.subject}</p>}

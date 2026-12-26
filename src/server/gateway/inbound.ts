@@ -38,7 +38,7 @@ export async function receiveWebhook(tx: DbClient, channel: string, rawBody: str
     occurredAt: str(b.occurredAt, 40),
     meta: {
       ...(Number(meta.durationSec) > 0 ? { durationSec: Math.min(Math.round(Number(meta.durationSec)), 86_400) } : {}),
-      ...(str(meta.subject, 200) ? { subject: redact(str(meta.subject, 200), () => '••••') } : {}),
+      ...(str(meta.subject, 200) ? { subject: str(meta.subject, 200) } : {}),
       ...(meta.simulated === true ? { simulated: true } : {}),
     },
   });
@@ -86,12 +86,14 @@ export async function ingest(tx: DbClient, event: InboundEvent, details: Applica
   for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(tx, leadId, { ...c, relation }));
   const safeText = redact(text, (c) => `{{contact:${ids.get(c.value)}}}`);
 
+  // Subjects are sealed here, in the one place every channel passes through.
+  const meta = { ...event.meta, ...(event.meta?.subject ? { subject: redact(event.meta.subject, () => '••••') } : {}) };
   const at = Date.parse(event.occurredAt), now = Date.now();
   const res = await tx.query<{ id: string }>(
     `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, raw_ciphertext, meta, route, provider_event_id, occurred_at)
      VALUES ($1, $2, 'in', $3, $4, $5::jsonb, $6, $7, $8) RETURNING id`,
     [
-      leadId, event.channel, safeText, await sealText(tx, leadId, event.text), JSON.stringify(event.meta ?? {}), ROUTE[event.channel],
+      leadId, event.channel, safeText, await sealText(tx, leadId, event.text), JSON.stringify(meta), ROUTE[event.channel],
       event.providerEventId, new Date(Number.isFinite(at) ? Math.min(at, now) : now).toISOString(),
     ]
   );

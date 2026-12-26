@@ -45,8 +45,8 @@ New students go to a counsellor by course, then language, then who has the fewes
 |---|---|
 | Web chat, inquiry form, walk-in | Real |
 | Voice call and video in the browser | Real |
-| WhatsApp messages | Real through Meta's Cloud API when its keys are set, otherwise simulated |
-| SMS, email, phone and WhatsApp calls | Simulated provider, real gateway. Marked "simulated" on every message |
+| WhatsApp messages, email, SMS | Real when connected ([how](docs/CHANNELS.md)), otherwise simulated. Every simulated message is marked, and `/control` shows which are connected |
+| Phone calls and WhatsApp calls | Simulated provider, real gateway |
 | Parent's identity check | Simulated |
 
 The simulator sends a signed event to the same address a real provider would use, so going live means adding a provider, not rebuilding the CRM.
@@ -71,9 +71,9 @@ If the office's internet address changes, run `npm run office` from the office t
 ### Optional connections
 | What | Settings |
 |---|---|
-| Real WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. Webhook address: `/api/webhooks/meta`, field `messages` |
+| Real WhatsApp, email and SMS | See [docs/CHANNELS.md](docs/CHANNELS.md) |
 | Private relay for calls, needed on many mobile networks | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` from Cloudflare Realtime |
-| AI summaries | `GEMINI_API_KEY` |
+| AI summaries | `GEMINI_API_KEY`. The AI may quote fees and dates only from `contracts/college.json` |
 
 ### Run it on your own server
 `docker-compose.yml` puts the app, Postgres and HTTPS on one small server. This is the setup our cost sheet prices. The live demo runs on Vercel, and this file has not been run on a real server yet.

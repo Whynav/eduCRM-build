@@ -16,7 +16,7 @@ About 380 words of speech. Record at 1440 wide, browser zoom 110%. Say it in you
 | 1:55 | Registered laptop: open a student, switch the VPN on, tap another student | "This laptop is registered. Now it leaves the office network. Same laptop, same login. Refused." |
 | 2:10 | `/control`: the alerts, then Check the log | "The manager sees both attempts. Every view is logged, and each entry is locked to the one before. If anyone edits one, it's named." |
 | 2:25 | An under-18 student, Ask for permission | "Many applicants are seventeen. Nobody can contact them until a parent agrees, and only the parent gets that link." |
-| 2:38 | Cost panel on `/control`, then the cost sheet | "Cost: sixty-two rupees per counsellor a month for the software. About two hundred with every call and message, at fifty counsellors." |
+| 2:38 | Cost panel on `/control`, then the cost sheet | "Cost: thirty-six rupees per counsellor a month for the software. About one seventy-six with every call and message, at fifty counsellors." |
 | 2:50 | Back to the sealed contact | "The student gets a fast reply. The college keeps its data. And the number never leaves. EduCRM." |
 
-SMS, email and phone calls are simulated and say so on screen. WhatsApp messages are too, unless Meta's keys are set. Say it aloud if you show them.
+Phone calls are simulated and say so on screen. WhatsApp, email and SMS are real only if they show as Connected on `/control`. Run `npm run fresh` just before recording, so students don't all look late. Say it aloud if you show them.
