@@ -7,6 +7,7 @@ import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/F
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { ReportsAndCost, type CostMeterView, type CounsellorReportRow, type FunnelRow } from '@/components/control/ReportsAndCost';
+import { ErasureSection } from '@/components/consent/ErasureSection';
 import type { Alert, ApiError, AuditRow, ChainCheck } from '@contracts/edu-crm';
 
 type DeviceRow = {
@@ -420,7 +421,10 @@ export default function ControlPage() {
           </section>
         </div>
 
-        {/* 4. Reports and live cost meter */}
+        {/* 4. Erasure requests (s.12) */}
+        <ErasureSection onError={fail} onChanged={(text) => { setNotice({ text }); void loadStatic(); }} />
+
+        {/* 5. Reports and live cost meter */}
         <ReportsAndCost funnel={funnel} counsellors={counsellors} cost={cost} />
       </main>
     </div>
