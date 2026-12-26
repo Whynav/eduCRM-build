@@ -12,13 +12,16 @@ const PATHS = {
   back: 'M12 4.5 6.5 10l5.5 5.5',
   send: 'M3.5 10 17 3.5 13 17l-3-5.5zM10 11.5 17 3.5',
   check: 'M4 10.5 8 14.5 16 5.5',
+  lock: 'M6 9V6.8a4 4 0 0 1 8 0V9M4.5 9h11v7.5h-11zM10 12v1.8',
+  shield: 'M10 2.8 16 5.2v4.6c0 3.7-2.6 6.4-6 7.4-3.4-1-6-3.7-6-7.4V5.2zM7.6 10.1l1.7 1.7 3.2-3.4',
+  clock: 'M10 3.2a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6ZM10 6.2V10l2.6 1.5',
+  sparkle: 'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM15.5 3.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z',
 } as const;
 export type IconName = keyof typeof PATHS;
 export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {
   return <svg viewBox="0 0 20 20" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}><path d={PATHS[name]} /></svg>;
 }
-/** The seal: a stamped edge with a closed ring. Used only for sealed contacts. */
+/** Kept for compatibility; sealed contacts now use the lock icon per DESIGN.md. */
 export function Seal({ className = 'size-4' }: { className?: string }) {
-  const edge = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, r = i % 2 ? 7.4 : 9.2; return `${(10 + r * Math.cos(a)).toFixed(2)},${(10 + r * Math.sin(a)).toFixed(2)}`; }).join(' ');
-  return <svg viewBox="0 0 20 20" aria-hidden className={`shrink-0 ${className}`}><polygon points={edge} fill="currentColor" /><circle cx="10" cy="10" r="4.6" fill="none" stroke="var(--surface)" strokeWidth="1.3" /><path d="M7.9 10.1 9.4 11.6 12.2 8.5" fill="none" stroke="var(--surface)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <Icon name="lock" className={className} />;
 }
