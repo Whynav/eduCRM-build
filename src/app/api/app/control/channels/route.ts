@@ -2,7 +2,7 @@ import { guarded } from '@/server/guard/index.ts';
 import { publicUrl } from '@/server/gateway/adapter.ts';
 import { connectSms, emailReady, smsReady } from '@/server/gateway/channels.ts';
 import { badInput } from '@/server/gateway/input.ts';
-import { twilioReady, twilioSmsReady } from '@/server/gateway/twilio.ts';
+import { connectTwilioSms, twilioReady, twilioSmsReady } from '@/server/gateway/twilio.ts';
 import { whatsappReady } from '@/server/gateway/whatsapp.ts';
 
 /** What is truly connected right now, and when each channel last brought in a real message. No student data. */
@@ -14,15 +14,18 @@ export const GET = guarded({ roles: ['manager'], action: 'control.channels.list'
   return { channels: [
     { id: 'whatsapp', name: 'WhatsApp', real: whatsappReady() || twilioReady(), last: last('whatsapp'), missing: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_WHATSAPP_FROM') },
     { id: 'email', name: 'Email', real: emailReady(), last: last('email'), missing: has('RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET', 'RESEND_INBOX') },
-    { id: 'sms', name: 'SMS', real: smsReady() || twilioSmsReady(), phone: smsReady(), last: last('sms'), missing: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_SMS_FROM') },
+    { id: 'sms', name: 'SMS', real: smsReady() || twilioSmsReady(), connect: smsReady() || twilioSmsReady(), last: last('sms'), missing: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_SMS_FROM') },
     { id: 'relay', name: 'Call relay', real: !has('TURN_KEY_ID', 'TURN_KEY_API_TOKEN').length, last: null, missing: has('TURN_KEY_ID', 'TURN_KEY_API_TOKEN') },
     { id: 'ai', name: 'AI', real: !has('GEMINI_API_KEY').length, last: null, missing: has('GEMINI_API_KEY') },
   ] };
 });
 
-/** One step that has no page of its own: pointing the office phone's texts at this CRM. */
+/** Points the college's SMS number at this CRM. */
 export const POST = guarded({ roles: ['manager'], action: 'control.channels.connect' }, async () => {
-  if (!smsReady()) return badInput('Add the three SMS settings first.');
+  if (!smsReady()) {
+    if (!twilioSmsReady()) return badInput('Add the SMS settings first.');
+    return (await connectTwilioSms(`${publicUrl()}/api/webhooks/twilio`)) ? { ok: true } : badInput('Twilio did not accept this. Check the account ID, token and number.');
+  }
   const ok = await connectSms(`${publicUrl()}/api/webhooks/sms-gate`);
   return ok ? { ok: true } : badInput('The phone app did not accept this. Check its user name and password.');
 });

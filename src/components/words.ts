@@ -13,7 +13,7 @@ const ACTION: Record<string, string> = {
   'auth.login': 'Sign in', 'device.enrol': 'Register a device', 'perimeter.check': 'Open EduCRM', 'leads.list': 'See the student list', 'leads.read': 'Open a student',
   'leads.update': 'Update a student', 'leads.export': 'Export students', 'gateway.dispatch': 'Message or call', 'simulator.send': 'Send a test event',
   'room.poll': 'Join a call', 'room.signal': 'Join a call', 'routes.list': 'See ways to contact', 'leads.pulse': 'Check for updates',
-  'control.channels.connect': 'Connect the SMS phone', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
+  'control.channels.connect': 'Connect the SMS number', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
   'team.view': 'Open team page', 'team.assign': 'Reassign a student', 'control.audit.verify': 'Check the log', 'control.codes.create': 'Create a device code',
   'control.devices.update': 'Change a device', 'control.sites.update': 'Change office networks', 'control.alerts.resolve': 'Dismiss an alert',
 };

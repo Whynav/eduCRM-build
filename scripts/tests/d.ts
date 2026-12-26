@@ -223,7 +223,7 @@ async function main() {
     const chans = (await call('/api/app/control/channels')).channels; assert.ok(chans.find((c: any) => c.id === 'sms').real && chans.find((c: any) => c.id === 'email').last && !chans.find((c: any) => c.id === 'whatsapp').real);
     // WhatsApp through Twilio, with its own signature
     const tw: string[] = [];
-    const twilio = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { tw.push(b); r.end('{}'); }); });
+    const twilio = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (q.method === 'POST') tw.push(b); r.end(q.method === 'GET' ? '{"incoming_phone_numbers":[{"sid":"PN1"}]}' : '{}'); }); });
     await new Promise<void>((ok) => twilio.listen(0, ok));
     await start({ PUBLIC_URL: 'https://crm.test', TWILIO_API: `http://127.0.0.1:${(twilio.address() as { port: number }).port}`, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_WHATSAPP_FROM: '+1 415 523 8886', TWILIO_SMS_FROM: '+12165009209' });
     const twIn = async (id: string, text: string, key = 'tok', from = 'whatsapp:+919811177714', name = 'Tanmay Wa') => {
@@ -238,6 +238,7 @@ async function main() {
     await twIn('t2', 'Hostel?', 'tok', '+919811177715', 'Sumanta Twilio'); const st = (await lead('Sumanta'))[0].id;
     assert.equal((await call(`/api/app/leads/${st}`)).timeline.filter((e: any) => e.channel === 'sms')[0].safeText, 'Hostel?');
     await call(`/api/app/consent/${st}`, {}); assert.equal(new URLSearchParams(tw.at(-1)).get('To'), '+919811177715'); assert.equal(new URLSearchParams(tw.at(-1)).get('From'), '+12165009209');
+    assert.equal((await call('/api/app/control/channels', {})).ok, true); assert.equal(new URLSearchParams(tw.at(-1)).get('SmsUrl'), 'https://crm.test/api/webhooks/twilio');
     twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
     prov.close();
     console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');

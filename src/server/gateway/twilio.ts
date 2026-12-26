@@ -26,6 +26,20 @@ export const twilio: ChannelAdapter = {
   },
 };
 
+/** Points our Twilio number's incoming texts at this CRM. Safe to press again. */
+export async function connectTwilioSms(url: string): Promise<boolean> {
+  try {
+    const sid = env('TWILIO_ACCOUNT_SID'), base = `${env('TWILIO_API') || 'https://api.twilio.com'}/2010-04-01/Accounts/${encodeURIComponent(sid)}/IncomingPhoneNumbers`;
+    const auth = { Authorization: `Basic ${Buffer.from(`${sid}:${env('TWILIO_AUTH_TOKEN')}`).toString('base64')}` };
+    const found = await fetch(`${base}.json?${new URLSearchParams({ PhoneNumber: env('TWILIO_SMS_FROM') })}`, { headers: auth, signal: AbortSignal.timeout(8000) });
+    const id = ((await found.json().catch(() => null)) as { incoming_phone_numbers?: { sid: string }[] } | null)?.incoming_phone_numbers?.[0]?.sid;
+    if (!found.ok || !id) { console.warn(`[twilio] number lookup: http ${found.status}, ${id ? 'found' : 'not found'}`); return false; }
+    const set = await fetch(`${base}/${id}.json`, { method: 'POST', headers: auth, body: new URLSearchParams({ SmsUrl: url, SmsMethod: 'POST' }), signal: AbortSignal.timeout(8000) });
+    if (!set.ok) console.warn(`[twilio] number setup: http ${set.status}`);
+    return set.ok;
+  } catch { console.warn('[twilio] no answer'); return false; }
+}
+
 /** Twilio signs the full address followed by every field, sorted by name. */
 export function twilioSigned(url: string, form: URLSearchParams, header: string | null): boolean {
   const token = env('TWILIO_AUTH_TOKEN');
