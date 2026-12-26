@@ -77,7 +77,7 @@ async function createPgPool(connectionString: string): Promise<DbPool> {
   // Always encrypt to a hosted database. With DATABASE_CA (the provider's certificate) the server's identity is checked too.
   url.searchParams.delete('sslmode');
   const ca = process.env.DATABASE_CA?.replace(/\\n/g, '\n');
-  const pool = new Pool({ connectionString: url.toString(), max: 5, ssl: local ? false : ca ? { ca } : { rejectUnauthorized: false } });
+  const pool = new Pool({ connectionString: url.toString(), max: process.env.SEED_LIVE ? 10 : 5, ssl: local ? false : ca ? { ca } : { rejectUnauthorized: false } });
   // Without this, a dropped idle connection would crash the server.
   pool.on('error', (err) => console.error('[db] idle connection error:', err.message));
 

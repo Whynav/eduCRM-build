@@ -82,6 +82,7 @@ async function main() {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
+  if (process.env.SEED_LIVE) console.log('Preparing the database...');
   const db = await getDb();
 
   if (process.env.DATABASE_URL) {
@@ -159,7 +160,7 @@ async function main() {
   );
 
   // 60 synthetic students
-  for (let i = 0; i < 60; i++) {
+  const addStudent = async (i: number) => {
     const owner = counsellors[i % counsellors.length];
     const round = Math.floor(i / 6); // the i-th student of each counsellor
     const first = FIRST_NAMES[i % FIRST_NAMES.length];
@@ -214,7 +215,17 @@ async function main() {
         ]
       );
     }
-  }
+  };
+  // A hosted database is far away, so add several students at once and show progress.
+  const todo = Array.from({ length: 60 }, (_, i) => i);
+  let done = 0;
+  await Promise.all(Array.from({ length: process.env.DATABASE_URL ? 10 : 1 }, async () => {
+    for (let i = todo.shift(); i !== undefined; i = todo.shift()) {
+      await addStudent(i);
+      done++;
+      if (process.env.SEED_LIVE && done % 5 === 0) process.stdout.write(`\rAdding test students: ${done} of 60 `);
+    }
+  }));
 
   console.log('\nSeed complete: 2 teams, 1 manager, 2 team leads, 6 counsellors, 60 students (5 minors, 1 past purge date).');
   console.log('------------------------------------------------------------');

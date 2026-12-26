@@ -5,4 +5,5 @@
 **Next:** Phase 2, PROMPTS.md section 4, on branch `phase2`. Then deploy.
 **Live URL:** none.
 **Known gaps:** a student of unknown age can't be answered yet (step 2). Visitor codes can be created but do nothing yet (step 4).
+**Hosting:** the demo database is Supabase in Ireland (eu-west-1), so Vercel runs in Dublin (dub1) beside it. Test data only. Do not claim the demo keeps data in India; Mumbai is the production plan.
 **Decisions:** no lead scoring; no Supabase client library; no demo toggles; plain words in src/components/words.ts, never code names on screen.

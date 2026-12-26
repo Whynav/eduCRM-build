@@ -4,15 +4,38 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import readline from 'node:readline/promises';
+import { Writable } from 'node:stream';
 import pg from 'pg';
 
 const FILE = '.env.live';
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+// Whatever is typed or pasted after a secret question is not shown.
+let hide = false;
+const output = new Writable({ write(chunk, _enc, done) { if (!hide) process.stdout.write(chunk); done(); } });
+const rl = readline.createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
+async function secret(question: string): Promise<string> {
+  process.stdout.write(`${question}\n(it stays hidden as you paste, then press Enter)\n> `);
+  hide = true;
+  const answer = (await rl.question('')).trim();
+  hide = false;
+  process.stdout.write('\n');
+  return answer;
+}
+const newPassword = process.argv.includes('--password');
 const old = fs.existsSync(FILE) ? Object.fromEntries(fs.readFileSync(FILE, 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])) : {};
 
 let url = old.DATABASE_URL ?? (await rl.question('Paste the Supabase "Transaction pooler" connection string:\n> ')).trim().replace(/^["']|["']$/g, '');
-if (/\[YOUR-PASSWORD\]/i.test(url)) url = url.replace(/\[YOUR-PASSWORD\]/i, encodeURIComponent((await rl.question('Paste the database password:\n> ')).trim()));
+const blank = /\[[^\]@]*PASSWORD[^\]@]*\]/i; // Supabase has used more than one wording
+if (blank.test(url)) {
+  const password = encodeURIComponent(await secret('Paste the database password:'));
+  url = url.replace(blank, () => password);
+}
 if (!/^postgres(ql)?:\/\/.+:.+@.+/.test(url)) { console.error('That does not look like a connection string. It starts with postgresql://'); process.exit(1); }
+if (newPassword) {
+  if (!old.DATABASE_URL) { console.error('Run npm run setup:live first.'); process.exit(1); }
+  const u = new URL(url);
+  u.password = encodeURIComponent(await secret('Paste the NEW database password:'));
+  url = u.toString();
+}
 rl.close();
 
 const local = /@(localhost|127\.0\.0\.1)/.test(url);
@@ -22,6 +45,12 @@ try {
 } catch (e) {
   console.error(`Could not connect: ${(e as Error).message}\nCheck the password, and that you copied the Transaction pooler string.`);
   process.exit(1);
+}
+if (newPassword) {
+  await client.end();
+  fs.writeFileSync(FILE, Object.entries({ ...old, DATABASE_URL: url }).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
+  console.log('The new password works and is saved in .env.live. Your data and logins are unchanged.');
+  process.exit(0);
 }
 const filled = (await client.query(`SELECT to_regclass('public.leads') IS NOT NULL AS y`)).rows[0].y;
 await client.end();
