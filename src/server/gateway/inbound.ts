@@ -1,238 +1,163 @@
-import { getDb, type DbClient } from '../db.ts';
+import type { DbClient } from '../db.ts';
 import { blindIndex, sealContact, sealText } from '../vault/index.ts';
 import { redact, type FoundContact } from '@contracts/redact.ts';
-import type { AgeBand, Channel, InboundEvent, Route } from '@contracts/edu-crm.ts';
+import type { AgeBand, Channel, Consent, InboundEvent, Route } from '@contracts/edu-crm.ts';
+import { parseContact, parseObject, str } from './input.ts';
+import { verifyWebhookSignature } from './signature.ts';
 
-export type InboundResult =
-  | { status: 'duplicate'; eventId: null; leadId: null }
-  | { status: 'created' | 'matched' | 'possible_match'; eventId: string; leadId: string };
+export const CHANNELS = ['call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin'] as const satisfies readonly Exclude<Channel, 'system'>[];
+type InChannel = (typeof CHANNELS)[number];
+export const isChannel = (v: unknown): v is InChannel => CHANNELS.includes(v as InChannel);
 
-const VALID_CHANNELS = new Set<Exclude<Channel, 'system'>>([
-  'call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin',
-]);
+/** A student who rings us does it on WhatsApp, which is free. Messages arrive on the channel's own route. */
+const ROUTE: Record<InChannel, Route> = {
+  call: 'whatsapp_in', whatsapp: 'whatsapp', sms: 'sms', email: 'email', webchat: 'webchat', video: 'browser', walkin: 'walkin',
+};
 
-function defaultRouteForChannel(channel: Exclude<Channel, 'system'>): Route {
-  switch (channel) {
-    case 'call':
-    case 'video':
-      return 'browser';
-    case 'whatsapp':
-      return 'whatsapp_in';
-    case 'sms':
-      return 'sms';
-    case 'email':
-      return 'email';
-    case 'webchat':
-      return 'webchat';
-    case 'walkin':
-      return 'walkin';
+export type Received = { status: 'accepted' | 'duplicate' } | { error: 'bad_signature' | 'invalid_payload'; code: 401 | 400 };
+
+/**
+ * The one door for provider events, real or simulated: signature, shape, then ingest.
+ * Takes the caller's transaction, because the local database allows only one at a time.
+ */
+export async function receiveWebhook(tx: DbClient, channel: string, rawBody: string | null, signature: string | null): Promise<Received> {
+  if (rawBody === null || !verifyWebhookSignature(rawBody, signature)) return { error: 'bad_signature', code: 401 };
+  const b = parseObject(rawBody);
+  const from = (b?.from ?? {}) as Record<string, unknown>;
+  const kind = from.kind === 'email' ? 'email' : from.kind === 'phone' ? 'phone' : null;
+  const value = kind && parseContact(kind, str(from.value, 200));
+  const id = str(b?.providerEventId, 200);
+  // The channel is inside the signed body, so a signed SMS can't be replayed as a walk-in.
+  if (!b || !isChannel(channel) || b.channel !== channel || !id || !kind || !value || typeof b.text !== 'string') {
+    return { error: 'invalid_payload', code: 400 };
   }
+  const meta = (b.meta ?? {}) as Record<string, unknown>;
+  const done = await ingest(tx, {
+    providerEventId: `${channel}:${id}`, channel, from: { kind, value }, name: str(b.name, 80) || undefined, text: str(b.text, 8000),
+    occurredAt: str(b.occurredAt, 40),
+    meta: {
+      ...(Number(meta.durationSec) > 0 ? { durationSec: Math.min(Math.round(Number(meta.durationSec)), 86_400) } : {}),
+      ...(str(meta.subject, 200) ? { subject: redact(str(meta.subject, 200), () => '••••') } : {}),
+      ...(meta.simulated === true ? { simulated: true } : {}),
+    },
+  });
+  return { status: done.status === 'duplicate' ? 'duplicate' : 'accepted' };
 }
 
-function normaliseWords(name: string): Set<string> {
-  return new Set(
-    name
-      .toLowerCase()
-      .replace(/[^a-z\s]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 2)
-  );
+export interface ApplicantDetails {
+  course?: string; city?: string; language?: string; ageBand?: AgeBand; consentGiven?: boolean;
+  /** Other contacts the student gave for themselves. */
+  also?: { kind: 'phone' | 'email'; value: string }[];
+}
+export type Ingested = { status: 'duplicate' } | { status: 'created' | 'matched' | 'possible_match'; eventId: string; leadId: string };
+
+const words = (name: string) => new Set(name.toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 1));
+/** True unless both names are known and share no word. Families share phones, so a clear difference means another student. */
+function couldBeSame(a: string, b: string): boolean {
+  const x = words(a), y = words(b);
+  return !x.size || !y.size || a === UNKNOWN || b === UNKNOWN || [...x].some((w) => y.has(w));
+}
+const UNKNOWN = 'New student';
+
+function relationIn(text: string): string {
+  if (/(?:\b(?:papa|father|dad|daddy|pitaji)\b)|पिता|पापा/iu.test(text)) return 'father';
+  if (/(?:\b(?:mummy|mother|mom|mum|maa)\b)|माँ|मम्मी/iu.test(text)) return 'mother';
+  return 'mentioned';
 }
 
 /**
- * Simple name comparison for shared-phone detection (families share phones).
- * Returns true if the names clearly differ (no shared significant words).
+ * Match or create the student, seal every contact, redact, append to the one timeline. Owner connection only.
+ * `openLeadId` is for an open web chat, where the student is already known.
  */
-function namesClearlyDiffer(existingName: string, incomingName: string): boolean {
-  const a = normaliseWords(existingName);
-  const b = normaliseWords(incomingName);
-  if (a.size === 0 || b.size === 0) return false;
-  for (const w of a) {
-    if (b.has(w)) return false;
-  }
-  return true;
-}
+export async function ingest(tx: DbClient, event: InboundEvent, details: ApplicantDetails = {}, openLeadId?: string): Promise<Ingested> {
+  const dup = await tx.query(`SELECT 1 AS x FROM timeline_events WHERE provider_event_id = $1`, [event.providerEventId]);
+  if (dup.rows[0]) return { status: 'duplicate' };
 
-export interface IngestOptions {
-  course?: string;
-  city?: string | null;
-  language?: string;
-  ageBand?: AgeBand;
-  consent?: 'pending' | 'given' | 'withdrawn';
-  consentBy?: 'self' | 'parent' | null;
-}
+  const who = openLeadId ? { leadId: openLeadId, status: 'matched' as const } : await findOrCreate(tx, event, details);
+  const { leadId } = who;
 
-/**
- * Core inbound pipeline (owner connection only):
- * 1. Check duplicate provider_event_id
- * 2. Match student by blind index (create separate lead with possible_match note if name clearly differs)
- * 3. Seal sender contact + any contacts discovered inside the text via redact()
- * 4. Store safe_text (redacted) and raw_ciphertext (sealed with per-lead vault key)
- * 5. Append to timeline_events
- */
-export async function ingestInboundEvent(
-  event: InboundEvent,
-  opts: IngestOptions = {}
-): Promise<InboundResult> {
-  if (!VALID_CHANNELS.has(event.channel)) {
-    throw new Error(`Unsupported channel: ${event.channel}`);
-  }
-  if (!event.providerEventId || !event.from?.kind || !event.from?.value) {
-    throw new Error('Invalid inbound event payload');
-  }
+  // A student could type our own placeholder, so break it before we add real ones.
+  const text = event.text.replace(/\{\{\s*contact:/gi, '(');
+  const found: FoundContact[] = [];
+  redact(text, (c) => { found.push(c); return ''; });
+  const ids = new Map<string, string>();
+  const relation = relationIn(text);
+  for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(tx, leadId, { ...c, relation }));
+  const safeText = redact(text, (c) => `{{contact:${ids.get(c.value)}}}`);
 
-  const db = await getDb();
-  return db.withTransaction(async (tx) => {
-    return ingestInboundEventTx(tx, event, opts);
-  });
-}
-
-export async function ingestInboundEventTx(
-  tx: DbClient,
-  event: InboundEvent,
-  opts: IngestOptions = {}
-): Promise<InboundResult> {
-  // 1. Drop duplicates immediately
-  const dup = await tx.query<{ id: string }>(
-    `SELECT id FROM timeline_events WHERE provider_event_id = $1 LIMIT 1`,
-    [event.providerEventId]
-  );
-  if (dup.rows[0]) {
-    return { status: 'duplicate', eventId: null, leadId: null };
-  }
-
-  // 2. Match student by blind index of sender contact
-  const index = blindIndex(event.from.kind, event.from.value);
-  const matchRes = await tx.query<{ lead_id: string; display_name: string }>(
-    `SELECT c.lead_id, l.display_name
-     FROM contacts c
-     JOIN leads l ON l.id = c.lead_id
-     WHERE c.blind_index = $1 AND l.erasure_requested_at IS NULL
-     ORDER BY l.created_at DESC
-     LIMIT 1`,
-    [index]
-  );
-
-  let leadId: string;
-  let status: 'created' | 'matched' | 'possible_match';
-  let possibleMatchOf: string | null = null;
-
-  const existing = matchRes.rows[0];
-  const incomingName = event.name?.trim();
-
-  if (existing && (!incomingName || !namesClearlyDiffer(existing.display_name, incomingName))) {
-    leadId = existing.lead_id;
-    status = 'matched';
-  } else {
-    if (existing) {
-      possibleMatchOf = existing.lead_id;
-      status = 'possible_match';
-    } else {
-      status = 'created';
-    }
-
-    const displayName = incomingName || 'Unknown Applicant';
-    const course = opts.course?.trim() || 'General Inquiry';
-    const city = opts.city?.trim() || null;
-    const language = opts.language?.trim() || 'English';
-    const ageBand: AgeBand = opts.ageBand ?? 'unknown';
-    const consent = opts.consent ?? (ageBand === 'adult' ? 'given' : 'pending');
-    const consentBy = opts.consentBy ?? (ageBand === 'adult' && consent === 'given' ? 'self' : null);
-
-    // Assign default counsellor by fewest open leads (allocation module joins in Phase 2)
-    const ownerRes = await tx.query<{ id: string; team_id: string | null }>(
-      `SELECT u.id, u.team_id
-       FROM users u
-       WHERE u.role = 'counsellor' AND u.active = true
-       ORDER BY (
-         SELECT count(*) FROM leads l WHERE l.owner_id = u.id AND l.stage NOT IN ('enrolled', 'dropped')
-       ) ASC, u.id ASC
-       LIMIT 1`
-    );
-    const owner = ownerRes.rows[0];
-
-    const newLead = await tx.query<{ id: string }>(
-      `INSERT INTO leads (
-         display_name, course, city, language, source, stage,
-         owner_id, team_id, age_band, consent, consent_by, first_response_due
-       ) VALUES ($1, $2, $3, $4, $5, 'new', $6, $7, $8, $9, $10, now() + interval '15 minutes')
-       RETURNING id`,
-      [displayName, course, city, language, event.channel, owner?.id ?? null, owner?.team_id ?? null, ageBand, consent, consentBy]
-    );
-    leadId = newLead.rows[0].id;
-  }
-
-  // 3. Seal sender contact
-  await sealContact(tx, leadId, {
-    kind: event.from.kind,
-    value: event.from.value,
-    relation: 'student',
-  });
-
-  // 4. Redact free text & seal every discovered contact inside the message
-  const rawText = typeof event.text === 'string' ? event.text : '';
-  const discovered: { token: string; contact: FoundContact }[] = [];
-  const placeholderText = redact(rawText, (c) => {
-    const token = `__EDU_FOUND_${discovered.length}__`;
-    discovered.push({ token, contact: c });
-    return token;
-  });
-
-  let safeText = placeholderText;
-  for (const item of discovered) {
-    const relation = /papa|father|dad|पिता/i.test(rawText)
-      ? 'father'
-      : /mummy|mother|mom|माँ/i.test(rawText)
-        ? 'mother'
-        : 'mentioned';
-    const contactId = await sealContact(tx, leadId, {
-      kind: item.contact.kind,
-      value: item.contact.value,
-      relation,
-    });
-    safeText = safeText.replace(item.token, `{{contact:${contactId}}}`);
-  }
-
-  const rawCiphertext = await sealText(tx, leadId, rawText);
-  const route = defaultRouteForChannel(event.channel);
-  const occurredAt = event.occurredAt && !Number.isNaN(Date.parse(event.occurredAt))
-    ? new Date(event.occurredAt).toISOString()
-    : new Date().toISOString();
-
-  // 5. Append to timeline_events
-  const evRes = await tx.query<{ id: string }>(
-    `INSERT INTO timeline_events (
-       lead_id, channel, direction, safe_text, raw_ciphertext, meta, actor_id, route, cost_inr, provider_event_id, occurred_at
-     ) VALUES ($1, $2, 'in', $3, $4, $5::jsonb, NULL, $6, 0, $7, $8::timestamptz)
-     ON CONFLICT (provider_event_id) DO NOTHING
-     RETURNING id`,
+  const at = Date.parse(event.occurredAt), now = Date.now();
+  const res = await tx.query<{ id: string }>(
+    `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, raw_ciphertext, meta, route, provider_event_id, occurred_at)
+     VALUES ($1, $2, 'in', $3, $4, $5::jsonb, $6, $7, $8) RETURNING id`,
     [
-      leadId,
-      event.channel,
-      safeText,
-      rawCiphertext,
-      JSON.stringify(event.meta ?? {}),
-      route,
-      event.providerEventId,
-      occurredAt,
+      leadId, event.channel, safeText, await sealText(tx, leadId, event.text), JSON.stringify(event.meta ?? {}), ROUTE[event.channel],
+      event.providerEventId, new Date(Number.isFinite(at) ? Math.min(at, now) : now).toISOString(),
     ]
   );
-
-  if (!evRes.rows[0]) {
-    return { status: 'duplicate', eventId: null, leadId: null };
+  if ('sameContactAs' in who && who.sameContactAs) {
+    await systemEvent(tx, leadId, 'Possible match: another student uses the same contact under a different name. Check before merging.', { possibleMatchOf: who.sameContactAs });
   }
+  return { status: who.status, eventId: res.rows[0].id, leadId };
+}
 
-  if (possibleMatchOf) {
+async function findOrCreate(tx: DbClient, event: InboundEvent, details: ApplicantDetails) {
+  const index = blindIndex(event.from.kind, event.from.value);
+  // Two first messages at the same moment must not create the same student twice.
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 7))`, [index]);
+  const known = (await tx.query<{ id: string; display_name: string }>(
+    `SELECT l.id, l.display_name FROM contacts c JOIN leads l ON l.id = c.lead_id
+     WHERE c.blind_index = $1 AND l.erasure_requested_at IS NULL ORDER BY l.created_at DESC`,
+    [index]
+  )).rows;
+  const name = event.name?.trim() ?? '';
+  const match = known.find((l) => !name || couldBeSame(l.display_name, name));
+  const leadId = match?.id ?? (await createLead(tx, name || UNKNOWN, event.channel, details));
+  if (match) await fillGaps(tx, match.id, name, details);
+  await sealContact(tx, leadId, { ...event.from, relation: 'student' });
+  for (const c of details.also ?? []) await sealContact(tx, leadId, { ...c, relation: 'student' });
+  const status = match ? ('matched' as const) : known[0] ? ('possible_match' as const) : ('created' as const);
+  return { leadId, status, sameContactAs: match ? undefined : known[0]?.id };
+}
+
+export async function systemEvent(tx: DbClient, leadId: string, text: string, meta: Record<string, unknown> = {}, actorId: string | null = null) {
+  await tx.query(
+    `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, route, actor_id) VALUES ($1, 'system', 'internal', $2, $3::jsonb, 'internal', $4)`,
+    [leadId, text, JSON.stringify(meta), actorId]
+  );
+}
+
+/** Consent counts only when the person ticked the box and is an adult. A child needs a parent, which is a separate step. */
+function consentFor(d: ApplicantDetails): { consent: Consent; by: 'self' | null } {
+  return d.ageBand === 'adult' && d.consentGiven ? { consent: 'given', by: 'self' } : { consent: 'pending', by: null };
+}
+
+async function createLead(tx: DbClient, name: string, source: Channel, d: ApplicantDetails): Promise<string> {
+  // Fewest open students first. Part C's assignLead() replaces this with course and language matching.
+  const owner = (await tx.query<{ id: string; team_id: string | null }>(
+    `SELECT u.id, u.team_id FROM users u WHERE u.role = 'counsellor' AND u.active
+     ORDER BY (SELECT count(*) FROM leads l WHERE l.owner_id = u.id AND l.stage NOT IN ('enrolled','dropped')), u.id LIMIT 1`
+  )).rows[0];
+  const c = consentFor(d);
+  const res = await tx.query<{ id: string }>(
+    `INSERT INTO leads (display_name, course, city, language, source, owner_id, team_id, age_band, consent, consent_by, first_response_due)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now() + interval '15 minutes') RETURNING id`,
+    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, owner?.id ?? null, owner?.team_id ?? null, d.ageBand ?? 'unknown', c.consent, c.by]
+  );
+  return res.rows[0].id;
+}
+
+/** A form can fill what we didn't know. It can mark a student as under 18, but never turn an under-18 into an adult. */
+async function fillGaps(tx: DbClient, leadId: string, name: string, d: ApplicantDetails) {
+  if (name) await tx.query(`UPDATE leads SET display_name = $2 WHERE id = $1 AND display_name = $3`, [leadId, name, UNKNOWN]);
+  if (d.course) await tx.query(`UPDATE leads SET course = $2 WHERE id = $1 AND course = 'Not said yet'`, [leadId, d.course]);
+  if (d.ageBand === 'minor') {
+    await tx.query(`UPDATE leads SET age_band = 'minor', consent = 'pending', consent_by = NULL WHERE id = $1 AND age_band <> 'minor'`, [leadId]);
+  } else if (d.ageBand === 'adult') {
+    const c = consentFor(d);
     await tx.query(
-      `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, route, cost_inr)
-       VALUES ($1, 'system', 'internal', $2, $3::jsonb, 'internal', 0)`,
-      [
-        leadId,
-        'Possible match: same contact number/email as another applicant with a different name. Please review before merging.',
-        JSON.stringify({ possibleMatchOf }),
-      ]
+      `UPDATE leads SET age_band = 'adult', consent = CASE WHEN consent = 'pending' THEN $2 ELSE consent END,
+         consent_by = CASE WHEN consent = 'pending' THEN $3 ELSE consent_by END WHERE id = $1 AND age_band <> 'minor'`,
+      [leadId, c.consent, c.by]
     );
   }
-
-  return { status, eventId: evRes.rows[0].id, leadId };
 }

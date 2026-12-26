@@ -14,6 +14,7 @@ export default function ApplyPage() {
   const [language, setLanguage] = useState('English');
   const [dob, setDob] = useState('');
   const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [feedback, setFeedback] = useState('');
 
@@ -25,7 +26,7 @@ export default function ApplyPage() {
       const res = await fetch('/api/public/inquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, email, course, city, language, dob, message, source: 'inquiry' }),
+        body: JSON.stringify({ name, phone, email, course, city, language, dob, message, consent, source: 'inquiry' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -48,7 +49,7 @@ export default function ApplyPage() {
         <div className="space-y-1">
           <h1 className="text-lg font-semibold text-[var(--ink)]">Admissions inquiry</h1>
           <p className="text-xs text-[var(--muted)]">
-            Synthetic demo form. Your contact details are encrypted and sealed before storage.
+            Tell us what you want to study. A counsellor will contact you.
           </p>
         </div>
 
@@ -86,8 +87,8 @@ export default function ApplyPage() {
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Date of birth (only age band is stored)</span>
-            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] text-sm font-mono-tabular" />
+            <span className="text-xs font-medium text-[var(--muted)]">Date of birth (we keep only whether you are 18 or over)</span>
+            <input required type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] text-sm font-mono-tabular" />
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-medium text-[var(--muted)]">Question or note</span>
@@ -95,10 +96,14 @@ export default function ApplyPage() {
           </label>
 
           <div className="p-3 rounded-[6px] border border-[var(--line)] bg-[var(--bg)] text-xs text-[var(--muted)] space-y-1">
-            <p><strong>Privacy notice (Rule 3):</strong> We store your course interest, language, and sealed contact solely for admissions counselling. If you are under 18, parental consent is required before outreach.</p>
-            <p><strong>गोपनीयता सूचना:</strong> हम आपकी जानकारी केवल प्रवेश परामर्श के लिए सुरक्षित रूप से रखते हैं। 18 वर्ष से कम आयु के आवेदकों से संपर्क से पहले अभिभावक की सहमति आवश्यक है।</p>
+            <p><strong>What we keep and why:</strong> your name, phone, email, course, city and language, only to guide you through admission. You can ask us to stop or delete it at any time. If you are under 18, a parent must agree before we contact you.</p>
+            <p><strong>गोपनीयता सूचना:</strong> हम आपका नाम, फोन, ईमेल, कोर्स, शहर और भाषा केवल प्रवेश में मदद के लिए रखते हैं। आप कभी भी इसे रोकने या हटाने को कह सकते हैं। 18 वर्ष से कम आयु होने पर, संपर्क से पहले अभिभावक की सहमति ज़रूरी है।</p>
           </div>
 
+          <label className="flex gap-3 items-start text-sm">
+            <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 accent-[var(--action)]" />
+            <span>I agree. You can store these details and contact me about admissions. <span lang="hi">मैं सहमत हूँ।</span></span>
+          </label>
           <button type="submit" disabled={status === 'submitting'} className="w-full h-10 rounded-[6px] bg-[var(--action)] text-white text-sm font-medium disabled:opacity-60">
             {status === 'submitting' ? 'Submitting...' : 'Submit inquiry'}
           </button>

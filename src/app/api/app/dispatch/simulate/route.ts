@@ -1,78 +1,26 @@
 import crypto from 'node:crypto';
-import { DenyError, guarded } from '@/server/guard/index.ts';
-import { signWebhookBody, WEBHOOK_SIG_HEADER } from '@/server/gateway/signature.ts';
-import { POST as webhookPost } from '@/app/api/webhooks/[channel]/route.ts';
-import type { Channel, InboundEvent } from '@contracts/edu-crm.ts';
+import { guarded } from '@/server/guard/index.ts';
+import { isChannel, receiveWebhook } from '@/server/gateway/inbound.ts';
+import { badInput, parseContact, parseObject, str } from '@/server/gateway/input.ts';
+import { signWebhookBody } from '@/server/gateway/signature.ts';
+import type { InboundEvent } from '@contracts/edu-crm.ts';
 
-const VALID_CHANNELS = new Set<Exclude<Channel, 'system'>>([
-  'call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin',
-]);
+/** Signs an event the way a provider would and sends it through the same door, in this request's transaction. */
+export const POST = guarded({ roles: ['manager'], action: 'simulator.send' }, async (ctx) => {
+  const b = parseObject(ctx.bodyText) ?? {};
+  const kind = b.kind === 'email' ? 'email' : 'phone';
+  const value = parseContact(kind, str(b.value, 200));
+  const text = str(b.text, 8000);
+  if (!isChannel(b.channel) || !text) return badInput('Choose a channel and write a message.');
+  if (!value) return badInput(kind === 'email' ? 'Enter a valid email.' : 'Enter a 10-digit mobile number.');
 
-export const POST = guarded(
-  { roles: ['manager'], action: 'simulator.send' },
-  async (ctx) => {
-    let body: {
-      channel?: Exclude<Channel, 'system'>;
-      kind?: 'phone' | 'email';
-      value?: string;
-      name?: string;
-      text?: string;
-      durationSec?: number;
-      subject?: string;
-    };
-    try {
-      body = JSON.parse(ctx.bodyText);
-    } catch {
-      throw new DenyError('role_denied');
-    }
-
-    const channel = body.channel;
-    const kind = body.kind === 'email' ? 'email' : 'phone';
-    const value = body.value?.trim() ?? '';
-    const text = body.text?.trim() ?? '';
-
-    if (!channel || !VALID_CHANNELS.has(channel) || !value || !text) {
-      return { ok: false, error: 'invalid_input', message: 'Channel, contact value, and message text are required.' };
-    }
-
-    const event: InboundEvent = {
-      providerEventId: `sim_${crypto.randomUUID()}`,
-      channel,
-      from: { kind, value },
-      name: body.name?.trim() || undefined,
-      text,
-      occurredAt: new Date().toISOString(),
-      meta: {
-        simulated: true,
-        ...(body.durationSec ? { durationSec: Number(body.durationSec) } : {}),
-        ...(body.subject ? { subject: body.subject.trim() } : {}),
-      },
-    };
-
-    const rawBody = JSON.stringify(event);
-    const sig = signWebhookBody(rawBody);
-
-    // Posts through the exact same webhook handler a real provider calls.
-    const webhookReq = new Request(`http://127.0.0.1/api/webhooks/${channel}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        [WEBHOOK_SIG_HEADER]: sig,
-      },
-      body: rawBody,
-    });
-    const res = await webhookPost(webhookReq, { params: Promise.resolve({ channel }) });
-    const data = (await res.json()) as { ok?: boolean; status?: string; error?: string };
-
-    if (!res.ok) {
-      return { ok: false, error: data.error ?? 'webhook_failed', message: 'Webhook rejected the simulated event.' };
-    }
-    return {
-      ok: true,
-      status: data.status ?? 'accepted',
-      channel,
-      providerEventId: event.providerEventId,
-      simulated: true,
-    };
-  }
-);
+  const event: InboundEvent = {
+    providerEventId: `sim-${crypto.randomUUID()}`, channel: b.channel, from: { kind, value }, name: str(b.name, 80) || undefined, text,
+    occurredAt: new Date().toISOString(),
+    meta: { simulated: true, durationSec: Number(b.durationSec) || undefined, subject: str(b.subject, 200) || undefined },
+  };
+  const raw = JSON.stringify(event);
+  const result = await ctx.asOwner((tx) => receiveWebhook(tx, event.channel, raw, signWebhookBody(raw)));
+  if ('error' in result) return badInput('The gateway refused this event.');
+  return { ok: true, status: result.status, providerEventId: event.providerEventId };
+});

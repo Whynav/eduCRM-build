@@ -20,7 +20,7 @@ Ask before adding any other dependency.
 - `src/app/api/app/*` staff API. `src/app/api/webhooks/*` and `src/app/api/public/*` write-only, no student data out.
 
 ## Security rules, never broken
-1. Every `/api/app/*` handler is wrapped in `guarded()`. To refuse, `throw new DenyError(reason, [leadId])`; a returned error would be logged as allowed. Put every student in the response into `ctx.leadIds`. Routes that open one student use `view: true` and `ctx.countView(id)`. Writes app_user can't make go through `ctx.asOwner()`, after a scope check through `ctx.tx`. `proxy.ts` is never a security boundary.
+1. Every `/api/app/*` handler is wrapped in `guarded()`. To refuse, `throw new DenyError(reason, [leadId])`; a returned error would be logged as allowed. Put every student in the response into `ctx.leadIds`. Routes that open one student use `view: true` and `ctx.countView(id)`. Screens that poll use `quiet: true`, which skips the audit row and is refused if the response names a student. Never open a second transaction inside a handler: the local database would freeze. Writes app_user can't make go through `ctx.asOwner()`, after a scope check through `ctx.tx`. `proxy.ts` is never a security boundary.
 2. Pages render an empty shell. Student data arrives only through the signed `src/client/api.ts`. Never load it in a Server Component.
 3. Contacts are sealed, indexed and opened only by `src/server/vault/`. No phone, email, ciphertext or blind index in any response, log, error, URL, `tel:` or `wa.me` link.
 4. All inbound and typed text passes through `redact()` before it is stored as `safe_text`, shown or sent to AI.

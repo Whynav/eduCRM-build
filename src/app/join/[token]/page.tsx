@@ -29,7 +29,7 @@ export default function JoinCallPage() {
       <div className="w-full max-w-md space-y-4">
         <div className="space-y-1">
           <h1 className="text-lg font-semibold text-[var(--ink)]">Admissions call</h1>
-          <p className="text-xs text-[var(--muted)]">Private browser call link. No phone numbers are shared.</p>
+          <p className="text-xs text-[var(--muted)]">Tap Join and allow the microphone. Your number is not shared.</p>
         </div>
         {error ? (
           <div className="p-4 bg-[var(--surface)] border border-[var(--blocked)] rounded-[6px] text-sm text-[var(--blocked)]">

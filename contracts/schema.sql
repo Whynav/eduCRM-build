@@ -68,6 +68,11 @@ create table call_rooms (
   host_id uuid not null references users(id), kind text not null check (kind in ('call','video')),
   offer jsonb, answer jsonb, host_ice jsonb not null default '[]', guest_ice jsonb not null default '[]',
   started_at timestamptz, ended_at timestamptz, expires_at timestamptz not null);
+-- A student's open web chat. The token stays in their browser and only shows messages from this chat.
+create table chat_sessions (
+  id uuid primary key default gen_random_uuid(), token_hash text not null unique, lead_id uuid not null references leads(id),
+  last_seen_at timestamptz not null default now(), created_at timestamptz not null default now());
+create index on chat_sessions (lead_id, last_seen_at desc);
 create table ai_notes (
   id uuid primary key default gen_random_uuid(), lead_id uuid not null references leads(id), summary text not null,
   next_action text not null, draft_reply text, model text not null, input_seen text not null, created_at timestamptz not null default now());

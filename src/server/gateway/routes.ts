@@ -1,129 +1,53 @@
 import rates from '@contracts/rates.json' with { type: 'json' };
-import type { AgeBand, Consent, Route, RouteOption } from '@contracts/edu-crm.ts';
-
-export interface RouteContext {
-  hasPhone: boolean;
-  hasEmail: boolean;
-  ageBand: AgeBand;
-  consent: Consent;
-}
+import type { AgeBand, Channel, Consent, Route, RouteOption } from '@contracts/edu-crm.ts';
 
 const p = rates.perUnitInr;
+export const RATE: Record<Route, number> = {
+  internal: 0, browser: p.call_browser_min, whatsapp_in: p.call_whatsapp_in_min, whatsapp_out: p.call_whatsapp_out_min, phone: p.call_phone_min,
+  whatsapp: p.whatsapp_reply, sms: p.sms, email: p.email, webchat: p.webchat, walkin: p.walkin,
+};
 
-/**
- * Returns every outbound route option, sorted cheapest allowed first.
- * Every price comes directly from contracts/rates.json.
- */
+export interface RouteContext {
+  hasPhone: boolean; hasEmail: boolean; ageBand: AgeBand; consent: Consent;
+  /** The student has our chat page open now. Without this a chat reply would go nowhere. */
+  chatOpen: boolean;
+  /** Where the student last wrote to us. */
+  lastChannel: Channel | null;
+}
+export type Kind = 'call' | 'message';
+export const kindOf = (c: Channel): Kind => (c === 'call' || c === 'video' ? 'call' : 'message');
+
+const money = (n: number) => (n === 0 ? 'free' : n < 0.01 ? 'under 1 paisa' : `₹${n.toFixed(2)}`);
+
+/** Calls: cheapest allowed first. Messages: the channel the student last used, then cheapest, because people answer where they wrote. */
 export function listRouteOptions(ctx: RouteContext): RouteOption[] {
-  const consentOk = ctx.ageBand === 'adult' || ctx.consent === 'given';
-  const consentWhy = 'Parental consent is required before contacting this applicant.';
-
-  const options: RouteOption[] = [
-    {
-      route: 'browser',
-      label: p.call_browser_min === 0 ? 'Browser call, free' : `Browser call, ₹${p.call_browser_min}/min`,
-      costInr: p.call_browser_min,
-      unit: 'minute',
-      allowed: consentOk,
-      why: consentOk ? 'Free WebRTC call in the browser with headset' : consentWhy,
-    },
-    {
-      route: 'webchat',
-      label: p.webchat === 0 ? 'Web chat, free' : `Web chat, ₹${p.webchat}/msg`,
-      costInr: p.webchat,
-      unit: 'message',
-      allowed: consentOk,
-      why: consentOk ? 'Real-time web chat reply' : consentWhy,
-    },
-    {
-      route: 'email',
-      label: `Email, ₹${p.email.toFixed(4)}`,
-      costInr: p.email,
-      unit: 'message',
-      allowed: consentOk && ctx.hasEmail,
-      why: !consentOk ? consentWhy : ctx.hasEmail ? 'Low-cost email route (simulated without key)' : 'No email address on file',
-    },
-    {
-      route: 'whatsapp',
-      label: `WhatsApp, ₹${p.whatsapp_reply}`,
-      costInr: p.whatsapp_reply,
-      unit: 'message',
-      allowed: consentOk && ctx.hasPhone,
-      why: !consentOk ? consentWhy : ctx.hasPhone ? 'WhatsApp Business reply (simulated without key)' : 'No phone number on file',
-    },
-    {
-      route: 'sms',
-      label: `SMS, ₹${p.sms}`,
-      costInr: p.sms,
-      unit: 'message',
-      allowed: consentOk && ctx.hasPhone,
-      why: !consentOk ? consentWhy : ctx.hasPhone ? 'SMS fallback (simulated)' : 'No phone number on file',
-    },
-    {
-      route: 'whatsapp_out',
-      label: `WhatsApp call, ₹${p.call_whatsapp_out_min}/min`,
-      costInr: p.call_whatsapp_out_min,
-      unit: 'minute',
-      allowed: consentOk && ctx.hasPhone,
-      why: !consentOk ? consentWhy : ctx.hasPhone ? 'Outbound WhatsApp call (simulated)' : 'No phone number on file',
-    },
-    {
-      route: 'phone',
-      label: `Phone call, ₹${p.call_phone_min}/min`,
-      costInr: p.call_phone_min,
-      unit: 'minute',
-      allowed: consentOk && ctx.hasPhone,
-      why: !consentOk ? consentWhy : ctx.hasPhone ? 'PSTN phone call (simulated)' : 'No phone number on file',
-    },
-  ];
-
-  return options.sort((a, b) => {
-    if (a.allowed !== b.allowed) return a.allowed ? -1 : 1;
-    return a.costInr - b.costInr;
+  const blocked = ctx.consent === 'given' ? null
+    : ctx.consent === 'withdrawn' ? 'This student withdrew consent.'
+    : ctx.ageBand === 'adult' ? 'This student has not agreed to be contacted yet.'
+    : ctx.ageBand === 'minor' ? 'Under 18: a parent must agree first.'
+    : 'Age not confirmed: ask the student to fill the form first.';
+  const make = (route: Route, name: string, unit: RouteOption['unit'], missing: string | null, why: string): RouteOption => ({
+    route, unit, costInr: RATE[route], label: `${name}, ${money(RATE[route])}${unit === 'minute' && RATE[route] ? ' a minute' : ''}`,
+    allowed: !blocked && !missing, why: blocked ?? missing ?? why,
   });
+  const noPhone = ctx.hasPhone ? null : 'No phone number for this contact.';
+  const noEmail = ctx.hasEmail ? null : 'No email for this contact.';
+  const options = [
+    make('browser', 'Browser call', 'minute', null, 'We send a private link; the student taps to join.'),
+    make('whatsapp_out', 'WhatsApp call', 'minute', noPhone, 'Rings the student on WhatsApp.'),
+    make('phone', 'Phone call', 'minute', noPhone, 'Rings the student on a normal line.'),
+    make('webchat', 'Web chat', 'message', ctx.chatOpen ? null : 'The student is not on the chat page now.', 'The student has the chat open.'),
+    make('email', 'Email', 'message', noEmail, 'Sent from the college address.'),
+    make('whatsapp', 'WhatsApp', 'message', noPhone, 'Sent from the college number.'),
+    make('sms', 'SMS', 'message', noPhone, 'Use when WhatsApp is not an option.'),
+  ];
+  const last = (o: RouteOption) => o.unit === 'message' && o.route === ctx.lastChannel;
+  options.forEach((o) => { if (o.allowed && last(o)) o.why = 'The student last wrote here.'; });
+  return options.sort((a, b) => Number(b.allowed) - Number(a.allowed) || Number(last(b)) - Number(last(a)) || a.costInr - b.costInr);
 }
 
-/**
- * Chooses the cheapest allowed route for a given channel category (call/video vs message).
- */
-export function chooseRoute(
-  ctx: RouteContext,
-  kind: 'call' | 'video' | 'message',
-  preferred?: Route
-): RouteOption | null {
-  const options = listRouteOptions(ctx);
-  if (preferred) {
-    const exact = options.find((o) => o.route === preferred && o.allowed);
-    if (exact) return exact;
-  }
-  const allowed = options.filter((o) => o.allowed);
-  if (kind === 'call' || kind === 'video') {
-    return allowed.find((o) => o.unit === 'minute') ?? null;
-  }
-  return allowed.find((o) => o.unit === 'message') ?? null;
-}
-
-export function routeCostInr(route: Route): number {
-  switch (route) {
-    case 'browser':
-      return p.call_browser_min;
-    case 'whatsapp_in':
-      return p.call_whatsapp_in_min;
-    case 'whatsapp_out':
-      return p.call_whatsapp_out_min;
-    case 'phone':
-      return p.call_phone_min;
-    case 'whatsapp':
-      return p.whatsapp_reply;
-    case 'sms':
-      return p.sms;
-    case 'email':
-      return p.email;
-    case 'webchat':
-      return p.webchat;
-    case 'walkin':
-      return p.walkin;
-    case 'internal':
-      return 0;
-  }
+export function chooseRoute(ctx: RouteContext, kind: Kind, preferred?: Route): RouteOption | null {
+  const usable = listRouteOptions(ctx).filter((o) => o.allowed && o.unit === (kind === 'call' ? 'minute' : 'message'));
+  // A route the counsellor picked is used or refused. It is never swapped silently.
+  return (preferred ? usable.find((o) => o.route === preferred) : usable[0]) ?? null;
 }

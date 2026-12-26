@@ -9,7 +9,7 @@
     "start": "next start",
     "seed": "node --experimental-strip-types scripts/seed.ts",
     "test": "node --test --experimental-strip-types contracts/redact.test.ts src/server/guard/*.test.ts",
-    "test:gate": "node --experimental-strip-types scripts/test-gate.ts"
+    "test:gate": "node --experimental-strip-types scripts/test-gate.ts && node --experimental-strip-types scripts/tests/a.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
