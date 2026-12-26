@@ -10,7 +10,7 @@ import { cloud, whatsappReady } from './whatsapp.ts';
 
 /** Real email and SMS. Same rule as WhatsApp: with the keys a channel is real, without them it is simulated and says so. */
 const env = (k: string) => process.env[k]?.trim() || '';
-export const emailReady = () => Boolean(env('RESEND_API_KEY') && env('RESEND_WEBHOOK_SECRET') && env('RESEND_INBOX'));
+export const emailReady = () => Boolean(env('RESEND_API_KEY') && env('RESEND_WEBHOOK_SECRET'));
 export const smsReady = () => Boolean(env('SMS_GATE_USER') && env('SMS_GATE_PASSWORD') && env('SMS_GATE_SIGNING_KEY'));
 const RESEND = () => env('RESEND_API') || 'https://api.resend.com';
 const SMS = () => env('SMS_GATE_API') || 'https://api.sms-gate.app/3rdparty/v1';
@@ -26,7 +26,7 @@ async function post(name: string, url: string, auth: string, body: object): Prom
 }
 const email: ChannelAdapter = {
   send: ({ toPlaintext, text }) => post('email', `${RESEND()}/emails`, `Bearer ${env('RESEND_API_KEY')}`, {
-    from: env('RESEND_FROM') || 'Admissions <onboarding@resend.dev>', to: [toPlaintext], reply_to: env('RESEND_INBOX'), subject: 'Your admission query', text,
+    from: env('RESEND_FROM') || 'Admissions <onboarding@resend.dev>', to: [toPlaintext], ...(env('RESEND_INBOX') ? { reply_to: env('RESEND_INBOX') } : {}), subject: 'Your admission query', text,
   }),
 };
 /** Sends from the SIM of an Android phone in the office, through the open-source SMS Gateway app. */
