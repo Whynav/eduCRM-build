@@ -1,0 +1,17 @@
+# Design decisions
+
+Choices nobody asked for, and what else was considered. Add a row whenever you make one.
+
+| Choice | Why | Also considered |
+|---|---|---|
+| Yellow only for sealed contacts | Stands out on a shared Teams screen, and looks like tape over a number | Green (reads as "success"), blue (reads as a button) |
+| Geist plus Plex Devanagari | Geist is in the reference; it has no Hindi letters | Plex Sans alone, Hanken Grotesk |
+| Muted text #666, not the reference's #737373 | #737373 is too faint on the grey page | Making the page white |
+| Red #c40009, not #e7000b | Easier to read at small sizes and on pale red | The reference red |
+| Late is bold words, not amber | Amber would weaken yellow | Amber text, a grey tag |
+| No monospace for masked numbers | Tabular numbers line up already, and monospace labels look templated | Plex Mono |
+| Lock icon in place of the stamped seal | Understood at a glance; the stamp looked like a "verified" tick | Keeping the stamp |
+| Our messages are black | Clear who said what, with no extra colour | Grey on both sides |
+| Light top bar | The dark strip was the strongest thing on the page | Dark bar, side menu |
+| Section links on Control | The page is long and gets demoed live | Tabs that hide sections |
+| Visible edge on form fields | The reference's borderless fields are hard to find when empty | Grey fill only |

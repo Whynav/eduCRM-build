@@ -134,13 +134,7 @@ Types are in `contracts/edu-crm.ts`. Build against these paths even if the other
 | C | `/api/app/control/{alerts,devices,codes,sites,audit,reports,cost}` | manager console |
 
 ## Design
-A calm front-office tool: dense, quiet, readable all day. Light only. Someone should recognise the sealed contact as ours from a screenshot.
-- Background `#F3F5F4`, surface `#FFFFFF`, ink `#13201B`, muted `#5C6B64`, line `#D9E0DC`, action `#0B6B4B`, warning `#A15C07`, blocked `#B3261E`.
-- IBM Plex Sans (with Devanagari), IBM Plex Mono for ids, hashes and masked values. 14px base, 8px spacing, 6px radius.
-- **Signature: the sealed contact.** A small ink-outlined chip with a seal mark, relation and masked value ("Father ••••3210") and its channel buttons. It looks the same in the contact panel and inside a message.
-- **Perimeter strip:** a thin bar showing Office network, This device, Session. It shows real status, never a toggle.
-- Refusals fill the screen with what was blocked, why, and the audit number.
-- Watermark: user, device and time, faint across student views.
+See `DESIGN.md` and `tokens.css`. They replace the earlier green design.
 
 ## Tasks
 **Phase 0, one agent**

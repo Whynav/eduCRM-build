@@ -1,15 +1,6 @@
 @import "tailwindcss";
+@import "../../tokens.css";
 
-:root {
-  --bg: #F3F5F4;
-  --surface: #FFFFFF;
-  --ink: #13201B;
-  --muted: #5C6B64;
-  --line: #D9E0DC;
-  --action: #0B6B4B;
-  --warning: #A15C07;
-  --blocked: #B3261E;
-}
 
 * {
   box-sizing: border-box;
@@ -21,12 +12,11 @@ html, body {
   background-color: var(--bg);
   color: var(--ink);
   font-size: 14px;
-  font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
+  font-family: var(--font);
   -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-tabular {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -34,7 +24,6 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-:root { --tint: #E6F0EB; --note: #FAF4E6; }
 :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 button, select, [role="button"] { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; }

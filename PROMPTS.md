@@ -69,17 +69,28 @@ Prove tests 10 and 12, plus every refusal above, in `scripts/tests/d.ts`, and ad
 
 **Done.** The README exists. Do not rewrite it.
 
-## 7. Design polish, last (one agent, branch `polish`)
-> Read AGENTS.md, STATE.md and the Design section of SPEC.md. Features are finished. Change how things look, never what they do.
+## 7. New look (one agent, branch `polish`)
+> Read AGENTS.md, DESIGN.md, tokens.css and docs/DESIGN_DECISIONS.md. Then open docs/design/desk.png, control.png and try.png and look at them closely. They are the target.
 >
-> You may edit only: `src/app/globals.css`, `src/components/**`, and the markup in `src/app/**/page.tsx`. Do not touch `src/server`, `src/app/api`, `contracts`, `scripts`, `docs` or `package.json`. Keep every aria-label, button name and heading text, because tests and the demo script use them. No new packages, no gradients, no emoji, no invented numbers.
+> Run `git fetch && git checkout polish`. The new colours and font are already wired in, so the app looks half-changed right now. Finish it. Change how things look and where they sit, never what they do.
 >
-> Fix in this order, and commit after each:
-> 1. **`/try` and `/chat` on a phone (390px).** Judges see this first. Labels sit too close to their boxes. The message box should grow to three lines so a long message can be read before sending. Show a clear "Sent" state.
-> 2. **`/desk` at 1440px with 125% zoom**, which is how it looks on a Teams call. The sealed contact must be the clearest thing on the screen. When a new message arrives, its row should appear with one short, calm movement. Respect reduced motion.
-> 3. **`/control`.** The page is long. Give it a sticky row of links to its sections. Alerts mix two typefaces; use one. A new blocked attempt should be impossible to miss.
-> 4. **The Staff report.** "Sealed contacts revealed: None" is the line that matters. Make it lead.
-> 5. **The front page `/`.** Check it at 390px and 1440px.
-> 6. **Every page:** loading, empty and error states, keyboard focus, contrast of 4.5 to 1 for text. The watermark must stay readable in a photo without making tables hard to read.
+> **You may edit:** `src/app/globals.css`, `src/components/**`, the markup in `src/app/**/page.tsx`, and `docs/DESIGN_DECISIONS.md`.
+> **Do not touch:** `src/server`, `src/app/api`, `src/client`, `contracts`, `scripts`, `tokens.css`, `DESIGN.md`, `package.json`. If a token is missing, stop and say so.
+> **Keep:** every button name, aria-label and heading, every control, and all fetch and polling code. The demo script and accessibility depend on them. Never remove the watermark, a "simulated" label or a "not verified" label.
 >
-> Then run `npm test` and `npm run build && npm run test:gate`. Everything must pass. Report before and after screenshots of each page, and anything you chose not to change. Do not merge to `main`; Claude checks first.
+> Work in this order. After each step run `npx tsc --noEmit`, look at the page in the browser beside its picture, fix the differences, then commit and push to `polish`.
+> 1. **Shared parts:** one set of button, tab, field and panel classes; the sealed contact; the top bar; the refusal page. Replace the old `rounded-[6px]` everywhere by what the thing is. Add a `lock` icon to the existing icon file.
+> 2. **`/desk`** at 1440x900, then at 1152x720.
+> 3. **`/try` and `/chat`** at 390x844. Judges see these first. Enter sends, Shift+Enter makes a new line.
+> 4. **`/control`**, with the section links and the staff report.
+> 5. **`/team`, `/simulator`, `/login`, `/enrol`, the front page `/`, `/apply`, `/walkin`, `/consent`, `/join`.**
+> 6. **Phones** for the staff pages, as DESIGN.md describes.
+>
+> **When finished:**
+> 1. Screenshot every page at 1440x900, Desk also at 1152x720, and the student pages at 390x844.
+> 2. With the app running, run `npx impeccable detect` on `/`, `/try`, `/apply` and `/login`, and on `src/`. Fix what is a real problem. DESIGN.md wins when they disagree; say where.
+> 3. Search `src` for hex colours, `rounded-[6px]` and text under 13px. There should be none, except the watermark's own colour.
+> 4. Name the three weakest things you still see and fix them.
+> 5. Run `npm test` and `npm run build && npm run test:gate`. Everything must pass.
+>
+> Report the screenshots, the test results, the choices you added to docs/DESIGN_DECISIONS.md, and anything you were unsure about. Do not merge to `main`. Claude checks first.

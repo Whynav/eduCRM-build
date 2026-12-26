@@ -37,7 +37,7 @@ Ask before adding any other dependency.
 
 ## UI rules
 Ease of use is scored. If a common job takes more than 3 clicks, redesign it.
-Follow "Design" in `SPEC.md`. No gradients, no cards inside cards, no emoji icons, no `transition: all`, no filler copy.
+Read `DESIGN.md` and `tokens.css` first and build only against them. No `transition: all`, no filler copy. Record every design choice you make that nobody asked for in `docs/DESIGN_DECISIONS.md`, with what you rejected.
 Use tabular numbers for times and counts. Click targets at least 40px. Every screen has loading, empty and error states.
 
 ## Finishing a task

@@ -2,7 +2,7 @@
 **Works:** everything in SPEC.md, plus: judges' page `/try`, staff leaving, "What did they see?", STOP on any channel, an alert for opening many students and working with few, sealing across languages and across messages.
 **Tested live by hand:** WhatsApp both ways, email in and permission link out, web chat, browser call through the relay, outsider refused, AI summaries.
 **Not tested live:** email reply, video call, SMS out. SMS from India to the US number does not arrive.
-**Next:** design polish (PROMPTS.md section 7), then record docs/VIDEO.md. Live finals follow docs/DEMO.md.
+**Next:** new look on branch `polish` (PROMPTS.md section 7, DESIGN.md), then record docs/VIDEO.md. Live finals follow docs/DEMO.md.
 **Live URL:** https://educrm-build.vercel.app. Outsider refused, enrolment and manager sign-in work.
 **Known gaps:** phone calls are simulated. A child can still name a friend as the parent; needs DigiLocker. Staff screens are English only. `docker-compose.yml` has not been run.
 **Hosting:** the demo database is Supabase in Ireland (eu-west-1), so Vercel runs in Dublin (dub1) beside it. Test data only. Do not claim the demo keeps data in India; Mumbai is the production plan.

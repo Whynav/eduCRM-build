@@ -1,0 +1,37 @@
+/* The only place colours, sizes, radii and shadows are defined. Explained in DESIGN.md. */
+:root {
+  /* Surfaces */
+  --bg: #f5f5f5;        /* page, and quiet fills on white: inputs, secondary buttons, incoming messages */
+  --surface: #ffffff;   /* the main panels */
+  --tint: #ebebeb;      /* hover and pressed on --bg */
+  --note: #fafafa;      /* internal notes, never sent to a student */
+
+  /* Text and lines */
+  --ink: #0a0a0a;
+  --muted: #666666;     /* 5.3:1 on --bg. The source file's #737373 is only 4.35:1 there */
+  --line: #e5e5e5;      /* dividers and panel edges. Decoration only */
+  --field: #8a8a8a;     /* the edge of an empty form field, 3:1 so people can find it */
+
+  /* Meaning */
+  --action: #0a0a0a;    /* primary button, selected tab, focus ring */
+  --action-hover: #2b2b2b;
+  --on-action: #ffffff;
+  --seal: #ffd84d;      /* sealed contacts and nothing else */
+  --seal-hover: #ffcb1f;
+  --blocked: #c40009;   /* refused, blocked, or can't be undone. Nothing else */
+  --blocked-bg: #fdecec;
+  --warning: #0a0a0a;   /* lateness is said in words and weight, never a colour */
+
+  /* Type: 13 / 14 / 16 / 18 / 24 / 30. Nothing smaller than 13 */
+  --font: "Geist", "IBM Plex Sans Devanagari", system-ui, sans-serif;
+
+  /* Space: 4 8 12 16 20 24 32 48 */
+
+  /* Radius: by what the thing is */
+  --r-panel: 24px;      /* the main panels only */
+  --r-block: 16px;      /* a selected row, alert or message inside a panel */
+  --r-control: 18px;    /* fields and the message box. Buttons and tabs are full pills: 999px */
+
+  --shadow-panel: 0 0 0 1px rgba(23, 23, 23, .07), 0 1px 3px rgba(0, 0, 0, .06);
+  --shadow-float: 0 0 0 1px rgba(23, 23, 23, .07), 0 8px 24px rgba(0, 0, 0, .12); /* menus and dialogs only */
+}
