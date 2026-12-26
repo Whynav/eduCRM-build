@@ -66,7 +66,7 @@ export async function appendAudit(tx: DbClient, input: AuditInput): Promise<numb
   await tx.query('SELECT pg_advisory_xact_lock($1)', [AUDIT_LOCK_ID]);
 
   const lastRes = await tx.query<{ seq: string; hash: string }>(
-    'SELECT seq::text AS seq, hash FROM audit_log ORDER BY seq DESC LIMIT 1'
+    'SELECT audit_log.seq::text AS seq, audit_log.hash FROM audit_log ORDER BY audit_log.seq DESC LIMIT 1'
   );
   const last = lastRes.rows[0];
   const seq = last ? Number(last.seq) + 1 : 1;
@@ -161,8 +161,8 @@ export async function verifyAuditChain(tx: DbClient): Promise<ChainCheck> {
     prev_hash: string;
     hash: string;
   }>(
-    `SELECT seq::text AS seq, at, actor_id, device_id, host(ip) AS ip, action, outcome, reason, lead_ids, detail, prev_hash, hash
-     FROM audit_log ORDER BY seq ASC`
+    `SELECT audit_log.seq::text AS seq, at, actor_id, device_id, host(ip) AS ip, action, outcome, reason, lead_ids, detail, prev_hash, hash
+     FROM audit_log ORDER BY audit_log.seq ASC`
   );
 
   let expectedPrev = GENESIS_PREV_HASH;

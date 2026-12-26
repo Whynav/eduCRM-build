@@ -26,6 +26,8 @@ function ensureEnvLocal(): Record<string, string> {
     INDEX_KEY: crypto.randomBytes(32).toString('base64'),
     AUDIT_KEY: crypto.randomBytes(32).toString('base64'),
     WEBHOOK_SECRET: crypto.randomBytes(32).toString('hex'),
+    SEED_MANAGER_PASSWORD: crypto.randomBytes(12).toString('base64url'),
+    SEED_STAFF_PASSWORD: crypto.randomBytes(12).toString('base64url'),
   };
 
   let changed = false;
@@ -130,14 +132,16 @@ async function main() {
   const teamSouth = t2.rows[0].id;
 
   const managerEmail = 'manager@educrm.local';
-  const managerPassword = 'ChangeMe-Manager-123!';
-  const staffPasswordHash = hashPassword(managerPassword);
+  const managerPassword = process.env.SEED_MANAGER_PASSWORD || env.SEED_MANAGER_PASSWORD;
+  const staffPassword = process.env.SEED_STAFF_PASSWORD || env.SEED_STAFF_PASSWORD;
+  const managerPasswordHash = hashPassword(managerPassword);
+  const staffPasswordHash = hashPassword(staffPassword);
 
   // 1 Manager
   await db.query(
     `INSERT INTO users (name, email, password_hash, role, team_id, languages, courses)
      VALUES ($1, $2, $3, 'manager', NULL, $4, $5)`,
-    ['Anjali Rao', managerEmail, staffPasswordHash, ['English', 'Hindi'], COURSES]
+    ['Anjali Rao', managerEmail, managerPasswordHash, ['English', 'Hindi'], COURSES]
   );
 
   // 2 Team Leads
@@ -255,10 +259,11 @@ async function main() {
   console.log('\nSeed complete: 2 teams, 1 manager, 2 team leads, 6 counsellors, 60 students (5 minors, 1 past purge date).');
   console.log('------------------------------------------------------------');
   console.log(`Manager login : ${managerEmail}`);
-  console.log(`Password      : ${managerPassword}`);
+  console.log(`Manager pass  : ${managerPassword}`);
+  console.log(`Staff pass    : ${staffPassword}`);
   console.log(`Bootstrap code: ${bootstrapCode}`);
   console.log('------------------------------------------------------------');
-  console.log('Other staff accounts (same password):');
+  console.log('Other staff accounts (use Staff pass above):');
   console.log('  lead.north@educrm.local, lead.south@educrm.local');
   console.log('  riya@, aman@, neha@, kiran@, pooja@, sameer@educrm.local');
 
