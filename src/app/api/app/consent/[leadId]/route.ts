@@ -1,72 +1,33 @@
 import { DenyError, guarded } from '@/server/guard/index.ts';
-import { RATE } from '@/server/gateway/routes.ts';
-import { CONSENT_TEMPLATE, createConsentToken } from '@/server/consent/index.ts';
+import { loadReach } from '@/server/gateway/reach.ts';
+import { sendConsentLink } from '@/server/consent/index.ts';
 import type { Route } from '@contracts/edu-crm.ts';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const PARENTS = ['parent', 'father', 'mother'];
 
+/** The only message allowed before consent: a fixed template, once a day. The link itself is never returned to staff. */
 export async function POST(req: Request, context: { params: Promise<{ leadId: string }> }) {
   const { leadId } = await context.params;
-  return guarded(
-    { roles: ['counsellor', 'team_lead', 'manager'], action: 'consent.request' },
-    async (ctx) => {
-      if (!UUID_RE.test(leadId)) throw new DenyError('not_in_scope');
+  return guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'consent.request' }, async (ctx) => {
+    const reach = UUID_RE.test(leadId) ? await loadReach(ctx.tx, ctx.asOwner, leadId) : null;
+    if (!reach) throw new DenyError('not_in_scope', UUID_RE.test(leadId) ? [leadId] : []);
+    ctx.leadIds.push(leadId);
+    const { consent, ageBand, lastChannel, chatOpen } = reach.route;
+    if (consent === 'withdrawn') throw new DenyError('consent_required', [leadId]);
+    if (consent === 'given') return { ok: false, message: 'This student has already agreed.' };
+    const recent = await ctx.tx.query(
+      `SELECT 1 AS x FROM timeline_events WHERE lead_id = $1 AND meta->>'consentRequest' = 'true' AND actor_id IS NOT NULL AND occurred_at > now() - interval '24 hours'`, [leadId]);
+    if (recent.rows[0]) return { ok: false, message: 'Already asked today. You can ask again tomorrow.' };
 
-      const leadRes = await ctx.tx.query<{ id: string; age_band: string; consent: string }>(
-        `SELECT id, age_band, consent FROM leads WHERE id = $1 AND erasure_requested_at IS NULL LIMIT 1`,
-        [leadId]
-      );
-      const lead = leadRes.rows[0];
-      if (!lead) throw new DenyError('not_in_scope', [leadId]);
-      ctx.leadIds.push(lead.id);
-
-      // Once a day per student limit
-      const recent = await ctx.tx.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM timeline_events
-         WHERE lead_id = $1 AND coalesce((meta->>'consentRequest')::boolean, false) = true
-           AND occurred_at > now() - interval '24 hours'`,
-        [lead.id]
-      );
-      if (recent.rows[0].n > 0) {
-        return { ok: false, error: 'rate_limited', message: 'A consent link was already sent in the last 24 hours.' };
-      }
-
-      // Pick the last channel the student used
-      const lastEv = await ctx.tx.query<{ channel: string }>(
-        `SELECT channel FROM timeline_events
-         WHERE lead_id = $1 AND direction = 'in'
-         ORDER BY occurred_at DESC LIMIT 1`,
-        [lead.id]
-      );
-      const ch = lastEv.rows[0]?.channel;
-      const route: Route =
-        ch === 'email' ? 'email' : ch === 'sms' ? 'sms' : ch === 'webchat' ? 'webchat' : 'whatsapp';
-      const channel = route === 'email' ? 'email' : route === 'sms' ? 'sms' : route === 'webchat' ? 'webchat' : 'whatsapp';
-      const costInr = RATE[route];
-
-      const role = lead.age_band === 'minor' ? 'parent' : 'student';
-      const token = createConsentToken(lead.id, role);
-      const consentUrl = `/consent/${token}`;
-      const safeText = CONSENT_TEMPLATE.replace('{{link}}', consentUrl);
-
-      await ctx.asOwner(async (ownerTx) => {
-        await ownerTx.query(
-          `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, actor_id, route, cost_inr)
-           VALUES ($1, $2, 'out', $3, $4::jsonb, $5, $6, $7)`,
-          [
-            lead.id,
-            channel,
-            safeText,
-            JSON.stringify({ consentRequest: true, simulated: route !== 'webchat' }),
-            ctx.userId,
-            route,
-            costInr,
-          ]
-        );
-      });
-
-      ctx.detail = { route, role, costInr };
-      return { ok: true, consentUrl, route, costInr, simulated: route !== 'webchat' };
-    }
-  )(req);
+    const relations = (await ctx.tx.query<{ id: string; relation: string }>(`SELECT id, relation FROM contacts WHERE lead_id = $1 AND kind = 'phone'`, [leadId])).rows;
+    const parentId = ageBand === 'minor' ? relations.find((c) => PARENTS.includes(c.relation))?.id : undefined;
+    const to = parentId ? 'parent' : 'student';
+    const contact = reach.contacts.find((c) => c.id === parentId) ?? reach.contacts.find((c) => c.kind === (lastChannel === 'email' ? 'email' : 'phone')) ?? reach.contacts[0];
+    const route: Route = to === 'student' && chatOpen ? 'webchat' : contact?.kind === 'email' ? 'email' : to === 'student' && lastChannel === 'sms' ? 'sms' : 'whatsapp';
+    if (!contact) return { ok: false, message: 'There is no contact to ask yet.' };
+    const costInr = await ctx.asOwner((tx) => sendConsentLink(tx, leadId, ctx.userId, to, { route, masked: contact.masked, chatId: route === 'webchat' ? reach.chatId : null }));
+    ctx.detail = { route, to };
+    return { ok: true, message: to === 'parent' ? 'Asked the parent for permission.' : 'Asked the student for their age and permission.', costInr };
+  })(req);
 }

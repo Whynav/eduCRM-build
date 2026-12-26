@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import { ageBandFrom } from '@/server/gateway/age';
 
 export default function ConsentPage() {
@@ -13,10 +12,9 @@ export default function ConsentPage() {
   const [error, setError] = useState('');
   const [dob, setDob] = useState('');
   const [agree, setAgree] = useState(false);
-  const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ message: string; parentUrl?: string } | null>(null);
+  const [done, setDone] = useState<{ message: string } | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -42,14 +40,14 @@ export default function ConsentPage() {
       const res = await fetch(`/api/public/consent/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'submit', dob, agree, parentName, parentPhone }),
+        body: JSON.stringify({ action: 'submit', dob, agree, parentPhone }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.message || 'Could not save consent.');
         return;
       }
-      setDone({ message: data.message, parentUrl: data.parentUrl });
+      setDone({ message: data.message });
     } catch {
       setError('Network error while saving consent.');
     } finally {
@@ -87,7 +85,7 @@ export default function ConsentPage() {
             {role === 'parent' ? 'Parent or guardian consent' : 'Age and contact consent'}
           </h1>
           <p className="text-[13px] text-[var(--muted)]">
-            Identity checking is simulated in this build. Only your age band is stored, never your date of birth.
+            We keep only whether you are 18 or over, never your date of birth. This is a test build, so identity is not checked.
           </p>
         </div>
 
@@ -100,14 +98,6 @@ export default function ConsentPage() {
         {done ? (
           <div className="space-y-3 text-[13px]">
             <p className="p-3 rounded-[6px] border border-[var(--action)]">{done.message}</p>
-            {done.parentUrl && (
-              <Link
-                href={done.parentUrl}
-                className="h-10 px-4 inline-flex items-center rounded-[6px] bg-[var(--action)] text-white font-medium"
-              >
-                Open parent consent page (simulated)
-              </Link>
-            )}
           </div>
         ) : role ? (
           <form onSubmit={submit} className="space-y-3 text-[13px]">
@@ -130,15 +120,6 @@ export default function ConsentPage() {
                   Under 18: a parent or guardian must confirm consent before we contact you.
                 </p>
                 <label className="block space-y-1">
-                  <span className="font-medium text-[var(--muted)]">Parent or guardian name</span>
-                  <input
-                    required
-                    value={parentName}
-                    onChange={(e) => setParentName(e.target.value)}
-                    className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)]"
-                  />
-                </label>
-                <label className="block space-y-1">
                   <span className="font-medium text-[var(--muted)]">Parent phone number</span>
                   <input
                     required
@@ -158,8 +139,8 @@ export default function ConsentPage() {
                 />
                 <span>
                   {role === 'parent'
-                    ? 'I am the parent or guardian and agree to admissions counselling contact.'
-                    : 'I agree to be contacted by the admissions team for counselling.'}
+                    ? 'I am the parent or guardian. The college may contact my child about admission.'
+                    : 'The college may contact me about admission.'}
                 </span>
               </label>
             )}
@@ -178,7 +159,7 @@ export default function ConsentPage() {
                 onClick={() => void withdraw()}
                 className="w-full h-10 rounded-[6px] border border-[var(--blocked)] text-[var(--blocked)] font-medium"
               >
-                Stop contacting me
+                {role === 'parent' ? 'No, do not contact us' : 'Stop contacting me'}
               </button>
             </div>
           </form>

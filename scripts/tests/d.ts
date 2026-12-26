@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { SIG_HEADERS, type SignedParts } from '../../contracts/edu-crm.ts';
+import { SIG_HEADERS, signedPath, type SignedParts } from '../../contracts/edu-crm.ts';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'educrm-d-'));
 const PASSWORD = 'phase2-test-password';
@@ -30,6 +30,7 @@ const baseEnv: Record<string, string | undefined> = {
   AUDIT_KEY: key(),
   WEBHOOK_SECRET: key(),
   GEMINI_API_KEY: '', // force rules fallback
+  VIEW_LIMIT_PER_HOUR: '500',
   SEED_MANAGER_PASSWORD: PASSWORD,
   SEED_STAFF_PASSWORD: PASSWORD,
 };
@@ -61,7 +62,7 @@ async function send(p: string, o: { method?: string; body?: string; cookie?: str
     const ts = String(Date.now());
     const nonce = crypto.randomUUID();
     const bHash = crypto.createHash('sha256').update(o.body ?? '').digest('base64url');
-    const parts: SignedParts = [o.method ?? 'GET', p, bHash, ts, nonce, o.device.id];
+    const parts: SignedParts = [o.method ?? 'GET', signedPath(new URL(p, BASE)), bHash, ts, nonce, o.device.id];
     const sig = crypto.sign('sha256', Buffer.from(parts.join('\n')), { key: o.device.key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
     headers[SIG_HEADERS.device] = o.device.id;
     headers[SIG_HEADERS.ts] = ts;
@@ -115,28 +116,57 @@ async function main() {
     assert.equal(afterDetail.lead.stage, target.stage, 'AI must never change lead stage');
     console.log('PASS  10 AI summary uses rules fallback, saves input_seen, changes no lead state');
 
-    // 2. Consent flow + Test 12 (minor blocked -> consent request once/day -> parent link -> approved)
-    const minor = leads.find((l) => l.ageBand === 'minor' && l.consent === 'pending');
-    assert.ok(minor, 'Expected a seeded minor');
-    const cReq1 = await send(`/api/app/consent/${minor.id}`, { method: 'POST', cookie, device });
-    assert.equal(cReq1.status, 200, cReq1.text);
-    const cData1 = JSON.parse(cReq1.text) as { ok: boolean; consentUrl: string };
-    assert.equal(cData1.ok, true);
-    const token = cData1.consentUrl.replace('/consent/', '');
+    // 2. Consent: links reach only the student or parent
+    const call = async (p: string, body?: object) => JSON.parse((await send(p, { method: body ? 'POST' : 'GET', cookie, device, body: body && JSON.stringify(body) })).text);
+    const pub = async (p: string, body: object, headers: Record<string, string> = {}) => {
+      const r = await fetch(BASE + p, { method: 'POST', headers, body: JSON.stringify(body) });
+      return { status: r.status, json: await r.json() };
+    };
+    const inbox = async (who: string, name: string) => (await call('/api/app/dispatch/simulate')).links.find((l: any) => l.who === who && l.name === name)?.url as string;
+    await call('/api/app/dispatch/simulate', { channel: 'whatsapp', kind: 'phone', value: '9811177701', name: 'Tara Test', text: 'Hi, BBA?' });
+    const tara = (await call('/api/app/leads?q=Tara')).rows[0].id;
+    const asked = await call(`/api/app/consent/${tara}`, {});
+    assert.equal(asked.ok, true);
+    assert.ok(!JSON.stringify([asked, await call(`/api/app/leads/${tara}`)]).includes('/consent/'), 'staff must never see a consent link');
+    assert.equal((await call(`/api/app/consent/${tara}`, {})).ok, false, 'once a day');
+    const link = await inbox('student', 'Tara Test');
+    const child = `${new Date().getFullYear() - 16}-05-05`;
+    const kid = await pub(`/api/public${link}`, { action: 'submit', dob: child, parentPhone: '9811177702' });
+    assert.equal(kid.status, 200); assert.ok(!JSON.stringify(kid.json).includes('/consent/'), 'a child must not receive the parent link');
+    await pub(`/api/public${link}`, { action: 'submit', dob: '1990-01-01', agree: true });
+    assert.equal((await call(`/api/app/leads/${tara}`)).lead.consent, 'pending', 'a child cannot retry as an adult');
+    const parentLink = await inbox('parent', 'Tara Test');
+    assert.equal((await pub(`/api/public${parentLink}`, { action: 'submit', agree: true })).status, 200);
+    assert.equal((await call(`/api/app/leads/${tara}`)).lead.consent, 'given');
+    await pub(`/api/public${link}`, { action: 'withdraw' });
+    assert.equal((await call(`/api/app/leads/${tara}`)).lead.consent, 'withdrawn');
+    assert.equal((await call(`/api/app/consent/${tara}`, {})).error, 'consent_required', 'no asking again after a no');
+    console.log('PASS  12 only the student or parent gets the link; a child cannot approve or age up; stop means stop');
 
-    // Rate limit: second request within 24h refused
-    const cReq2 = await send(`/api/app/consent/${minor.id}`, { method: 'POST', cookie, device });
-    assert.equal(JSON.parse(cReq2.text).ok, false);
+    // In a web chat the link arrives in the chat itself
+    const chat = await pub('/api/public/chat', { name: 'Chat Test', phone: '9811177703', consent: true, text: 'Hello' });
+    const token = { 'x-chat-token': chat.json.token };
+    await fetch(`${BASE}/api/public/chat`, { headers: token });
+    const chatLead = (await call('/api/app/leads?q=Chat')).rows[0].id;
+    await call(`/api/app/consent/${chatLead}`, {});
+    const got = await (await fetch(`${BASE}/api/public/chat`, { headers: token })).json();
+    assert.ok(got.replies[0].joinUrl.startsWith('/consent/'));
+    console.log('PASS  a permission link reaches an open web chat');
 
-    // Public consent page withdrawal works
-    const wRes = await fetch(`${BASE}/api/public/consent/${token}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'withdraw' }),
-    });
-    assert.equal(wRes.status, 200);
-    assert.equal((await wRes.json()).consent, 'withdrawn');
-    console.log('PASS  12 consent request limited to once/day and withdrawal sets consent=withdrawn');
+    // Names stay out of what the AI sees
+    const all = (await call('/api/app/leads')).rows as { id: string; displayName: string }[];
+    for (const l of all.slice(0, 8)) {
+      const seen = (await call(`/api/app/ai/${l.id}`, {})).inputSeen as string;
+      for (const n of l.displayName.split(' ')) assert.ok(!new RegExp(`\\b${n}\\b`, 'i').test(seen), `${n} reached the AI: ${seen}`);
+      assert.doesNotMatch(seen, /contact:|\/consent\/|\d{10}/);
+    }
+    console.log('PASS  the AI never receives a name, number or link');
+
+    // Asking for erasure closes an open chat
+    await call('/api/app/control/erasure', { action: 'request', leadId: chatLead });
+    assert.equal((await pub('/api/public/chat', { text: 'still here' }, token)).status, 404);
+    assert.equal((await call(`/api/app/leads/${chatLead}`)).error, 'not_in_scope');
+    console.log('PASS  an erased student is hidden and their chat is closed');
 
     // 3. Erasure & purge: request hides student, purge cleans seeded due student, audit chain still verifies
     const erListBefore = JSON.parse((await send('/api/app/control/erasure', { cookie, device })).text) as { dueCount: number };
@@ -157,6 +187,7 @@ async function main() {
     // Mint a visitor code and a normal device code while inside office
     visitorCode = JSON.parse((await send('/api/app/control/codes', { method: 'POST', cookie, device, body: JSON.stringify({ kind: 'visitor' }) })).text).code;
     deviceCode = JSON.parse((await send('/api/app/control/codes', { method: 'POST', cookie, device, body: JSON.stringify({ kind: 'device' }) })).text).code;
+    const spare = JSON.parse((await send('/api/app/control/codes', { method: 'POST', cookie, device, body: JSON.stringify({ kind: 'visitor' }) })).text).code;
     assert.ok(visitorCode.startsWith('VISIT-'));
     assert.ok(deviceCode.startsWith('DEV-'));
 
@@ -185,7 +216,7 @@ async function main() {
 
     // DATA_MODE=live must refuse visitor code from outside
     await start({ DEV_CLIENT_IP: '203.0.113.50', DATA_MODE: 'live' });
-    const liveOut = await send('/api/auth/enrol', { method: 'POST', body: JSON.stringify({ code: visitorCode, label: 'Live Outside', publicKeyJwk: jwk }) });
+    const liveOut = await send('/api/auth/enrol', { method: 'POST', body: JSON.stringify({ code: spare, label: 'Live Outside', publicKeyJwk: jwk }) });
     assert.equal(liveOut.status, 403);
     console.log('PASS  DATA_MODE=live refuses visitor code from outside IP');
 

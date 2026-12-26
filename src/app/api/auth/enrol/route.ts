@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isIP } from 'node:net';
 import { NextResponse } from 'next/server';
 import { getDb, sha256Hex } from '@/server/db.ts';
 import { checkSite, deny } from '@/server/guard/index.ts';
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       await tx.query(
         `INSERT INTO office_sites (label, cidr, expires_at, active)
          VALUES ($1, ($2::inet), now() + interval '24 hours', true)`,
-        [`Visitor: ${label}`, `${ip}/32`]
+        [`Visitor: ${label}`, `${ip}/${isIP(ip) === 6 ? 128 : 32}`]
       );
       const devRes = await tx.query<{ id: string }>(
         `INSERT INTO devices (label, public_key_jwk, status, expires_at)

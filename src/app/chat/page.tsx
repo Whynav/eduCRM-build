@@ -76,8 +76,8 @@ export default function ChatPage() {
             </div>
           ) : lines.map((l) => (
             <div key={l.id} className={`max-w-[85%] w-fit px-3 py-2 rounded-[6px] text-[15px] whitespace-pre-wrap break-words ${l.mine ? 'ml-auto bg-[var(--action)] text-white' : 'bg-[var(--bg)]'}`}>
-              {l.joinUrl ? 'Your counsellor is calling you here.' : l.text}
-              {l.joinUrl?.startsWith('/join/') && <a href={l.joinUrl} target="_blank" rel="noreferrer" className="mt-2 h-10 px-4 flex items-center justify-center rounded-[6px] bg-[var(--action)] text-white text-sm font-medium">Join the call</a>}
+              {l.joinUrl?.startsWith('/join/') ? 'Your counsellor is calling you here.' : l.joinUrl ? 'Before we can reply, please confirm your age and permission.' : l.text}
+              {l.joinUrl && /^\/(join|consent)\//.test(l.joinUrl) && <a href={l.joinUrl} target="_blank" rel="noreferrer" className="mt-2 h-10 px-4 flex items-center justify-center rounded-[6px] bg-[var(--action)] text-white text-sm font-medium">{l.joinUrl.startsWith('/join/') ? 'Join the call' : 'Confirm'}</a>}
             </div>
           ))}
           <div ref={end} />

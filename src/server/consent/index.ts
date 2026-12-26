@@ -1,4 +1,8 @@
 import crypto from 'node:crypto';
+import type { DbClient } from '../db.ts';
+import { getAdapter } from '../gateway/adapter.ts';
+import { RATE } from '../gateway/routes.ts';
+import type { Route } from '@contracts/edu-crm.ts';
 
 export type ConsentTokenPayload = {
   leadId: string;
@@ -51,5 +55,22 @@ export function verifyConsentToken(token: string): ConsentTokenPayload | null {
   }
 }
 
-export const CONSENT_TEMPLATE =
-  'Please confirm your age and admissions contact consent here: {{link}}';
+/**
+ * Sends the link to the student or a parent. Staff never see it: whoever holds the link can give consent,
+ * so a counsellor who could open it could approve a child themselves.
+ */
+export async function sendConsentLink(
+  tx: DbClient, leadId: string, actorId: string | null, to: 'student' | 'parent', chosen: { route: Route; chatId?: string | null; masked: string }
+): Promise<number> {
+  const link = `/consent/${createConsentToken(leadId, to)}`;
+  const costInr = RATE[chosen.route];
+  const sent = await getAdapter(chosen.route).send({ route: chosen.route, toPlaintext: '', masked: chosen.masked, text: 'consent link' });
+  await tx.query(
+    `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, actor_id, route, cost_inr) VALUES ($1, $2, 'out', $3, $4::jsonb, $5, $2, $6)`,
+    [
+      leadId, chosen.route, to === 'parent' ? 'Asked a parent for permission to contact this student.' : 'Asked the student for their age and permission.',
+      JSON.stringify({ consentRequest: true, linkFor: to, joinUrl: link, simulated: sent.simulated, ...(chosen.chatId ? { chatId: chosen.chatId } : {}) }), actorId, costInr,
+    ]
+  );
+  return costInr;
+}

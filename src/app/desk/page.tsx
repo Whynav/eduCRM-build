@@ -167,23 +167,8 @@ export default function DeskPage() {
                 <option value="now">{lead.nextActionAt ? `${day(lead.nextActionAt)}, ${time(lead.nextActionAt)}` : 'Not set'}</option>{followUps().map((f) => <option key={f.label} value={f.at}>{f.label}</option>)}{lead.nextActionAt && <option value="">Clear</option>}</select></label>
             </div>
             <Timeline events={open.timeline} contacts={open.contacts} actions={actions} />
-            {blocked && lead.consent !== 'given' && (
-              <div className="px-4 sm:px-6 pt-2 bg-[var(--surface)] border-t border-[var(--line)]">
-                <div className="max-w-[720px] mx-auto">
-                  <ConsentAction
-                    leadId={lead.id}
-                    ageBand={lead.ageBand}
-                    consent={lead.consent}
-                    onError={fail}
-                    onDone={(msg) => {
-                      setToast({ text: msg });
-                      void openLead(lead.id);
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-            <Composer to={to} options={options} busy={busy} onSend={send} onCall={(r, v) => to && call(to, r, v)} onNote={(note) => save({ note }, 'Note saved.')} />
+            <Composer to={to} options={options} busy={busy} onSend={send} onCall={(r, v) => to && call(to, r, v)} onNote={(note) => save({ note }, 'Note saved.')}
+              ask={blocked && lead.consent === 'pending' ? <ConsentAction leadId={lead.id} onError={fail} onDone={(msg) => { setToast({ text: msg }); void openLead(lead.id); }} /> : null} />
           </> : <div className="flex-1 grid place-items-center text-[var(--muted)]" role="status">{openId ? 'Opening' : 'Choose a student to begin'}</div>}
         </main>
         <aside aria-label="Student details" className={`${room || (lead && wrapUp === lead.id) ? 'fixed inset-x-3 bottom-3 z-20 max-h-[80dvh] rounded-[6px] shadow-[0_8px_32px_rgba(19,32,27,0.24)] lg:static lg:shadow-none lg:rounded-none lg:max-h-none' : 'hidden lg:block'} overflow-y-auto bg-[var(--surface)] lg:border-l border-[var(--line)] p-4 space-y-5`}>

@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Route, RouteOption, SealedContact as Contact } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
 
 const field = 'h-10 px-2 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-[13px] w-[148px]';
 
 /** One box for every channel. The right route is already chosen; changing it is optional. */
-export function Composer({ to, options, busy, onSend, onCall, onNote }: {
+export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
+  ask?: ReactNode;
   to: Contact | null; options: RouteOption[] | null; busy: boolean; onSend: (text: string, route: Route) => Promise<boolean>; onCall: (route: Route, video?: boolean) => void; onNote: (text: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState('');
@@ -36,7 +37,7 @@ export function Composer({ to, options, busy, onSend, onCall, onNote }: {
   return (
     <div className="border-t border-[var(--line)] bg-[var(--surface)] px-4 sm:px-6 py-3">
       <div className="max-w-[720px] mx-auto space-y-2">
-        {blocked && !note && <p className="px-3 py-2 rounded-[6px] bg-[var(--note)] text-[var(--warning)]">{blocked}</p>}
+        {blocked && !note && <div className="pl-3 pr-1.5 py-1.5 min-h-10 flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-[var(--note)] text-[var(--warning)]"><p>{blocked}</p>{ask}</div>}
         <textarea ref={box} rows={2} value={text} disabled={Boolean(blocked) && !note} aria-label={note ? 'Note' : 'Message'}
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
           placeholder={note ? 'Write a note for your team' : to ? `Message ${to.relation} ${to.masked}` : 'Message'}

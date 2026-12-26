@@ -85,6 +85,7 @@ export const POST = guarded(
            WHERE id = $1`,
           [leadId]
         );
+        await ownerTx.query(`DELETE FROM chat_sessions WHERE lead_id = $1`, [leadId]); // an open chat must not keep writing
       });
       ctx.leadIds.push(leadId);
       ctx.detail = { action: 'request' };
@@ -105,7 +106,7 @@ export const POST = guarded(
           await ownerTx.query(`DELETE FROM contacts WHERE lead_id = $1`, [id]);
           await ownerTx.query(`DELETE FROM ai_notes WHERE lead_id = $1`, [id]);
           await ownerTx.query(
-            `UPDATE timeline_events SET safe_text = '[erased]', raw_ciphertext = NULL WHERE lead_id = $1`,
+            `UPDATE timeline_events SET safe_text = '[erased]', raw_ciphertext = NULL, meta = meta - 'subject' - 'joinUrl' WHERE lead_id = $1`,
             [id]
           );
           await ownerTx.query(`DELETE FROM vault_keys WHERE lead_id = $1`, [id]);

@@ -24,3 +24,15 @@ export const POST = guarded({ roles: ['manager'], action: 'simulator.send' }, as
   if ('error' in result) return badInput('The gateway refused this event.');
   return { ok: true, status: result.status, providerEventId: event.providerEventId };
 });
+
+/** What the simulated phones received. Test data only: in real use nobody here could see these links. */
+export const GET = guarded({ roles: ['manager'], action: 'simulator.inbox' }, async (ctx) => {
+  if (process.env.DATA_MODE !== 'synthetic') return { links: [] };
+  const { rows } = await ctx.asOwner((tx) => tx.query<{ lead_id: string; name: string; who: string; url: string; at: Date | string }>(
+    `SELECT e.lead_id, l.display_name AS name, coalesce(e.meta->>'linkFor', 'student') AS who, e.meta->>'joinUrl' AS url, e.occurred_at AS at
+     FROM timeline_events e JOIN leads l ON l.id = e.lead_id
+     WHERE e.meta->>'linkFor' IS NOT NULL AND e.meta->>'simulated' = 'true' AND l.erasure_requested_at IS NULL ORDER BY e.occurred_at DESC LIMIT 5`
+  ));
+  ctx.leadIds.push(...rows.map((r) => r.lead_id));
+  return { links: rows.map((r) => ({ name: r.name, who: r.who, url: r.url, at: new Date(r.at).toISOString() })) };
+});

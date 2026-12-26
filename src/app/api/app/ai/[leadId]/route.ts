@@ -10,6 +10,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Generates an AI summary for one student on demand ("Summarise" button).
+ * Repeats guarded()'s checks by hand, in the same order, for one reason: guarded() would hold the database during the AI call.
  * Runs in two short DB transactions so no database connection is held during the Gemini call.
  */
 export async function POST(req: Request, context: { params: Promise<{ leadId: string }> }) {
@@ -64,8 +65,8 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
     await tx.query(`SELECT set_config('app.team_id', $1, true)`, [sess.team_id ?? '']);
     await tx.exec('SET LOCAL ROLE app_user');
 
-    const leadRes = await tx.query<{ id: string; language: string }>(
-      `SELECT id, language FROM leads WHERE id = $1 AND erasure_requested_at IS NULL LIMIT 1`,
+    const leadRes = await tx.query<{ id: string; language: string; display_name: string; age_band: string; consent: string }>(
+      `SELECT id, language, display_name, age_band, consent FROM leads WHERE id = $1 AND erasure_requested_at IS NULL LIMIT 1`,
       [leadId]
     );
     const lead = leadRes.rows[0];
@@ -90,10 +91,13 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
       `SELECT id, kind, relation FROM contacts WHERE lead_id = $1`,
       [lead.id]
     );
+    const staff = await tx.query<{ name: string }>(`SELECT name FROM users`);
     await tx.exec('RESET ROLE');
 
     return {
+      names: [lead.display_name, ...staff.rows.map((u) => u.name)],
       language: lead.language,
+      stop: lead.consent === 'withdrawn' ? 'Do not contact. They asked us to stop.' : lead.age_band === 'minor' && lead.consent !== 'given' ? 'Ask a parent for permission first.' : null,
       events: eventsRes.rows.reverse().map<AiEventInput>((e) => ({
         direction: e.direction,
         channel: e.channel,
@@ -108,7 +112,9 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
   }
 
   // 3. Network call OUTSIDE any DB transaction (10s limit, rules fallback)
-  const generated = await generateAiSummary(snapshot.events, snapshot.contacts, snapshot.language);
+  const generated = await generateAiSummary(snapshot.events, snapshot.contacts, snapshot.language, snapshot.names);
+  // The rules decide who may be contacted, never the AI.
+  if (snapshot.stop) Object.assign(generated, { nextAction: snapshot.stop, draftReply: null });
 
   // 4. Transaction 2: save ai_notes + append audit_log in the same transaction
   const saved = await db.withTransaction(async (tx) => {

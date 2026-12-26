@@ -20,8 +20,13 @@ export interface AiContactMeta {
 export function buildAiInput(
   events: AiEventInput[],
   contacts: AiContactMeta[],
-  language: string
+  language: string,
+  names: string[] = []
 ): string {
+  // Staff write "Hi Aditya", so names go too: longest first, whole words only.
+  const people = [...new Set(names.flatMap((n) => [n, ...n.split(/\s+/)]))].filter((n) => n.length > 1).sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const person = people.length ? new RegExp(`(?<![\\p{L}\\p{M}])(?:${people.join('|')})(?![\\p{L}\\p{M}])`, 'giu') : null;
   const byId = new Map(contacts.map((c) => [c.id, c]));
   const lines = events.slice(-30).map((ev) => {
     const cleaned = ev.safeText.replace(/\{\{contact:([^}]+)\}\}/g, (_m, id: string) => {
@@ -31,7 +36,7 @@ export function buildAiInput(
       return `[sealed ${rel}'s ${noun}]`;
     });
     const who = ev.direction === 'in' ? 'STUDENT' : ev.direction === 'out' ? 'STAFF' : 'NOTE';
-    return `${who} (${ev.channel}): ${cleaned}`;
+    return `${who} (${ev.channel}): ${person ? cleaned.replace(person, '[name]') : cleaned}`;
   });
   return `Language: ${language}\n---\n${lines.join('\n')}`;
 }
@@ -48,10 +53,11 @@ function rulesFallback(events: AiEventInput[], language: string, inputSeen: stri
   const inCount = events.filter((e) => e.direction === 'in').length;
   const outCount = events.filter((e) => e.direction === 'out').length;
   const lastIn = [...events].reverse().find((e) => e.direction === 'in');
-  const channels = [...new Set(events.filter((e) => e.direction !== 'internal').map((e) => e.channel))].join(', ') || 'none';
+  const name = (c: string) => ({ whatsapp: 'WhatsApp', sms: 'SMS', webchat: 'web chat', walkin: 'a walk-in' })[c] ?? c;
+  const channels = [...new Set(events.filter((e) => e.direction !== 'internal').map((e) => name(e.channel)))].join(', ') || 'no channel yet';
 
-  const line1 = `${inCount} incoming and ${outCount} outgoing events across ${channels}.`;
-  const line2 = lastIn ? `Last student message on ${lastIn.channel}: "${lastIn.safeText.slice(0, 90).replace(/\s+/g, ' ')}"` : 'No incoming message from the student yet.';
+  const line1 = `${inCount} from the student, ${outCount} from us, on ${channels}.`;
+  const line2 = lastIn ? `Last message, on ${name(lastIn.channel)}: "${lastIn.safeText.replace(/\{\{contact:[^}]+\}\}/g, '[sealed]').replace(/\s+/g, ' ').trim().slice(0, 90)}"` : 'No incoming message from the student yet.';
   const line3 = outCount === 0 ? 'Waiting for first counsellor reply.' : 'Conversation has started; confirm next step.';
 
   const nextAction = outCount === 0
@@ -110,9 +116,10 @@ function parseAiJson(raw: string): { summary: string; nextAction: string; draftR
 export async function generateAiSummary(
   events: AiEventInput[],
   contacts: AiContactMeta[],
-  language: string
+  language: string,
+  names: string[] = []
 ): Promise<GeneratedAiNote> {
-  const inputSeen = buildAiInput(events, contacts, language);
+  const inputSeen = buildAiInput(events, contacts, language, names);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
 
@@ -133,10 +140,10 @@ export async function generateAiSummary(
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },

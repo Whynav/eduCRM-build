@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiRequestError } from '@/client/api';
+import { SimulatedPhones } from '@/components/consent/SimulatedPhones';
 import type { Channel } from '@contracts/edu-crm';
 
 const CHANNELS: Exclude<Channel, 'system'>[] = [
   'whatsapp', 'sms', 'call', 'email', 'webchat', 'video', 'walkin',
 ];
+
+const CHANNEL_NAME: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email', webchat: 'Web chat', voice: 'Phone call', video: 'Video call', walkin: 'Walk-in', web: 'Website', web_form: 'Website form', call: 'Call' };
 
 export default function SimulatorPage() {
   const [channel, setChannel] = useState<Exclude<Channel, 'system'>>('whatsapp');
@@ -50,18 +53,18 @@ export default function SimulatorPage() {
   }
 
   return (
-    <main className="min-h-screen p-6 flex items-start justify-center">
+    <main className="min-h-screen p-6 flex flex-col items-center gap-6">
       <div className="w-full max-w-xl bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-6 space-y-5">
         <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
           <div className="space-y-1">
             <h1 className="text-lg font-semibold text-[var(--ink)]">Channel simulator</h1>
             <p className="text-xs text-[var(--muted)]">
-              Manager only · simulated. Signs and posts InboundEvent to /api/webhooks/[channel].
+              Send a test message as a student. It goes through the same door as a real one.
             </p>
           </div>
           <Link
             href="/desk"
-            className="h-10 px-3 inline-flex items-center rounded-[6px] border border-[var(--line)] text-xs font-medium text-[var(--ink)]"
+            className="h-10 px-3 shrink-0 inline-flex items-center rounded-[6px] border border-[var(--line)] text-xs font-medium text-[var(--ink)]"
           >
             Back to desk
           </Link>
@@ -81,7 +84,7 @@ export default function SimulatorPage() {
                 className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm"
               >
                 {CHANNELS.map((ch) => (
-                  <option key={ch} value={ch}>{ch}</option>
+                  <option key={ch} value={ch}>{CHANNEL_NAME[ch] ?? ch}</option>
                 ))}
               </select>
             </label>
@@ -92,14 +95,14 @@ export default function SimulatorPage() {
                 onChange={(e) => setKind(e.target.value as 'phone' | 'email')}
                 className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm"
               >
-                <option value="phone">phone</option>
-                <option value="email">email</option>
+                <option value="phone">Phone</option>
+                <option value="email">Email</option>
               </select>
             </label>
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Synthetic contact</span>
+            <span className="text-xs font-medium text-[var(--muted)]">Made-up number or email</span>
             <input
               type="text"
               required
@@ -110,7 +113,7 @@ export default function SimulatorPage() {
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Applicant name</span>
+            <span className="text-xs font-medium text-[var(--muted)]">Student name</span>
             <input
               type="text"
               value={name}
@@ -120,7 +123,7 @@ export default function SimulatorPage() {
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Message text (will be redacted)</span>
+            <span className="text-xs font-medium text-[var(--muted)]">Message. Any number inside gets sealed.</span>
             <textarea
               required
               rows={3}
@@ -135,7 +138,7 @@ export default function SimulatorPage() {
             disabled={status === 'sending'}
             className="w-full h-10 rounded-[6px] bg-[var(--action)] text-white text-sm font-medium disabled:opacity-60"
           >
-            {status === 'sending' ? 'Sending...' : 'Send simulated event'}
+            {status === 'sending' ? 'Sending...' : 'Send test message'}
           </button>
         </form>
 
@@ -151,6 +154,7 @@ export default function SimulatorPage() {
           </div>
         )}
       </div>
+      <SimulatedPhones />
     </main>
   );
 }

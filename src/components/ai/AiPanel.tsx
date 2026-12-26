@@ -78,7 +78,7 @@ export function AiPanel({
             onClick={() => setShowSeen(!showSeen)}
             className="text-[12px] text-[var(--muted)] underline hover:text-[var(--ink)]"
           >
-            {showSeen ? 'Hide what the AI saw' : 'What the AI saw'}
+            {showSeen ? 'Hide' : note.model === 'rules' ? 'What the AI would see' : 'What the AI saw'}
           </button>
 
           {showSeen && (

@@ -307,12 +307,22 @@ export default function ControlPage() {
                 >
                   New device code
                 </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void act(async () => {
+                    setIssuedCode(await apiFetch<{ code: string; kind: string; expiresInHours: number }>('/api/app/control/codes', { method: 'POST', body: { kind: 'visitor' } }));
+                  })}
+                  className="h-10 px-3 rounded-[6px] border border-[var(--line)] text-[13px] font-medium hover:bg-[var(--bg)]"
+                >
+                  Code for a judge
+                </button>
               </div>
             </div>
 
             {issuedCode && (
               <div className="p-3 rounded-[6px] border border-[var(--action)] text-[13px] space-y-1">
-                <p className="text-[var(--muted)]">One-time {issuedCode.kind} code (valid {issuedCode.expiresInHours}h):</p>
+                <p className="text-[var(--muted)]">{issuedCode.kind === 'visitor' ? 'Lets one judge in from their own network. Test data only.' : 'Registers one office device.'} Works once, for {issuedCode.expiresInHours === 1 ? '1 hour' : `${issuedCode.expiresInHours} hours`}.</p>
                 <p className="font-mono-tabular text-base font-semibold">{issuedCode.code}</p>
               </div>
             )}
