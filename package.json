@@ -13,6 +13,9 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/ibm-plex-sans": "^6.0.0",
+    "@fontsource/ibm-plex-sans-devanagari": "^6.0.0",
     "next": "^16.5.3",
     "pg": "^8.16.0",
     "react": "^19.1.0",

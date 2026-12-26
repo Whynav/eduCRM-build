@@ -73,6 +73,8 @@ async function createPglitePool(): Promise<DbPool> {
 async function createPgPool(connectionString: string): Promise<DbPool> {
   const { Pool } = await import('pg');
   const pool = new Pool({ connectionString });
+  // Without this, a dropped idle connection would crash the server.
+  pool.on('error', (err) => console.error('[db] idle connection error:', err.message));
 
   return {
     async query<T extends Record<string, unknown> = Record<string, unknown>>(

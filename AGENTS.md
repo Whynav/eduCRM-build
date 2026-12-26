@@ -11,7 +11,7 @@ Ask before adding any other dependency.
 - `npm run seed` wipes and refills synthetic data (stop the dev server first: PGlite allows one process)
 - `npm run dev`, `npm run build`, `npx tsc --noEmit`
 - `node cost/model.mjs` rebuilds the cost sheet
-- `npm test` unit tests; `npm run test:gate` security tests against a running server
+- `npm test` unit tests; `npm run build && npm run test:gate` security tests. They start their own server and throwaway database. A new security rule needs a test that fails without it
 
 ## Folders
 - `contracts/` schema, shared types, redactor. **Read-only.** Need a change? Stop and say so.
@@ -20,9 +20,9 @@ Ask before adding any other dependency.
 - `src/app/api/app/*` staff API. `src/app/api/webhooks/*` and `src/app/api/public/*` write-only, no student data out.
 
 ## Security rules, never broken
-1. Every `/api/app/*` handler is wrapped in `guarded()`. `proxy.ts` is never a security boundary.
+1. Every `/api/app/*` handler is wrapped in `guarded()`. To refuse, `throw new DenyError(reason, [leadId])`; a returned error would be logged as allowed. Put every student in the response into `ctx.leadIds`. Routes that open one student use `view: true` and `ctx.countView(id)`. Writes app_user can't make go through `ctx.asOwner()`, after a scope check through `ctx.tx`. `proxy.ts` is never a security boundary.
 2. Pages render an empty shell. Student data arrives only through the signed `src/client/api.ts`. Never load it in a Server Component.
-3. No phone, email, ciphertext or blind index in any response, log, error, URL, `tel:` or `wa.me` link.
+3. Contacts are sealed, indexed and opened only by `src/server/vault/`. No phone, email, ciphertext or blind index in any response, log, error, URL, `tel:` or `wa.me` link.
 4. All inbound and typed text passes through `redact()` before it is stored as `safe_text`, shown or sent to AI.
 5. The audit row commits in the same transaction as the read. No audit row, no data.
 6. Role comes from the database on every request. Never trust a role, user id or IP sent by the client.

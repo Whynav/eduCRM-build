@@ -36,7 +36,7 @@ flowchart LR
   T -->|safe text only| AI[AI: summary, next step, draft]
 ```
 `guarded(req, {roles, action}, handler)`:
-1. Resolve IP. On Vercel use `x-vercel-forwarded-for`. Elsewhere use only the server env `DEV_CLIENT_IP`; if that is missing outside development, deny. Match an active, unexpired `office_sites` row.
+1. Resolve IP. On Vercel use `x-vercel-forwarded-for`. On our own server use `TRUSTED_PROXY=caddy` with `X-Real-IP` set by Caddy. Locally use `DEV_CLIENT_IP`, which is ignored in production unless the data is synthetic. Otherwise deny. Match an active, unexpired `office_sites` row.
 2. Load session by hashed cookie. Load user and role from the database.
 3. The signing device must be active, unexpired and the same device as the session.
 4. Verify the ECDSA P-256 signature over `SignedParts`, timestamp within 60 seconds, nonce unused (unique insert).
@@ -108,6 +108,21 @@ Security must cost the counsellor nothing. After a device is approved, the gate 
 - **Refusals explain the fix** ("This laptop isn't registered. Ask your manager to approve it.").
 - English and Hindi labels for the counsellor screen.
 - **Targets, tested on someone who has never seen it:** reply to a new student in 3 clicks or fewer; log a call and set a follow-up in 2 clicks after hanging up; approve a device in under a minute.
+
+## API between the parts
+Types are in `contracts/edu-crm.ts`. Build against these paths even if the other side isn't merged yet.
+| Owner | Path | Does |
+|---|---|---|
+| A | `GET /api/app/routes?leadId=` | `RouteOption[]`, cheapest allowed first |
+| A | `POST /api/app/dispatch` | `DispatchRequest` to `DispatchResult` |
+| A | `/api/app/rooms/[id]`, `/api/public/join/[token]` | call and video signalling |
+| A | `POST /api/webhooks/[channel]` | signed `InboundEvent` |
+| A | `POST /api/public/inquiry`, `/api/public/chat` | write-only capture |
+| B | `GET /api/app/leads?q=&stage=&due=&cursor=` | `LeadPage` |
+| B | `GET`, `PATCH /api/app/leads/[id]` | open; set stage or next follow-up |
+| B | `POST /api/app/leads/[id]/notes` | internal note, redacted |
+| C | `GET /api/app/team`, `POST /api/app/team/assign` | load, overdue, reassign |
+| C | `/api/app/control/{alerts,devices,codes,sites,audit,reports,cost}` | manager console |
 
 ## Design
 A calm front-office tool: dense, quiet, readable all day. Light only. Someone should recognise the sealed contact as ours from a screenshot.

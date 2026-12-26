@@ -32,6 +32,7 @@ export const GET = guarded(
 
     const hasMore = res.rows.length > PAGE_SIZE;
     const slice = res.rows.slice(0, PAGE_SIZE);
+    ctx.leadIds.push(...slice.map((r) => r.id));
     const rows: LeadRow[] = slice.map((r) => ({
       id: r.id,
       displayName: r.display_name,

@@ -1,24 +1,13 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans, IBM_Plex_Sans_Devanagari, IBM_Plex_Mono } from 'next/font/google';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans-devanagari/400.css';
+import '@fontsource/ibm-plex-sans-devanagari/500.css';
+import '@fontsource/ibm-plex-sans-devanagari/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './globals.css';
-
-const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-ibm-plex-sans',
-});
-
-const ibmPlexSansDevanagari = IBM_Plex_Sans_Devanagari({
-  subsets: ['devanagari'],
-  weight: ['400', '500', '600'],
-  variable: '--font-ibm-plex-sans-devanagari',
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-ibm-plex-mono',
-});
 
 export const metadata: Metadata = {
   title: 'EduCRM',
@@ -27,10 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${ibmPlexSans.variable} ${ibmPlexSansDevanagari.variable} ${ibmPlexMono.variable}`}
-    >
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

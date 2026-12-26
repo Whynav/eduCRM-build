@@ -25,6 +25,16 @@ function getAuditKey(): string {
   return key;
 }
 
+/** JSON with sorted keys: jsonb does not keep key order, so a plain stringify would report false tampering. */
+function stableJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stableJson(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v ?? null);
+}
+
 export function computeAuditHash(
   auditKey: string,
   row: {
@@ -41,7 +51,7 @@ export function computeAuditHash(
     prevHash: string;
   }
 ): string {
-  const canonical = JSON.stringify([
+  const canonical = stableJson([
     String(row.seq),
     row.atIso,
     row.actorId ?? '',
@@ -57,13 +67,17 @@ export function computeAuditHash(
   return crypto.createHmac('sha256', auditKey).update(canonical).digest('hex');
 }
 
+export async function lockAudit(tx: DbClient): Promise<void> {
+  await tx.query('SELECT pg_advisory_xact_lock($1)', [AUDIT_LOCK_ID]);
+}
+
 /**
  * Append a tamper-evident row to audit_log inside the caller's transaction.
  * Takes pg_advisory_xact_lock so parallel writes form one unbroken chain.
  * Caller must be running as the owner role (after RESET ROLE if needed).
  */
 export async function appendAudit(tx: DbClient, input: AuditInput): Promise<number> {
-  await tx.query('SELECT pg_advisory_xact_lock($1)', [AUDIT_LOCK_ID]);
+  await lockAudit(tx);
 
   const lastRes = await tx.query<{ seq: string; hash: string }>(
     'SELECT audit_log.seq::text AS seq, audit_log.hash FROM audit_log ORDER BY audit_log.seq DESC LIMIT 1'
@@ -75,13 +89,15 @@ export async function appendAudit(tx: DbClient, input: AuditInput): Promise<numb
   const leadIds = input.leadIds ?? [];
   const detail = input.detail ?? {};
   const reason = input.reason ?? null;
+  // Postgres rewrites addresses (IPv6 is shortened), so hash the form that will be read back.
+  const ip = input.ip ? (await tx.query<{ ip: string }>('SELECT host($1::inet) AS ip', [input.ip])).rows[0].ip : null;
 
   const hash = computeAuditHash(getAuditKey(), {
     seq,
     atIso,
     actorId: input.actorId,
     deviceId: input.deviceId,
-    ip: input.ip,
+    ip,
     action: input.action,
     outcome: input.outcome,
     reason,
@@ -98,7 +114,7 @@ export async function appendAudit(tx: DbClient, input: AuditInput): Promise<numb
       atIso,
       input.actorId,
       input.deviceId,
-      input.ip,
+      ip,
       input.action,
       input.outcome,
       reason,
@@ -129,7 +145,7 @@ export async function recordBlockedAlert(
   );
   if (existing.rows[0]) {
     await tx.query(
-      `UPDATE alerts SET message = $1, audit_seq = $2 WHERE id = $3`,
+      `UPDATE alerts SET message = $1, audit_seq = $2, hits = hits + 1 WHERE id = $3`,
       [opts.message, opts.auditSeq, existing.rows[0].id]
     );
     return;

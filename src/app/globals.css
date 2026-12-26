@@ -21,12 +21,12 @@ html, body {
   background-color: var(--bg);
   color: var(--ink);
   font-size: 14px;
-  font-family: var(--font-ibm-plex-sans), var(--font-ibm-plex-sans-devanagari), "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
+  font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-tabular {
-  font-family: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 

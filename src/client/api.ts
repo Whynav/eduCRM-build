@@ -105,10 +105,13 @@ export class ApiRequestError extends Error {
  * Student data must only arrive through this module.
  */
 export async function apiFetch<T>(
-  pathAndQuery: string,
+  path: string,
   init: { method?: string; body?: unknown } = {}
 ): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
+  // Sign the path as the browser will send it, so Hindi and spaces in a search still match.
+  const url = new URL(path, window.location.origin);
+  const pathAndQuery = url.pathname + url.search;
   const bodyText = init.body === undefined ? '' : JSON.stringify(init.body);
   const deviceId = getStoredDeviceId();
   const keyPair = await getStoredKeyPair();
@@ -156,4 +159,16 @@ export async function apiFetch<T>(
     throw new ApiRequestError(res.status, data as ApiError);
   }
   return data as T;
+}
+
+/** Signs in with this device's key. With no key the request goes unsigned: the server must refuse it and log the attempt. */
+export async function signIn(email: string, password: string): Promise<void> {
+  const body = { email, password };
+  if (getStoredDeviceId() && (await getStoredKeyPair())) {
+    await apiFetch('/api/auth/login', { method: 'POST', body });
+    return;
+  }
+  const res = await fetch('/api/auth/login', { method: 'POST', body: JSON.stringify(body), cache: 'no-store' });
+  const data = (await res.json()) as ApiError;
+  throw new ApiRequestError(res.status, data);
 }

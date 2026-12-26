@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { guarded } from '@/server/guard/index.ts';
+import { DenyError, guarded } from '@/server/guard/index.ts';
 import type {
   AgeBand,
   AiNote,
@@ -26,7 +26,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
   }
 
   return guarded(
-    { roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.read' },
+    { roles: ['counsellor', 'team_lead', 'manager'], action: 'leads.read', view: true },
     async (ctx) => {
       const leadRes = await ctx.tx.query<{
         id: string;
@@ -53,13 +53,10 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
 
       const row = leadRes.rows[0];
       if (!row) {
-        return NextResponse.json(
-          { error: 'not_in_scope', message: 'This lead is not in your assigned scope.' },
-          { status: 403, headers: { 'Cache-Control': 'no-store' } }
-        );
+        throw new DenyError('not_in_scope', [id.toLowerCase()]);
       }
 
-      ctx.leadIds.push(row.id);
+      const viewsLeftThisHour = ctx.countView(row.id);
 
       const contactsRes = await ctx.tx.query<{
         id: string;
@@ -161,7 +158,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         contacts,
         timeline,
         ai,
-        viewsLeftThisHour: 30,
+        viewsLeftThisHour,
       };
       return detail;
     }

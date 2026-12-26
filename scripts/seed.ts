@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getDb, hashPassword, sha256Hex } from '../src/server/db.ts';
 import { redact } from '../contracts/redact.ts';
+import { sealContact, sealText } from '../src/server/vault/index.ts';
+import { story } from './stories.ts';
 
 function ensureEnvLocal(): Record<string, string> {
   const envPath = path.join(process.cwd(), '.env.local');
@@ -51,39 +53,6 @@ function ensureEnvLocal(): Record<string, string> {
   return existing;
 }
 
-function wrapStudentKey(studentKey: Buffer, vaultKeyBase64: string): string {
-  const masterKey = Buffer.from(vaultKeyBase64, 'base64');
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', masterKey, iv);
-  const enc = Buffer.concat([cipher.update(studentKey), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return `${iv.toString('base64')}.${tag.toString('base64')}.${enc.toString('base64')}`;
-}
-
-function encryptContact(plaintext: string, studentKey: Buffer): string {
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', studentKey, iv);
-  const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return `${iv.toString('base64')}.${tag.toString('base64')}.${enc.toString('base64')}`;
-}
-
-function blindIndex(value: string, indexKeyBase64: string): string {
-  const normalized = value.trim().toLowerCase().replace(/[\s\-()]/g, '');
-  return crypto.createHmac('sha256', Buffer.from(indexKeyBase64, 'base64')).update(normalized).digest('hex');
-}
-
-function maskPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  return `••••${digits.slice(-4)}`;
-}
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@');
-  if (!local || !domain) return '••••';
-  return `${local[0]}•••@${domain}`;
-}
-
 const FIRST_NAMES = [
   'Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Ananya', 'Vivaan', 'Ishita', 'Arjun', 'Sanya',
   'Karan', 'Neha', 'Dev', 'Priya', 'Siddharth', 'Riya', 'Nikhil', 'Kavya', 'Aditya', 'Tanvi',
@@ -95,13 +64,15 @@ const LAST_NAMES = [
 const COURSES = ['BBA', 'BCA', 'B.Tech CS', 'MBA', 'B.Com Hons', 'B.Des'];
 const CITIES = ['Jaipur', 'Lucknow', 'Indore', 'Pune', 'Bhopal', 'Noida', 'Surat', 'Nagpur', 'Patna', 'Chandigarh'];
 const LANGUAGES = ['Hindi', 'English', 'Marathi', 'Gujarati'];
-const CHANNELS = ['call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin'] as const;
-const STAGES = ['new', 'contacted', 'counselled', 'visit', 'applied', 'enrolled', 'dropped'] as const;
+const STAGES = ['new', 'contacted', 'counselled', 'visit', 'new', 'applied', 'contacted', 'enrolled', 'counselled', 'dropped'] as const;
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const iso = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString();
 
 async function main() {
   const env = ensureEnvLocal();
-  const vaultKey = process.env.VAULT_KEY || env.VAULT_KEY;
-  const indexKey = process.env.INDEX_KEY || env.INDEX_KEY;
+  if (process.env.DATABASE_URL && process.env.SEED_CONFIRM_WIPE !== 'yes') {
+    throw new Error('DATABASE_URL is set. Seeding deletes everything in that database. Set SEED_CONFIRM_WIPE=yes to go ahead.');
+  }
 
   // For local PGlite, wipe .data/pg so re-seeding starts cleanly.
   if (!process.env.DATABASE_URL) {
@@ -124,6 +95,9 @@ async function main() {
     `INSERT INTO office_sites (label, cidr, active) VALUES ($1, $2::cidr, true)`,
     ['Local Office', '127.0.0.1/32']
   );
+  if (process.env.OFFICE_CIDR) {
+    await db.query(`INSERT INTO office_sites (label, cidr, active) VALUES ('Main Office', $1::cidr, true)`, [process.env.OFFICE_CIDR]);
+  }
 
   // Teams
   const t1 = await db.query<{ id: string }>(`INSERT INTO teams (name) VALUES ('North Desk') RETURNING id`);
@@ -165,14 +139,14 @@ async function main() {
     { name: 'Pooja Patel', email: 'pooja@educrm.local', teamId: teamSouth, langs: ['Gujarati', 'Hindi'], courses: ['MBA', 'BBA'] },
     { name: 'Sameer Kulkarni', email: 'sameer@educrm.local', teamId: teamSouth, langs: ['English', 'Marathi'], courses: ['B.Tech CS', 'B.Des'] },
   ];
-  const counsellors: { id: string; teamId: string }[] = [];
+  const counsellors: { id: string; teamId: string; langs: string[] }[] = [];
   for (const c of counsellorDefs) {
     const res = await db.query<{ id: string }>(
       `INSERT INTO users (name, email, password_hash, role, team_id, languages, courses)
        VALUES ($1, $2, $3, 'counsellor', $4, $5, $6) RETURNING id`,
       [c.name, c.email, staffPasswordHash, c.teamId, c.langs, c.courses]
     );
-    counsellors.push({ id: res.rows[0].id, teamId: c.teamId });
+    counsellors.push({ id: res.rows[0].id, teamId: c.teamId, langs: c.langs });
   }
 
   // Bootstrap code for registering the first device
@@ -186,74 +160,57 @@ async function main() {
   // 60 synthetic students
   for (let i = 0; i < 60; i++) {
     const owner = counsellors[i % counsellors.length];
-    const name = `${FIRST_NAMES[i % FIRST_NAMES.length]} ${LAST_NAMES[(i * 3) % LAST_NAMES.length]}`;
-    const course = COURSES[i % COURSES.length];
-    const city = CITIES[i % CITIES.length];
-    const language = LANGUAGES[i % LANGUAGES.length];
-    const channel = CHANNELS[i % CHANNELS.length];
-    const stage = STAGES[i % STAGES.length];
-    const isMinor = i < 5;
-    const isPastPurge = i === 59;
-
-    const ageBand = isMinor ? 'minor' : 'adult';
-    const consent = isMinor ? 'pending' : 'given';
-    const consentBy = isMinor ? null : 'self';
-    const erasureRequestedAt = isPastPurge ? new Date(Date.now() - 400 * 86400_000).toISOString() : null;
-    const purgeAfter = isPastPurge ? new Date(Date.now() - 30 * 86400_000).toISOString() : null;
+    const round = Math.floor(i / 6); // the i-th student of each counsellor
+    const first = FIRST_NAMES[i % FIRST_NAMES.length];
+    const last = LAST_NAMES[(i * 7 + Math.floor(i / 20) * 4) % LAST_NAMES.length];
+    const course = COURSES[(i * 5 + round) % COURSES.length];
+    const city = CITIES[(i * 3 + round) % CITIES.length];
+    const language = owner.langs[round % owner.langs.length];
+    const isMinor = i < 5, isPastPurge = i === 59;
+    const stage = isMinor ? 'new' : STAGES[(round + i) % STAGES.length];
+    const isNew = stage === 'new', closed = stage === 'enrolled' || stage === 'dropped';
+    const createdMs = isNew ? -(4 + (i * 7) % 40) * MIN : -(2 + (i * 5) % 20) * DAY;
+    const parentSaidYes = i === 4;
+    const phone = `+9198765${String(43210 - i * 37)}`;
+    const fatherPhone = `+9191234${String(56780 + i * 11)}`;
+    const email = `${first}.${last}${i}@example.test`.toLowerCase();
+    const tale = story({ i, first, course, city, stage, hindi: language === 'Hindi', phone, fatherPhone, email });
 
     const leadRes = await db.query<{ id: string }>(
-      `INSERT INTO leads (
-         display_name, course, city, language, source, stage,
-         owner_id, team_id, age_band, consent, consent_by,
-         first_response_due, next_action_at, erasure_requested_at, purge_after
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now() + interval '15 minutes', now() + interval '2 hours', $12::timestamptz, $13::timestamptz)
-       RETURNING id`,
-      [name, course, city, language, channel, stage, owner.id, owner.teamId, ageBand, consent, consentBy, erasureRequestedAt, purgeAfter]
+      `INSERT INTO leads (display_name, course, city, language, source, stage, owner_id, team_id, age_band, consent, consent_by,
+         created_at, first_response_due, first_response_at, next_action_at, erasure_requested_at, purge_after)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+      [
+        `${first} ${last}`, course, city, language, tale[0].channel, stage, owner.id, owner.teamId,
+        isMinor ? 'minor' : 'adult', isMinor && !parentSaidYes ? 'pending' : 'given', isMinor ? (parentSaidYes ? 'parent' : null) : 'self',
+        iso(createdMs), iso(createdMs + 15 * MIN), isNew ? null : iso(createdMs + (3 + (i % 9)) * MIN),
+        closed || isNew ? null : iso((((i * 11) % 60) - 20) * HOUR),
+        isPastPurge ? iso(-400 * DAY) : null, isPastPurge ? iso(-30 * DAY) : null,
+      ]
     );
     const leadId = leadRes.rows[0].id;
+    const ids = new Map<string, string>([
+      [phone, await sealContact(db, leadId, { kind: 'phone', value: phone })],
+      [email, await sealContact(db, leadId, { kind: 'email', value: email })],
+    ]);
 
-    // Vault key + encrypted contact
-    const studentKey = crypto.randomBytes(32);
-    await db.query(
-      `INSERT INTO vault_keys (lead_id, wrapped_key) VALUES ($1, $2)`,
-      [leadId, wrapStudentKey(studentKey, vaultKey)]
-    );
-
-    const syntheticPhone = `+9198765${String(10000 + i).slice(-5)}`;
-    const syntheticEmail = `${name.toLowerCase().replace(/\s+/g, '.')}.${i}@example.test`;
-
-    const phoneContact = await db.query<{ id: string }>(
-      `INSERT INTO contacts (lead_id, kind, relation, ciphertext, blind_index, masked)
-       VALUES ($1, 'phone', 'student', $2, $3, $4) RETURNING id`,
-      [leadId, encryptContact(syntheticPhone, studentKey), blindIndex(syntheticPhone, indexKey), maskPhone(syntheticPhone)]
-    );
-    const emailContact = await db.query<{ id: string }>(
-      `INSERT INTO contacts (lead_id, kind, relation, ciphertext, blind_index, masked)
-       VALUES ($1, 'email', 'student', $2, $3, $4) RETURNING id`,
-      [leadId, encryptContact(syntheticEmail, studentKey), blindIndex(syntheticEmail, indexKey), maskEmail(syntheticEmail)]
-    );
-
-    const rawText =
-      i === 0
-        ? `Hi, interested in ${course}. Call papa on ${syntheticPhone} after 6 pm.`
-        : `Interested in ${course} admissions in ${city}. You can reach me via ${syntheticEmail}.`;
-    const safeText = redact(rawText, (c) =>
-      c.kind === 'phone' ? `{{contact:${phoneContact.rows[0].id}}}` : `{{contact:${emailContact.rows[0].id}}}`
-    );
-
-    const route =
-      channel === 'call' ? 'browser' :
-      channel === 'whatsapp' ? 'whatsapp' :
-      channel === 'sms' ? 'sms' :
-      channel === 'email' ? 'email' :
-      channel === 'webchat' ? 'webchat' :
-      channel === 'video' ? 'browser' : 'walkin';
-
-    await db.query(
-      `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, route, cost_inr, meta, actor_id)
-       VALUES ($1, $2, 'in', $3, $4, 0, $5::jsonb, NULL)`,
-      [leadId, channel, safeText, route, JSON.stringify({ simulated: channel !== 'webchat' && channel !== 'walkin' })]
-    );
+    for (const [n, ev] of tale.entries()) {
+      // Numbers typed inside a message become sealed contacts of their own.
+      const found: { kind: 'phone' | 'email'; value: string }[] = [];
+      redact(ev.text, (c) => { found.push(c); return ''; });
+      for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(db, leadId, { ...c, relation: ev.relation ?? 'other' }));
+      const safeText = redact(ev.text, (c) => `{{contact:${ids.get(c.value)}}}`);
+      const at = isNew ? createdMs + n * MIN : createdMs + (n / tale.length) * -createdMs * 0.9;
+      await db.query(
+        `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, raw_ciphertext, route, cost_inr, meta, actor_id, occurred_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
+        [
+          leadId, ev.channel, ev.direction, safeText, await sealText(db, leadId, ev.text), ev.route, ev.costInr,
+          JSON.stringify({ ...(ev.durationSec ? { durationSec: ev.durationSec } : {}), ...(ev.subject ? { subject: ev.subject } : {}), simulated: true }),
+          ev.direction === 'in' ? null : owner.id, iso(at),
+        ]
+      );
+    }
   }
 
   console.log('\nSeed complete: 2 teams, 1 manager, 2 team leads, 6 counsellors, 60 students (5 minors, 1 past purge date).');

@@ -78,9 +78,10 @@ create table audit_log (
   action text not null, outcome text not null check (outcome in ('allowed','blocked')),
   reason text, lead_ids uuid[] not null default '{}', detail jsonb not null default '{}',
   prev_hash text not null unique, hash text not null unique);               -- hash = HMAC(key outside DB)
+create index on audit_log (at); create index on audit_log (actor_id, at);
 create table alerts (
   id uuid primary key default gen_random_uuid(), kind text not null, severity text not null check (severity in ('info','warn','critical')),
-  user_id uuid references users(id), message text not null, audit_seq bigint references audit_log(seq),
+  user_id uuid references users(id), message text not null, hits int not null default 1, audit_seq bigint references audit_log(seq),
   resolved_at timestamptz, created_at timestamptz not null default now());
 
 -- Row scope: identity comes from set_config(..., true) inside each transaction, set from the DB session row.
@@ -96,8 +97,10 @@ alter table alerts enable row level security;
 create policy audit_read on audit_log for select to app_user using (app_role()='manager');
 create policy alert_read on alerts for select to app_user using (app_role()='manager' or (app_role()='team_lead'
   and exists (select 1 from users u where u.id=user_id and u.team_id=app_team())));
+-- A student who asked for erasure disappears for everyone except the manager, whatever a route's WHERE clause says.
 create policy lead_read on leads for select to app_user using (
-  app_role()='manager' or (app_role()='team_lead' and team_id=app_team()) or (app_role()='counsellor' and owner_id=app_uid()));
+  app_role()='manager' or (erasure_requested_at is null and
+    ((app_role()='team_lead' and team_id=app_team()) or (app_role()='counsellor' and owner_id=app_uid()))));
 create policy lead_update on leads for update to app_user using (
   app_role()='manager' or (app_role()='team_lead' and team_id=app_team()) or (app_role()='counsellor' and owner_id=app_uid()))
   with check (app_role()='manager' or (app_role()='team_lead' and team_id=app_team()) or (app_role()='counsellor' and owner_id=app_uid()));

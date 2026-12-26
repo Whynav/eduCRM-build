@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getStoredDeviceId } from '@/client/api';
+import { getStoredDeviceId, signIn } from '@/client/api';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,25 +19,11 @@ export default function LoginPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!deviceId) {
-      setStatus('error');
-      setMessage('This browser is not registered. Enrol it first.');
-      return;
-    }
     setStatus('working');
     setMessage('');
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password, deviceId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatus('error');
-        setMessage(data.message || 'Sign in failed.');
-        return;
-      }
+      // Sent even from an unregistered browser, so the attempt is refused and logged by the server.
+      await signIn(email.trim(), password);
       router.push('/desk');
     } catch (err) {
       setStatus('error');

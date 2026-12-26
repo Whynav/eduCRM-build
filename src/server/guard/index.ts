@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import type { DbPool } from '../db.ts';
 import { getDb, sha256Base64Url, sha256Hex, type DbClient } from '../db.ts';
-import { appendAudit, recordBlockedAlert } from './audit.ts';
+import { appendAudit, lockAudit, recordBlockedAlert } from './audit.ts';
 import { resolveClientIp } from './ip.ts';
 import { MAX_CLOCK_SKEW_MS, parseCookie, SESSION_COOKIE, verifyDeviceSignature } from './session.ts';
 import { SIG_HEADERS, type ApiError, type DenyReason, type Role, type SignedParts } from '@contracts/edu-crm.ts';
@@ -16,14 +17,40 @@ export interface GuardedContext {
   siteLabel: string;
   bodyText: string;
   tx: DbClient;
+  /** Every student whose data is in the response goes here, so the audit row names them. */
   leadIds: string[];
   detail: Record<string, unknown>;
+  /** Call when a student is opened. Counts different students per hour, refuses over the limit, returns how many are left. */
+  countView: (leadId: string) => number;
+  /**
+   * Runs a write app_user is not allowed to make (vault, devices, alerts), in the same transaction.
+   * Row scope does not apply inside, so first prove the user may touch the record by reading it through `tx`.
+   */
+  asOwner: <T>(fn: (tx: DbClient) => Promise<T>) => Promise<T>;
 }
 
 export interface GuardOptions {
   roles: Role[];
   action: string;
+  /** True for routes that open one student. Loads and enforces the hourly view quota. */
+  view?: boolean;
 }
+
+/** Throw inside a guarded handler to refuse. Rolls the transaction back and writes a `blocked` audit row. */
+export class DenyError extends Error {
+  reason: DenyReason;
+  leadIds: string[];
+  constructor(reason: DenyReason, leadIds: string[] = []) {
+    super(reason);
+    this.reason = reason;
+    this.leadIds = leadIds;
+  }
+}
+
+export const VIEW_LIMIT = Number(process.env.VIEW_LIMIT_PER_HOUR) || 30;
+const VIEW_WARN = Math.floor((VIEW_LIMIT * 2) / 3);
+/** After this many refusals from one address in a minute, count them on the alert instead of adding audit rows. */
+const REFUSAL_ROWS_PER_MINUTE = 60;
 
 const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   off_network: { status: 403, message: 'Access refused: you are not on a registered office network.' },
@@ -52,15 +79,29 @@ function jsonResponse(body: unknown, status: number): NextResponse {
   });
 }
 
-async function deny(
+export async function deny(
   reason: DenyReason,
-  meta: { actorId?: string | null; deviceId?: string | null; ip?: string | null; action: string; leadIds?: string[]; alert?: boolean }
+  meta: { actorId?: string | null; deviceId?: string | null; ip?: string | null; action: string; leadIds?: string[]; alert?: boolean; message?: string; critical?: boolean }
 ): Promise<NextResponse> {
-  const { status, message } = DENY_MESSAGES[reason];
+  const { status } = DENY_MESSAGES[reason];
+  const message = meta.message ?? DENY_MESSAGES[reason].message;
   let auditSeq: number | undefined;
   try {
     const db = await getDb();
     await db.withTransaction(async (tx) => {
+      if (meta.ip) {
+        const recent = await tx.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM audit_log WHERE outcome = 'blocked' AND ip = $1::inet AND at > now() - interval '1 minute'`,
+          [meta.ip]
+        );
+        if (recent.rows[0].n >= REFUSAL_ROWS_PER_MINUTE) {
+          await tx.query(
+            `UPDATE alerts SET hits = hits + 1 WHERE id = (SELECT id FROM alerts WHERE kind = $1 AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 1)`,
+            [reason]
+          );
+          return;
+        }
+      }
       auditSeq = await appendAudit(tx, {
         actorId: meta.actorId ?? null,
         deviceId: meta.deviceId ?? null,
@@ -72,7 +113,7 @@ async function deny(
       });
       if (meta.alert !== false) {
         const severity =
-          reason === 'off_network' || reason === 'device_mismatch' || reason === 'replayed_request' || reason === 'bad_signature'
+          meta.critical || reason === 'view_quota' || reason === 'export_blocked' || reason === 'off_network' || reason === 'device_mismatch' || reason === 'replayed_request' || reason === 'bad_signature'
             ? 'critical'
             : 'warn';
         await recordBlockedAlert(tx, {
@@ -84,16 +125,84 @@ async function deny(
         });
       }
     });
-  } catch {
+  } catch (err) {
     // Even if audit logging fails during a refusal, never return protected data.
+    console.error('[deny] audit failed:', err instanceof Error ? err.message : 'unknown error');
   }
   const payload: ApiError = { error: reason, message, ...(auditSeq ? { auditSeq } : {}) };
   return jsonResponse(payload, status);
 }
 
+/** Step 1: the office network. Returns the refusal, or the address and site. */
+export async function checkSite(req: Request, db: DbPool, action: string): Promise<NextResponse | { ip: string; siteLabel: string }> {
+  const ip = resolveClientIp(req);
+  if (!ip) return deny('off_network', { action });
+  const res = await db.query<{ label: string }>(
+    `SELECT label FROM office_sites
+     WHERE active = true AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr
+     LIMIT 1`,
+    [ip]
+  );
+  if (!res.rows[0]) return deny('off_network', { ip, action });
+  return { ip, siteLabel: res.rows[0].label };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Steps 3 and 4: a registered device signed this exact request, just now, once. Login uses it too. */
+export async function checkDevice(
+  req: Request,
+  db: DbPool,
+  bodyText: string,
+  meta: { action: string; ip: string; actorId?: string; sessionDeviceId?: string }
+): Promise<NextResponse | { id: string; label: string }> {
+  const deviceId = req.headers.get(SIG_HEADERS.device)?.trim() ?? '';
+  const ts = req.headers.get(SIG_HEADERS.ts)?.trim() ?? '';
+  const nonce = req.headers.get(SIG_HEADERS.nonce)?.trim() ?? '';
+  const sig = req.headers.get(SIG_HEADERS.sig)?.trim() ?? '';
+  const who = { actorId: meta.actorId, ip: meta.ip, action: meta.action };
+
+  if (!UUID_RE.test(deviceId) || !ts || !nonce || nonce.length > 64 || !sig) {
+    return deny('device_unregistered', { ...who, deviceId: meta.sessionDeviceId, critical: true });
+  }
+  if (meta.sessionDeviceId && deviceId !== meta.sessionDeviceId) {
+    return deny('device_mismatch', { ...who, deviceId: meta.sessionDeviceId });
+  }
+  const res = await db.query<{
+    id: string;
+    label: string;
+    public_key_jwk: JsonWebKey;
+    status: 'pending' | 'active' | 'revoked';
+    expires_at: Date | string | null;
+  }>(`SELECT id, label, public_key_jwk, status, expires_at FROM devices WHERE id = $1 LIMIT 1`, [deviceId]);
+  const device = res.rows[0];
+  if (!device) return deny('device_unregistered', { ...who, critical: true });
+  const seen = { ...who, deviceId: device.id };
+  if (device.status === 'pending') return deny('device_pending', seen);
+  if (device.status !== 'active' || (device.expires_at && new Date(device.expires_at).getTime() <= Date.now())) {
+    return deny('device_revoked', seen);
+  }
+
+  const tsMs = Number(ts);
+  if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > MAX_CLOCK_SKEW_MS) return deny('stale_request', seen);
+  const url = new URL(req.url);
+  const parts: SignedParts = [req.method.toUpperCase(), url.pathname + url.search, sha256Base64Url(bodyText), ts, nonce, deviceId];
+  if (!verifyDeviceSignature(device.public_key_jwk, parts, sig)) return deny('bad_signature', seen);
+
+  const fresh = await db.query(
+    `INSERT INTO used_nonces (device_id, nonce) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING nonce`,
+    [device.id, nonce]
+  );
+  if (!fresh.rows[0]) return deny('replayed_request', seen);
+  // Older nonces can no longer pass the 60-second check, so they are safe to drop.
+  if (Math.random() < 0.02) await db.query(`DELETE FROM used_nonces WHERE seen_at < now() - interval '10 minutes'`);
+  return { id: device.id, label: device.label };
+}
+
 /**
  * The single security gate wrapping every /api/app/* handler.
  * Follows the exact 7-step order in SPEC.md.
+ * To refuse inside a handler, throw DenyError: a returned error would be logged as allowed.
  */
 export function guarded(
   options: GuardOptions,
@@ -102,23 +211,10 @@ export function guarded(
   return async (req: Request): Promise<NextResponse> => {
     const db = await getDb();
 
-    // 1. Resolve IP & match active, unexpired office_sites row.
-    const ip = resolveClientIp(req);
-    if (!ip) {
-      return deny('off_network', { action: options.action });
-    }
-    const siteRes = await db.query<{ id: string; label: string }>(
-      `SELECT id, label FROM office_sites
-       WHERE active = true
-         AND (expires_at IS NULL OR expires_at > now())
-         AND $1::inet <<= cidr
-       LIMIT 1`,
-      [ip]
-    );
-    const site = siteRes.rows[0];
-    if (!site) {
-      return deny('off_network', { ip, action: options.action });
-    }
+    // 1. Office network.
+    const site = await checkSite(req, db, options.action);
+    if (site instanceof NextResponse) return site;
+    const { ip } = site;
 
     // 2. Load session by hashed cookie; load user & role from DB.
     const rawSession = parseCookie(req, SESSION_COOKIE);
@@ -155,65 +251,12 @@ export function guarded(
       return deny('locked', { actorId: sess.user_id, deviceId: sess.device_id, ip, action: options.action });
     }
 
-    // 3. Signing device must be active, unexpired, and the same device as the session.
-    const deviceHeader = req.headers.get(SIG_HEADERS.device)?.trim() ?? '';
-    const tsHeader = req.headers.get(SIG_HEADERS.ts)?.trim() ?? '';
-    const nonceHeader = req.headers.get(SIG_HEADERS.nonce)?.trim() ?? '';
-    const sigHeader = req.headers.get(SIG_HEADERS.sig)?.trim() ?? '';
-
-    if (!deviceHeader || !tsHeader || !nonceHeader || !sigHeader) {
-      return deny('device_unregistered', { actorId: sess.user_id, deviceId: sess.device_id, ip, action: options.action });
-    }
-    if (deviceHeader !== sess.device_id) {
-      return deny('device_mismatch', { actorId: sess.user_id, deviceId: sess.device_id, ip, action: options.action });
-    }
-
-    const devRes = await db.query<{
-      id: string;
-      label: string;
-      public_key_jwk: JsonWebKey;
-      status: 'pending' | 'active' | 'revoked';
-      expires_at: Date | string | null;
-    }>(
-      `SELECT id, label, public_key_jwk, status, expires_at FROM devices WHERE id = $1 LIMIT 1`,
-      [deviceHeader]
-    );
-    const device = devRes.rows[0];
-    if (!device) {
-      return deny('device_unregistered', { actorId: sess.user_id, ip, action: options.action });
-    }
-    if (device.status === 'pending') {
-      return deny('device_pending', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
-    }
-    if (device.status === 'revoked' || (device.expires_at && new Date(device.expires_at).getTime() <= Date.now())) {
-      return deny('device_revoked', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
-    }
-
-    // 4. Verify ECDSA P-256 signature over SignedParts, timestamp within 60s, nonce unused.
-    const tsMs = Number(tsHeader);
-    if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > MAX_CLOCK_SKEW_MS) {
-      return deny('stale_request', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
-    }
-
-    const url = new URL(req.url);
-    const pathAndQuery = url.pathname + url.search;
+    // 3 and 4. Same device as the session, valid signature, fresh, not replayed.
     const bodyText = await req.text();
-    const bodySha256 = sha256Base64Url(bodyText);
-    const parts: SignedParts = [req.method.toUpperCase(), pathAndQuery, bodySha256, tsHeader, nonceHeader, deviceHeader];
-
-    if (!verifyDeviceSignature(device.public_key_jwk, parts, sigHeader)) {
-      return deny('bad_signature', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
-    }
-
-    // Nonce uniqueness check (insert fails on replay)
-    try {
-      await db.query(
-        `INSERT INTO used_nonces (device_id, nonce) VALUES ($1, $2)`,
-        [device.id, nonceHeader]
-      );
-    } catch {
-      return deny('replayed_request', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
-    }
+    const device = await checkDevice(req, db, bodyText, {
+      action: options.action, ip, actorId: sess.user_id, sessionDeviceId: sess.device_id,
+    });
+    if (device instanceof NextResponse) return device;
 
     // 5. Check role (loaded from DB on every request).
     if (!options.roles.includes(sess.role)) {
@@ -226,6 +269,18 @@ export function guarded(
         await tx.query(`SELECT set_config('app.user_id', $1, true)`, [sess.user_id]);
         await tx.query(`SELECT set_config('app.role', $1, true)`, [sess.role]);
         await tx.query(`SELECT set_config('app.team_id', $1, true)`, [sess.team_id ?? '']);
+
+        const seen = new Set<string>();
+        if (options.view) {
+          await lockAudit(tx); // so two requests at once cannot both take the last view
+          const past = await tx.query<{ id: string }>(
+            `SELECT DISTINCT unnest(lead_ids)::text AS id FROM audit_log
+             WHERE actor_id = $1 AND outcome = 'allowed' AND detail->>'view' = 'true' AND at > now() - interval '1 hour'`,
+            [sess.user_id]
+          );
+          past.rows.forEach((r) => seen.add(r.id));
+        }
+        const before = seen.size;
         await tx.exec('SET LOCAL ROLE app_user');
 
         const ctx: GuardedContext = {
@@ -236,19 +291,34 @@ export function guarded(
           deviceId: device.id,
           deviceLabel: device.label,
           ip,
-          siteLabel: site.label,
+          siteLabel: site.siteLabel,
           bodyText,
           tx,
           leadIds: [],
           detail: {},
+          countView(leadId) {
+            if (!options.view) throw new Error('countView needs { view: true }');
+            if (!seen.has(leadId) && seen.size >= VIEW_LIMIT) throw new DenyError('view_quota', [leadId]);
+            seen.add(leadId);
+            ctx.leadIds.push(leadId);
+            ctx.detail.view = true;
+            return VIEW_LIMIT - seen.size;
+          },
+          async asOwner(fn) {
+            await tx.exec('RESET ROLE');
+            const value = await fn(tx);
+            await tx.exec('SET LOCAL ROLE app_user');
+            return value;
+          },
         };
 
         const out = await handler(ctx);
+        if (out instanceof Response && out.status >= 400) ctx.detail.status = out.status;
 
         await tx.exec('RESET ROLE');
 
         // Append audit row in the SAME transaction. No audit row, no data.
-        await appendAudit(tx, {
+        const auditSeq = await appendAudit(tx, {
           actorId: sess.user_id,
           deviceId: device.id,
           ip,
@@ -257,6 +327,12 @@ export function guarded(
           leadIds: ctx.leadIds,
           detail: ctx.detail,
         });
+        if (before < VIEW_WARN && seen.size >= VIEW_WARN) {
+          await recordBlockedAlert(tx, {
+            kind: 'view_quota_warning', severity: 'warn', userId: sess.user_id, auditSeq,
+            message: `${sess.user_name} opened ${seen.size} different students in an hour`,
+          });
+        }
 
         return out;
       });
@@ -276,6 +352,9 @@ export function guarded(
       }
       return jsonResponse(result, 200);
     } catch (err) {
+      if (err instanceof DenyError) {
+        return deny(err.reason, { actorId: sess.user_id, deviceId: device.id, ip, action: options.action, leadIds: err.leadIds });
+      }
       console.error('[guarded] transaction failed:', err instanceof Error ? err.message : 'unknown error');
       const payload: ApiError = { error: 'server_error', message: 'Request could not be completed.' };
       return jsonResponse(payload, 500);

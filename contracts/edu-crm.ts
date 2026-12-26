@@ -50,5 +50,5 @@ export type AuditRow = {
   outcome: 'allowed' | 'blocked'; reason: DenyReason | null; leadIds: string[]; hash: string;
 };
 export type ChainCheck = { ok: true; count: number; head: string } | { ok: false; brokenAtSeq: number };
-export type Alert = { id: string; kind: string; severity: 'info' | 'warn' | 'critical'; userName: string | null; message: string; auditSeq: number | null; createdAt: string };
+export type Alert = { id: string; kind: string; severity: 'info' | 'warn' | 'critical'; userName: string | null; message: string; hits: number; auditSeq: number | null; createdAt: string };
 export type PerimeterStatus = { network: boolean; device: boolean; session: boolean; siteLabel: string | null; deviceLabel: string | null };

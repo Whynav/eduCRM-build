@@ -1,33 +1,14 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDb, sha256Hex } from '@/server/db.ts';
-import { resolveClientIp } from '@/server/guard/ip.ts';
+import { checkSite, deny } from '@/server/guard/index.ts';
 import { appendAudit } from '@/server/guard/audit.ts';
 
 export async function POST(req: Request) {
   const db = await getDb();
-  const ip = resolveClientIp(req);
-  if (!ip) {
-    return NextResponse.json(
-      { error: 'off_network', message: 'Access refused: you are not on a registered office network.' },
-      { status: 403, headers: { 'Cache-Control': 'no-store' } }
-    );
-  }
-
-  const siteRes = await db.query<{ id: string }>(
-    `SELECT id FROM office_sites
-     WHERE active = true AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr
-     LIMIT 1`,
-    [ip]
-  );
-  if (!siteRes.rows[0]) {
-    await db.withTransaction((tx) =>
-      appendAudit(tx, { actorId: null, deviceId: null, ip, action: 'device.enrol', outcome: 'blocked', reason: 'off_network' })
-    );
-    return NextResponse.json(
-      { error: 'off_network', message: 'Access refused: you are not on a registered office network.' },
-      { status: 403, headers: { 'Cache-Control': 'no-store' } }
-    );
-  }
+  const site = await checkSite(req, db, 'device.enrol');
+  if (site instanceof NextResponse) return site;
+  const { ip } = site;
 
   let body: { code?: string; label?: string; publicKeyJwk?: JsonWebKey };
   try {
@@ -36,14 +17,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'invalid_input', message: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const code = body.code?.trim() ?? '';
-  const label = body.label?.trim() ?? '';
-  const jwk = body.publicKeyJwk;
-
-  if (!code || !label || !jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256') {
+  const code = String(body.code ?? '').trim();
+  const label = String(body.label ?? '').trim().slice(0, 60);
+  // Keep only the public parts, and make sure they are a real key.
+  const { x, y } = body.publicKeyJwk ?? {};
+  const jwk = { kty: 'EC', crv: 'P-256', x, y };
+  let validKey = false;
+  try {
+    crypto.createPublicKey({ key: jwk as crypto.JsonWebKey, format: 'jwk' });
+    validKey = true;
+  } catch { /* refused below */ }
+  if (!code || !label || !validKey) {
     return NextResponse.json(
-      { error: 'invalid_input', message: 'Provide enrolment code, device label, and an EC P-256 public key.' },
-      { status: 400 }
+      { error: 'invalid_input', message: 'Enter the code from your manager and a name for this computer.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -59,7 +46,6 @@ export async function POST(req: Request) {
       );
       const codeRow = codeRes.rows[0];
       if (!codeRow) {
-        await appendAudit(tx, { actorId: null, deviceId: null, ip, action: 'device.enrol', outcome: 'blocked', reason: 'device_unregistered' });
         return null;
       }
 
@@ -85,10 +71,7 @@ export async function POST(req: Request) {
     });
 
     if (!result) {
-      return NextResponse.json(
-        { error: 'device_unregistered', message: 'Enrolment code is invalid, expired, or already used.' },
-        { status: 403, headers: { 'Cache-Control': 'no-store' } }
-      );
+      return deny('device_unregistered', { ip, action: 'device.enrol', message: 'That code is wrong, expired or already used. Ask your manager for a new one.' });
     }
 
     return NextResponse.json(result, { status: 201, headers: { 'Cache-Control': 'no-store' } });
