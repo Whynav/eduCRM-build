@@ -120,8 +120,8 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 
 ## Tasks
 **Phase 0, one agent**
-- [ ] 0.1 Scaffold, `db.ts` (PGlite or `DATABASE_URL`), schema, seed: 2 teams (1 manager, 2 team leads, 6 counsellors), 60 students, all channels, 5 minors, 1 lead past its purge date
-- [ ] 0.2 Device enrolment, login, `guarded()`, signed client, audit chain
+- [x] 0.1 Scaffold, `db.ts` (PGlite or `DATABASE_URL`), schema, seed: 2 teams (1 manager, 2 team leads, 6 counsellors), 60 students, all channels, 5 minors, 1 lead past its purge date
+- [x] 0.2 Device enrolment, login, `guarded()`, signed client, audit chain
 - [ ] 0.3 `/desk` with a plain list and one student timeline
 - [ ] 0.4 `npm run test:gate` covering tests 1 to 6 below; deploy
 
