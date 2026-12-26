@@ -9,6 +9,8 @@ export type Consent = 'pending' | 'given' | 'withdrawn';
 /** Sent on every /api/app/* request by src/client/api.ts. */
 export const SIG_HEADERS = { device: 'x-edu-device', ts: 'x-edu-ts', nonce: 'x-edu-nonce', sig: 'x-edu-sig' } as const;
 /** Signed string, joined with "\n": METHOD, path + query, base64url SHA-256 of body, ts in ms, nonce, device id. */
+/** Both sides sign this form of the address, because frameworks rewrite spaces and accents in a query. */
+export const signedPath = (url: URL): string => { const q = url.searchParams.toString(); return url.pathname + (q ? `?${q}` : ''); };
 export type SignedParts = [method: string, pathAndQuery: string, bodySha256: string, ts: string, nonce: string, deviceId: string];
 
 export type DenyReason =
@@ -23,11 +25,14 @@ export type SealedContact = { id: string; kind: 'phone' | 'email'; relation: str
 export type LeadRow = {                       // lists: no contact fields at all
   id: string; displayName: string; course: string; city: string | null; language: string; source: string; stage: Stage;
   ownerName: string | null; ageBand: AgeBand; consent: Consent; firstResponseDue: string | null; nextActionAt: string | null;
+  /** Why this student is where they are in the queue, and since or until when. */
+  needs: 'reply' | 'overdue' | 'today' | 'later' | 'none' | 'closed'; needsAt: string | null; lastChannel: Channel | null;
 };
+export type LeadPatch = { stage?: Stage; nextActionAt?: string | null; note?: string };
 export type LeadPage = { rows: LeadRow[]; nextCursor: string | null };          // max 20 rows, never a total
 export type TimelineEvent = {
   id: string; channel: Channel; direction: Direction; safeText: string;          // may hold {{contact:<id>}}
-  route: Route; costInr: number; actorName: string | null; occurredAt: string; meta: { durationSec?: number; subject?: string; simulated?: boolean; unverified?: boolean };   // unverified: typed into a public form, not proven by a provider
+  route: Route; costInr: number; actorName: string | null; occurredAt: string; meta: { durationSec?: number; subject?: string; simulated?: boolean; unverified?: boolean; note?: boolean };   // unverified: typed into a public form, not proven by a provider
 };
 /** How a message or call actually travelled. Prices live in contracts/rates.json. */
 export type Route = 'internal' | 'browser' | 'whatsapp_in' | 'whatsapp_out' | 'phone' | 'whatsapp' | 'sms' | 'email' | 'webchat' | 'walkin';

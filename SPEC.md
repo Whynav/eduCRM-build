@@ -119,8 +119,8 @@ Types are in `contracts/edu-crm.ts`. Build against these paths even if the other
 | A | `POST /api/webhooks/[channel]` | signed `InboundEvent` |
 | A | `POST /api/public/inquiry`, `/api/public/chat` | write-only capture |
 | B | `GET /api/app/leads?q=&stage=&due=&cursor=` | `LeadPage` |
-| B | `GET`, `PATCH /api/app/leads/[id]` | open; set stage or next follow-up |
-| B | `POST /api/app/leads/[id]/notes` | internal note, redacted |
+| B | `GET`, `PATCH /api/app/leads/[id]` | open; `LeadPatch`: stage, next follow-up, note, in one save |
+| B | `GET /api/app/leads/pulse?id=` | two change markers to poll, no student data |
 | C | `GET /api/app/team`, `POST /api/app/team/assign` | load, overdue, reassign |
 | C | `/api/app/control/{alerts,devices,codes,sites,audit,reports,cost}` | manager console |
 
@@ -142,7 +142,7 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 
 **Phase 1, three agents, separate folders**
 - [x] A Gateway: vault, webhooks, matching, simulator, dispatch, cheapest route, browser call and video, `/apply`, `/walkin`, `/chat`
-- [ ] B Desk: full counsellor workspace, sealed contact, one composer, after-call panel, name search, filters, follow-ups, notes, watermark
+- [x] B Desk: full counsellor workspace, sealed contact, one composer, after-call panel, name search, filters, follow-ups, notes, watermark
 - [ ] C Control: `/team`, `/control`, allocation, devices, networks, alerts, chain check, reports, live cost meter
 
 **Phase 2, one agent**

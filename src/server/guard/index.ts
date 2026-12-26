@@ -4,7 +4,7 @@ import { getDb, sha256Base64Url, sha256Hex, type DbClient } from '../db.ts';
 import { appendAudit, lockAudit, recordBlockedAlert } from './audit.ts';
 import { resolveClientIp } from './ip.ts';
 import { MAX_CLOCK_SKEW_MS, parseCookie, SESSION_COOKIE, verifyDeviceSignature } from './session.ts';
-import { SIG_HEADERS, type ApiError, type DenyReason, type Role, type SignedParts } from '@contracts/edu-crm.ts';
+import { SIG_HEADERS, signedPath, type ApiError, type DenyReason, type Role, type SignedParts } from '@contracts/edu-crm.ts';
 
 export interface GuardedContext {
   userId: string;
@@ -188,7 +188,7 @@ export async function checkDevice(
   const tsMs = Number(ts);
   if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > MAX_CLOCK_SKEW_MS) return deny('stale_request', seen);
   const url = new URL(req.url);
-  const parts: SignedParts = [req.method.toUpperCase(), url.pathname + url.search, sha256Base64Url(bodyText), ts, nonce, deviceId];
+  const parts: SignedParts = [req.method.toUpperCase(), signedPath(url), sha256Base64Url(bodyText), ts, nonce, deviceId];
   if (!verifyDeviceSignature(device.public_key_jwk, parts, sig)) return deny('bad_signature', seen);
 
   const fresh = await db.query(

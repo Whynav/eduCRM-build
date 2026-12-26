@@ -1,6 +1,6 @@
 'use client';
 
-import { SIG_HEADERS, type ApiError, type SignedParts } from '@contracts/edu-crm.ts';
+import { SIG_HEADERS, signedPath, type ApiError, type SignedParts } from '@contracts/edu-crm.ts';
 
 const DB_NAME = 'educrm_device';
 const STORE_NAME = 'keys';
@@ -111,7 +111,7 @@ export async function apiFetch<T>(
   const method = (init.method ?? 'GET').toUpperCase();
   // Sign the path as the browser will send it, so Hindi and spaces in a search still match.
   const url = new URL(path, window.location.origin);
-  const pathAndQuery = url.pathname + url.search;
+  const pathAndQuery = signedPath(url);
   const bodyText = init.body === undefined ? '' : JSON.stringify(init.body);
   const deviceId = getStoredDeviceId();
   const keyPair = await getStoredKeyPair();

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { SIG_HEADERS, type InboundEvent, type SignedParts } from '../../contracts/edu-crm.ts';
+import { SIG_HEADERS, signedPath, type InboundEvent, type SignedParts } from '../../contracts/edu-crm.ts';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'educrm-a-'));
 const PASSWORD = 'part-a-test-password';
@@ -64,7 +64,7 @@ async function send(p: string, o: { method?: string; body?: string; cookie?: str
     const ts = String(Date.now());
     const nonce = crypto.randomUUID();
     const bHash = crypto.createHash('sha256').update(o.body ?? '').digest('base64url');
-    const parts: SignedParts = [o.method ?? 'GET', p, bHash, ts, nonce, o.device.id];
+    const parts: SignedParts = [o.method ?? 'GET', signedPath(new URL(p, BASE)), bHash, ts, nonce, o.device.id];
     const sig = crypto.sign('sha256', Buffer.from(parts.join('\n')), { key: o.device.key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
     headers[SIG_HEADERS.device] = o.device.id;
     headers[SIG_HEADERS.ts] = ts;
@@ -122,7 +122,7 @@ async function main() {
     const ev = (channel: InboundEvent['channel'], value: string, text: string, name?: string): InboundEvent => ({
       providerEventId: `evt-${++n}`, channel, from: { kind: value.includes('@') ? 'email' : 'phone', value }, name, text, occurredAt: new Date().toISOString(), meta: { simulated: true },
     });
-    const find = async (name: string) => (await api('/api/app/leads')).json.rows.filter((l: any) => l.displayName === name);
+    const find = async (name: string) => { const r = await api(`/api/app/leads?q=${encodeURIComponent(name)}`); assert.equal(r.status, 200, r.text); return r.json.rows.filter((l: any) => l.displayName === name); };
     const open = async (id: string) => (await api(`/api/app/leads/${id}`)).json;
     const ok = (name: string) => console.log(`PASS  ${name}`);
 
