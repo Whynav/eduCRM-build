@@ -19,7 +19,8 @@ export const LEAD_SELECT = `
         WHEN l.next_action_at < now() THEN 'overdue'
         WHEN (l.next_action_at AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date THEN 'today'
         ELSE 'later' END AS needs,
-      CASE WHEN last.direction = 'in' OR l.stage = 'new' THEN coalesce(last.occurred_at, l.created_at) ELSE l.next_action_at END AS needs_at
+      CASE WHEN last.direction = 'in' OR l.stage = 'new' THEN coalesce(last.occurred_at, l.created_at) ELSE coalesce(l.next_action_at, last.occurred_at) END AS needs_at,
+      last.occurred_at AS last_at
     FROM leads l
     LEFT JOIN users u ON u.id = l.owner_id
     LEFT JOIN LATERAL (SELECT channel, direction, occurred_at FROM timeline_events e
@@ -28,6 +29,9 @@ export const LEAD_SELECT = `
   ) q`;
 export const LEAD_ORDER = `ORDER BY array_position(ARRAY['reply','overdue','today','later','none','closed'], needs),
   CASE WHEN needs = 'reply' THEN needs_at END DESC NULLS LAST, needs_at NULLS LAST, id`;
+
+/** Whoever was written to or heard from last, on top: where a conversation goes after it is answered. */
+export const RECENT_ORDER = `ORDER BY last_at DESC NULLS LAST, id`;
 
 export const toLeadRow = (r: LeadSql): LeadRow => ({
   id: r.id, displayName: r.display_name, course: r.course, city: r.city, language: r.language, source: r.source, stage: r.stage, ownerName: r.owner_name,

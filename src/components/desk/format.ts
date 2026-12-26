@@ -23,7 +23,7 @@ export function needLabel(l: LeadRow, now: number): { text: string; tone: string
     case 'today': return { text: `Due ${time(l.needsAt!)}`, tone: 'text-[var(--warning)]' };
     case 'later': return { text: day(l.needsAt!), tone: 'text-[var(--muted)]' };
     case 'closed': return { text: STAGE[l.stage], tone: 'text-[var(--muted)]' };
-    default: return { text: 'No follow-up set', tone: 'text-[var(--muted)]' };
+    default: return { text: l.needsAt ? `Answered ${span(now - at)} ago` : 'No follow-up set', tone: 'text-[var(--muted)]' };
   }
 }
 export const length = (sec: number) => `${Math.floor(sec / 60)} min ${sec % 60} s`;

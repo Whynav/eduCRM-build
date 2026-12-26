@@ -159,7 +159,7 @@ export default function DeskPage() {
               <button type="button" aria-label="Back to students" onClick={() => { current.current = null; setOpenId(null); setOpen(null); }} className="md:hidden -ml-2 size-10 grid place-items-center"><Icon name="back" className="size-5" /></button>
               <div className="min-w-0 mr-auto">
                 <h1 className="text-lg font-semibold truncate">{lead.displayName}</h1>
-                <p className="text-[13px] text-[var(--muted)]">{[lead.course, lead.city, lead.language].filter(Boolean).join(', ')}{lead.ageBand === 'minor' && <strong className="font-medium text-[var(--warning)]">, under 18</strong>}</p>
+                <p className="text-[13px] text-[var(--muted)]">{[lead.course === 'Not said yet' ? 'Course not known' : lead.course, lead.city, lead.language].filter(Boolean).join(', ')}{lead.ageBand === 'minor' && <strong className="font-medium text-[var(--warning)]">, under 18</strong>}</p>
               </div>
               <label className="text-[13px] text-[var(--muted)]">Stage <select className={`${select} ml-1 text-[var(--ink)] font-medium`} value={lead.stage} disabled={busy} onChange={(e) => changeStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}</select></label>
               <label className="text-[13px] text-[var(--muted)]">Follow up <select className={`${select} ml-1 text-[var(--ink)]`} value="now" disabled={busy}

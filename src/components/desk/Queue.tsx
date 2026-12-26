@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons';
 import { CHANNEL, needLabel, STAGE, STAGES } from './format';
 
 export type Filters = { q: string; stage: string; due: string };
-const DUE = [['', 'Up next'], ['reply', 'Waiting'], ['overdue', 'Late'], ['today', 'Today']] as const;
+const DUE = [['', 'Up next'], ['recent', 'Recent'], ['overdue', 'Late'], ['today', 'Today']] as const;
 
 export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading, now }: {
   rows: LeadRow[] | null; filters: Filters; setFilters: (f: Filters) => void; openId: string | null; onOpen: (id: string) => void; more: (() => void) | null; loading: boolean; now: number;
@@ -53,7 +53,7 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
                 </span>
                 <span className="mt-1 flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
                   {l.lastChannel && <><Icon name={l.lastChannel === 'call' ? 'phone' : l.lastChannel} className="size-3.5" /><span className="sr-only">{CHANNEL[l.lastChannel]}, </span></>}
-                  <span className="truncate">{l.course}, {l.language}</span>
+                  <span className="truncate">{l.course === 'Not said yet' ? 'Course not known' : l.course}, {l.language}</span>
                   <span className="ml-auto whitespace-nowrap">{l.ageBand === 'minor' ? 'Under 18' : l.needs === 'closed' ? '' : STAGE[l.stage]}</span>
                 </span>
               </button>

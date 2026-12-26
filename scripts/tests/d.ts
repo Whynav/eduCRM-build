@@ -242,6 +242,8 @@ async function main() {
     assert.equal((await call(`/api/app/leads/${st}`)).timeline.filter((e: any) => e.channel === 'sms')[0].safeText, 'Hostel?');
     await call(`/api/app/consent/${st}`, {}); assert.equal(new URLSearchParams(tw.at(-1)).get('To'), '+919811177715'); assert.equal(new URLSearchParams(tw.at(-1)).get('From'), '+12165009209');
     assert.equal((await call('/api/app/control/channels', {})).ok, true); assert.equal(new URLSearchParams(tw.at(-1)).get('SmsUrl'), 'https://crm.test/api/webhooks/twilio');
+    const rec = (await call('/api/app/leads?due=recent')).rows; assert.ok(rec.findIndex((l: any) => l.id === tan) < 3, 'an answered student stays easy to find');
+    assert.equal(rec.find((l: any) => l.id === tan).needs, 'none');
     twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
     prov.close();
     console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');
