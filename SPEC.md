@@ -146,8 +146,8 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 - [x] C Control: `/team`, `/control`, allocation, devices, networks, alerts, chain check, reports, live cost meter
 
 **Phase 2, one agent**
-- [ ] 2.1 AI panel and off-platform guard
-- [ ] 2.2 Under-18 consent, erasure, judge access
+- [x] 2.1 AI panel and off-platform guard
+- [x] 2.2 Under-18 consent, erasure, judge access
 - [ ] 2.3 Real WhatsApp and email adapters, if keys are available
 - [ ] 2.4 Tests 7 to 14, Hindi labels, visual polish, `docker compose`, README
 

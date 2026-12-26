@@ -1,0 +1,85 @@
+# EduCRM
+
+**Counsellors do the whole admissions job without ever seeing a phone number.**
+
+One CRM for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Every channel lands on one student timeline. Student data opens only on a registered device, on the office network.
+
+Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
+
+- **Live demo:** https://educrm-build.vercel.app (made-up students only; it refuses anyone outside the office)
+- **Security note, one page:** [docs/SECURITY.md](docs/SECURITY.md)
+- **Cost per seat:** [cost/COST.md](cost/COST.md)
+
+## What makes it different
+Other CRMs can hide the number in its field. But a student types "papa ka number nau aath saat…" into the chat, and it sits there for anyone to copy. EduCRM seals numbers and emails **inside messages too**, even ones written in words. The counsellor sees a sealed contact and can still press Call.
+
+## How it works
+```mermaid
+flowchart LR
+  S["Student: call, WhatsApp, SMS, email,<br/>web chat, video, walk-in"] --> W["One gateway"]
+  W --> R["Find and seal every<br/>number and email"]
+  R --> V[("Vault<br/>encrypted, one key per student")]
+  R --> T[("One timeline<br/>safe text only")]
+  C["Office browser<br/>holds a key that can't be exported"] -->|"every request signed"| G{"The gate"}
+  G -->|"1 office network, 2 sign-in, 3 registered device,<br/>4 fresh signature, 5 role and view limit"| T
+  G --> A[("Log<br/>each entry locked to the last")]
+  C -->|"contact id, never the number"| D["Send or call"]
+  D --> V
+  D --> P["Phone, WhatsApp or mail provider"] --> S
+  T -->|"no names, no numbers"| AI["AI summary and draft"]
+```
+All staff data requests pass the same five checks on the server. The screens only show the result.
+
+## What each person gets
+| Who | Where | What |
+|---|---|---|
+| Counsellor | `/desk` | Students in order of urgency, one timeline, one box to write or call, follow-ups, AI summary |
+| Team lead | `/team` | Late replies, load per counsellor, reassign |
+| Manager | `/control` | Blocked attempts, log check, devices, networks, erasure, live cost, admissions funnel |
+| Student | `/apply`, `/chat`, `/walkin` | Can send details in, can't read anything back |
+
+New students go to a counsellor by course, then language, then who has the fewest open.
+
+## What is real and what is simulated
+| Channel | In this build |
+|---|---|
+| Web chat, inquiry form, walk-in | Real |
+| Voice call and video in the browser | Real |
+| WhatsApp, SMS, phone, email | Simulated provider, real gateway. Marked "simulated" on every message |
+| Parent's identity check | Simulated |
+
+The simulator sends a signed event to the same address a real provider would use, so going live means adding a provider, not rebuilding the CRM.
+
+## Run it
+You need Node 22 or newer. No database to install.
+```bash
+npm install
+npm run seed     # makes 60 invented students, prints logins and a bootstrap code
+npm run dev      # http://localhost:3000
+```
+1. Open `/enrol` and enter the bootstrap code to register this browser.
+2. Sign in as `manager@educrm.local` with the password that was printed.
+3. Counsellors sign in as `riya@educrm.local` and others, with the staff password.
+
+Optional: `GEMINI_API_KEY` in `.env.local` turns on AI summaries. Without it, a simple rules-based summary is used and labelled so.
+
+To host it: `npm run setup:live` fills an empty Postgres database and writes the settings to paste into your host.
+
+## Tests
+```bash
+npm test            # sealing numbers, signatures, network rules
+npm run build && npm run test:gate   # the full app, attacked from outside and inside
+```
+The second set tries a stolen login, a copied request, a fake network address, another counsellor's student, the 31st student in an hour, an edited log entry, and a child approving their own consent. Each must fail.
+
+## Code map
+| Folder | Holds |
+|---|---|
+| `src/server/guard` | The gate and the log |
+| `src/server/vault` | Encrypted contacts |
+| `src/server/gateway` | Every channel, in and out |
+| `src/server/consent`, `ai`, `allocation` | Permission, summaries, who gets which student |
+| `contracts` | Database schema, shared types, sealing rules, price list |
+| `scripts/seed.ts` | Invented data |
+
+**Built with** Next.js, TypeScript and Postgres, using Claude, Gemini and Google Antigravity.

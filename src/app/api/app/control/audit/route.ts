@@ -24,7 +24,7 @@ export const GET = guarded(
          LEFT JOIN users u ON u.id = a.actor_id
          LEFT JOIN devices d ON d.id = a.device_id
          ORDER BY a.seq DESC
-         LIMIT 40`
+         LIMIT 200`
       )
     );
 

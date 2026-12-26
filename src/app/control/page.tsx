@@ -33,6 +33,18 @@ const FATAL = new Set<ApiError['error']>([
   'device_pending', 'device_revoked', 'device_mismatch', 'bad_signature', 'role_denied', 'locked',
 ]);
 
+/** One click can make several entries in a row. Every entry stays in the log; the table shows a run on one line. */
+function grouped(rows: AuditRow[]) {
+  const out: { row: AuditRow; from: number; times: number }[] = [];
+  for (const r of rows) {
+    const last = out.at(-1);
+    if (last && r.outcome === 'allowed' && last.row.outcome === 'allowed' && r.leadIds.length === 0 && last.row.leadIds.length === 0
+      && actionText(r.action) === actionText(last.row.action) && r.actorName === last.row.actorName && r.deviceLabel === last.row.deviceLabel) { last.from = r.seq; last.times++; }
+    else out.push({ row: r, from: r.seq, times: 1 });
+  }
+  return out;
+}
+
 export default function ControlPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [fatal, setFatal] = useState<ApiError | null>(null);
@@ -270,11 +282,11 @@ export default function ControlPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
-                {auditRows.slice(0, 15).map((r) => (
+                {grouped(auditRows).slice(0, 15).map(({ row: r, from, times }) => (
                   <tr key={r.seq}>
-                    <td className="py-2 font-mono-tabular">#{r.seq}</td>
+                    <td className="py-2 font-mono-tabular">#{from === r.seq ? r.seq : `${from}–${r.seq}`}</td>
                     <td className="py-2 font-mono-tabular text-[var(--muted)] whitespace-nowrap">{time(r.at)}</td>
-                    <td className="py-2">{actionText(r.action)}</td>
+                    <td className="py-2">{actionText(r.action)}{times > 1 && <span className="text-[var(--muted)]">, {times} times</span>}</td>
                     <td className={`py-2 font-medium ${r.outcome === 'blocked' ? 'text-[var(--blocked)]' : 'text-[var(--action)]'}`}>
                       {r.outcome === 'blocked' ? `Blocked: ${r.reason ? REASON[r.reason] : ''}` : 'Allowed'}
                     </td>
