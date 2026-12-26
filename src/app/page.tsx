@@ -11,7 +11,7 @@ export default function HomePage() {
           <Link href="/login" className={tabIdle}>Staff sign in</Link>
         </div>
       </header>
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-10 lg:gap-16 items-start lg:items-center lg:-mt-14">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] gap-10 lg:gap-16 items-start lg:items-center lg:pt-6">
         <div className="space-y-6">
           <h1 className="text-[34px] sm:text-5xl lg:text-[44px] leading-[1.08] font-semibold tracking-[-0.03em]">
             Help every student.<br />Never see a phone number.
