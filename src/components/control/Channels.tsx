@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { day, time } from '@/components/desk/format';
 
-type Row = { id: string; name: string; real: boolean; last: string | null; missing: string[] };
+type Row = { id: string; name: string; real: boolean; last: string | null; missing: string[]; phone?: boolean };
 
 /** What is truly connected, so nobody has to guess which messages are real. */
 export function Channels() {
@@ -28,7 +28,7 @@ export function Channels() {
             <span className="w-24 font-medium">{r.name}</span>
             <span className={`w-28 font-medium ${r.real ? 'text-[var(--action)]' : 'text-[var(--warning)]'}`}>{r.real ? 'Connected' : r.id === 'relay' || r.id === 'ai' ? 'Not connected' : 'Simulated'}</span>
             <span className="flex-1 min-w-48 text-[var(--muted)]">{r.real ? (r.last ? `Last real message ${day(r.last)}, ${time(r.last)}` : r.id === 'relay' ? 'Calls work across networks' : r.id === 'ai' ? 'Summaries and drafts' : 'No message yet') : <>Missing <span className="font-mono-tabular text-[12px]">{r.missing.join(', ')}</span></>}</span>
-            {r.id === 'sms' && r.real && <button type="button" onClick={() => void connect()} className="h-9 px-3 rounded-[6px] border border-[var(--line)] font-medium hover:bg-[var(--bg)]">Connect phone</button>}
+            {r.phone && <button type="button" onClick={() => void connect()} className="h-9 px-3 rounded-[6px] border border-[var(--line)] font-medium hover:bg-[var(--bg)]">Connect phone</button>}
           </li>
         ))}
       </ul>

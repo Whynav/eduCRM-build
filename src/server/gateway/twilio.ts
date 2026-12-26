@@ -2,17 +2,20 @@ import crypto from 'node:crypto';
 import type { ChannelAdapter } from './adapter.ts';
 import { parseContact, str } from './input.ts';
 
-/** WhatsApp through Twilio's test number: no Meta account needed. Meta's own connection is used first when both are set. */
+/** WhatsApp and SMS through Twilio's test numbers: no Meta account needed. Meta's own connection is used first when both are set. */
 const env = (k: string) => process.env[k]?.trim() || '';
 export const twilioReady = () => Boolean(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && env('TWILIO_WHATSAPP_FROM'));
 
+export const twilioSmsReady = () => Boolean(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && env('TWILIO_SMS_FROM'));
+
 export const twilio: ChannelAdapter = {
-  async send({ toPlaintext, text }) {
+  async send({ route, toPlaintext, text }) {
     try {
-      const sid = env('TWILIO_ACCOUNT_SID');
+      const sid = env('TWILIO_ACCOUNT_SID'), pre = route === 'sms' ? '' : 'whatsapp:';
+      const from = env(route === 'sms' ? 'TWILIO_SMS_FROM' : 'TWILIO_WHATSAPP_FROM').replace(/^whatsapp:|\s/g, '');
       const res = await fetch(`${env('TWILIO_API') || 'https://api.twilio.com'}/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, {
         method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${sid}:${env('TWILIO_AUTH_TOKEN')}`).toString('base64')}` },
-        body: new URLSearchParams({ From: `whatsapp:${env('TWILIO_WHATSAPP_FROM').replace(/^whatsapp:|\s/g, '')}`, To: `whatsapp:${toPlaintext}`, Body: text.slice(0, 1600) }),
+        body: new URLSearchParams({ From: pre + from, To: pre + toPlaintext, Body: text.slice(0, 1600) }),
         signal: AbortSignal.timeout(8000),
       });
       if (res.ok) return { status: 'sent', simulated: false };
@@ -32,9 +35,9 @@ export function twilioSigned(url: string, form: URLSearchParams, header: string 
   return want.length === got.length && crypto.timingSafeEqual(want, got);
 }
 export function readTwilio(form: URLSearchParams) {
-  const f = (k: string, n: number) => str(form.get(k) ?? '', n), from = f('From', 40);
-  const value = from.startsWith('whatsapp:') ? parseContact('phone', from.slice(9)) : null, id = f('MessageSid', 60), files = Number(form.get('NumMedia')) || 0;
-  const text = f('Body', 8000) || (files ? 'Sent a file, kept in WhatsApp.' : '');
+  const f = (k: string, n: number) => str(form.get(k) ?? '', n), from = f('From', 40), wa = from.startsWith('whatsapp:');
+  const value = parseContact('phone', wa ? from.slice(9) : from), id = f('MessageSid', 60), files = Number(form.get('NumMedia')) || 0;
+  const text = f('Body', 8000) || (files ? 'Sent a file, kept in Twilio.' : '');
   // "join ..." is Twilio's own sign-up word, not a student's message.
-  return value && id && text && !/^join [\w-]+$/i.test(text) ? { id, channel: 'whatsapp' as const, kind: 'phone' as const, value, name: f('ProfileName', 80) || undefined, text, at: new Date().toISOString() } : null;
+  return value && id && text && !/^join [\w-]+$/i.test(text) ? { id, channel: wa ? ('whatsapp' as const) : ('sms' as const), collegeNumber: true, kind: 'phone' as const, value, name: f('ProfileName', 80) || undefined, text, at: new Date().toISOString() } : null;
 }

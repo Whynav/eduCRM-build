@@ -225,9 +225,9 @@ async function main() {
     const tw: string[] = [];
     const twilio = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { tw.push(b); r.end('{}'); }); });
     await new Promise<void>((ok) => twilio.listen(0, ok));
-    await start({ PUBLIC_URL: 'https://crm.test', TWILIO_API: `http://127.0.0.1:${(twilio.address() as { port: number }).port}`, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_WHATSAPP_FROM: '+1 415 523 8886' });
-    const twIn = async (id: string, text: string, key = 'tok') => {
-      const f: Record<string, string> = { MessageSid: id, From: 'whatsapp:+919811177714', ProfileName: 'Tanmay Wa', Body: text, NumMedia: '0' };
+    await start({ PUBLIC_URL: 'https://crm.test', TWILIO_API: `http://127.0.0.1:${(twilio.address() as { port: number }).port}`, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_WHATSAPP_FROM: '+1 415 523 8886', TWILIO_SMS_FROM: '+12165009209' });
+    const twIn = async (id: string, text: string, key = 'tok', from = 'whatsapp:+919811177714', name = 'Tanmay Wa') => {
+      const f: Record<string, string> = { MessageSid: id, From: from, ProfileName: name, Body: text, NumMedia: '0' };
       const sig = crypto.createHmac('sha1', key).update(Object.keys(f).sort().reduce((s, k) => s + k + f[k], 'https://crm.test/api/webhooks/twilio')).digest('base64');
       return (await fetch(`${BASE}/api/webhooks/twilio`, { method: 'POST', headers: { 'x-twilio-signature': sig }, body: new URLSearchParams(f) })).status;
     };
@@ -235,6 +235,9 @@ async function main() {
     assert.equal(await twIn('t1', 'BBA fees?'), 200); await twIn('t1', 'BBA fees?');
     const tan = (await lead('Tanmay'))[0].id; assert.equal((await call(`/api/app/leads/${tan}`)).timeline.filter((e: any) => e.channel === 'whatsapp').length, 1);
     await call(`/api/app/consent/${tan}`, {}); assert.equal(new URLSearchParams(tw[0]).get('To'), 'whatsapp:+919811177714'); assert.match(new URLSearchParams(tw[0]).get('Body')!, /https:\/\/crm\.test\/consent\//);
+    await twIn('t2', 'Hostel?', 'tok', '+919811177715', 'Sms Twilio'); const st = (await lead('Sms'))[0].id;
+    assert.equal((await call(`/api/app/leads/${st}`)).timeline.filter((e: any) => e.channel === 'sms')[0].safeText, 'Hostel?');
+    await call(`/api/app/consent/${st}`, {}); assert.equal(new URLSearchParams(tw.at(-1)).get('To'), '+919811177715'); assert.equal(new URLSearchParams(tw.at(-1)).get('From'), '+12165009209');
     twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
     prov.close();
     console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');

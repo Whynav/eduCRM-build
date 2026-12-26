@@ -13,7 +13,10 @@ A real message goes only to someone who wrote to us first on that channel, so te
 
 For a real college: verify its domain, then set `RESEND_FROM`.
 
-## SMS (an Android phone)
+## SMS, quick way (Twilio)
+Uses the trial number Twilio gives you, so no texts of yours are involved. Set `TWILIO_SMS_FROM` to it, then under Phone Numbers, your number, Messaging, set **A message comes in** to `SITE/api/webhooks/twilio`, POST. Texting a foreign number costs international rates, and a trial account can only text numbers you have verified.
+
+## SMS, with an Android phone
 The open-source [SMS Gateway for Android](https://sms-gate.app) turns a phone's own SIM into the college's SMS number.
 
 **Use a spare phone if you can.** The app passes every text the phone gets through its server to ours, bank codes included. We keep only texts from known students, or ones that start with `EDU`, and drop the rest without saving or logging them.

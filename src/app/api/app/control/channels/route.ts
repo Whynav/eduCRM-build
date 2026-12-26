@@ -2,7 +2,7 @@ import { guarded } from '@/server/guard/index.ts';
 import { publicUrl } from '@/server/gateway/adapter.ts';
 import { connectSms, emailReady, smsReady } from '@/server/gateway/channels.ts';
 import { badInput } from '@/server/gateway/input.ts';
-import { twilioReady } from '@/server/gateway/twilio.ts';
+import { twilioReady, twilioSmsReady } from '@/server/gateway/twilio.ts';
 import { whatsappReady } from '@/server/gateway/whatsapp.ts';
 
 /** What is truly connected right now, and when each channel last brought in a real message. No student data. */
@@ -14,7 +14,7 @@ export const GET = guarded({ roles: ['manager'], action: 'control.channels.list'
   return { channels: [
     { id: 'whatsapp', name: 'WhatsApp', real: whatsappReady() || twilioReady(), last: last('whatsapp'), missing: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_WHATSAPP_FROM') },
     { id: 'email', name: 'Email', real: emailReady(), last: last('email'), missing: has('RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET', 'RESEND_INBOX') },
-    { id: 'sms', name: 'SMS', real: smsReady(), last: last('sms'), missing: has('SMS_GATE_USER', 'SMS_GATE_PASSWORD', 'SMS_GATE_SIGNING_KEY') },
+    { id: 'sms', name: 'SMS', real: smsReady() || twilioSmsReady(), phone: smsReady(), last: last('sms'), missing: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_SMS_FROM') },
     { id: 'relay', name: 'Call relay', real: !has('TURN_KEY_ID', 'TURN_KEY_API_TOKEN').length, last: null, missing: has('TURN_KEY_ID', 'TURN_KEY_API_TOKEN') },
     { id: 'ai', name: 'AI', real: !has('GEMINI_API_KEY').length, last: null, missing: has('GEMINI_API_KEY') },
   ] };
