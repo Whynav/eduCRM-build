@@ -162,11 +162,10 @@ export async function apiFetch<T>(
 }
 
 /** Signs in with this device's key. With no key the request goes unsigned: the server must refuse it and log the attempt. */
-export async function signIn(email: string, password: string): Promise<void> {
+export async function signIn(email: string, password: string): Promise<string> {
   const body = { email, password };
   if (getStoredDeviceId() && (await getStoredKeyPair())) {
-    await apiFetch('/api/auth/login', { method: 'POST', body });
-    return;
+    return (await apiFetch<{ user: { role: string } }>('/api/auth/login', { method: 'POST', body })).user.role;
   }
   const res = await fetch('/api/auth/login', { method: 'POST', body: JSON.stringify(body), cache: 'no-store' });
   const data = (await res.json()) as ApiError;

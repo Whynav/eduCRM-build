@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { StaffNav } from '@/components/control/ControlNav';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { CallRoom } from '@/components/call/CallRoom';
@@ -145,7 +145,7 @@ export default function DeskPage() {
   const select = 'h-10 px-2 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-[13px]';
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
-      <PerimeterStrip me={me}>{me.user.role === 'manager' && <Link href="/simulator" className="h-9 px-3 inline-flex items-center rounded-[6px] text-white/80 hover:bg-white/10">Simulator</Link>}</PerimeterStrip>
+      <PerimeterStrip me={me}>{me.user.role !== 'counsellor' && <StaffNav role={me.user.role} active="desk" />}</PerimeterStrip>
       <div className="flex-1 min-h-0 grid md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)_288px] xl:grid-cols-[320px_minmax(0,1fr)_320px]">
         <div className={`min-h-0 ${openId ? 'hidden md:block' : ''}`}>
           <Queue rows={rows} filters={filters} setFilters={setFilters} openId={openId} onOpen={(id) => void openLead(id)} more={cursor ? () => void loadQueue(cursor) : null} loading={loading} now={now} />

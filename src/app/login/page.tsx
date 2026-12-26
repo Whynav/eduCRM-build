@@ -23,8 +23,8 @@ export default function LoginPage() {
     setMessage('');
     try {
       // Sent even from an unregistered browser, so the attempt is refused and logged by the server.
-      await signIn(email.trim(), password);
-      router.push('/desk');
+      const role = await signIn(email.trim(), password);
+      router.push(role === 'manager' ? '/control' : role === 'team_lead' ? '/team' : '/desk');
     } catch (err) {
       setStatus('error');
       setMessage(err instanceof Error ? err.message : 'Sign in failed.');
