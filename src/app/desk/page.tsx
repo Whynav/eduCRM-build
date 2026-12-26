@@ -4,6 +4,7 @@ import { StaffNav } from '@/components/control/ControlNav';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { CallRoom } from '@/components/call/CallRoom';
+import { AiPanel } from '@/components/ai/AiPanel';
 import { AfterCall } from '@/components/desk/AfterCall';
 import { Composer } from '@/components/desk/Composer';
 import { followUps, day, STAGE, STAGES, time } from '@/components/desk/format';
@@ -177,7 +178,21 @@ export default function DeskPage() {
               <div className="flex flex-col items-start gap-1.5">{open.contacts.map((c) => <SealedContact key={c.id} contact={c} active={c.id === to?.id} disabled={actions.disabled} onPick={actions.onPick} onCall={actions.onCall} />)}</div>
               <p className="text-[13px] text-[var(--muted)]">Sealed. Write or call without seeing the number.</p>
             </section>
-            {open.ai && <section className="space-y-2"><h2 className="text-[13px] font-semibold">Summary by AI</h2><p className="whitespace-pre-line">{open.ai.summary}</p><p><span className="text-[var(--muted)]">Next:</span> {open.ai.nextAction}</p></section>}
+            <AiPanel
+              key={open.lead.id}
+              leadId={open.lead.id}
+              initial={open.ai}
+              onError={fail}
+              onUseDraft={(draft) => {
+                const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+                if (!el) return;
+                const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+                setter?.call(el, draft);
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.focus();
+                setToast({ text: 'Draft placed in message box. Review before sending.' });
+              }}
+            />
             <section className="space-y-1.5 text-[13px]">
               <h2 className="font-semibold">Details</h2>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 [&>dt]:text-[var(--muted)]">
