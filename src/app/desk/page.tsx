@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { CallRoom } from '@/components/call/CallRoom';
 import { AiPanel } from '@/components/ai/AiPanel';
+import { ConsentAction } from '@/components/consent/ConsentAction';
 import { AfterCall } from '@/components/desk/AfterCall';
 import { Composer } from '@/components/desk/Composer';
 import { followUps, day, STAGE, STAGES, time } from '@/components/desk/format';
@@ -166,6 +167,22 @@ export default function DeskPage() {
                 <option value="now">{lead.nextActionAt ? `${day(lead.nextActionAt)}, ${time(lead.nextActionAt)}` : 'Not set'}</option>{followUps().map((f) => <option key={f.label} value={f.at}>{f.label}</option>)}{lead.nextActionAt && <option value="">Clear</option>}</select></label>
             </div>
             <Timeline events={open.timeline} contacts={open.contacts} actions={actions} />
+            {blocked && lead.consent !== 'given' && (
+              <div className="px-4 sm:px-6 pt-2 bg-[var(--surface)] border-t border-[var(--line)]">
+                <div className="max-w-[720px] mx-auto">
+                  <ConsentAction
+                    leadId={lead.id}
+                    ageBand={lead.ageBand}
+                    consent={lead.consent}
+                    onError={fail}
+                    onDone={(msg) => {
+                      setToast({ text: msg });
+                      void openLead(lead.id);
+                    }}
+                  />
+                </div>
+              </div>
+            )}
             <Composer to={to} options={options} busy={busy} onSend={send} onCall={(r, v) => to && call(to, r, v)} onNote={(note) => save({ note }, 'Note saved.')} />
           </> : <div className="flex-1 grid place-items-center text-[var(--muted)]" role="status">{openId ? 'Opening' : 'Choose a student to begin'}</div>}
         </main>
