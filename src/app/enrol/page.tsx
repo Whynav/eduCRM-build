@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ensureDeviceKeyPair, setStoredDeviceId } from '@/client/api';
+import { btnPrimary, field, panel } from '@/components/ui';
 
 export default function EnrolPage() {
   const [code, setCode] = useState('');
@@ -43,67 +44,64 @@ export default function EnrolPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-6 space-y-4">
+    <main className="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-[var(--bg)]">
+      <div className={`${panel} w-full max-w-md p-6 sm:p-8 space-y-5`}>
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-[var(--ink)]">Register this device</h1>
-          <p className="text-sm text-[var(--muted)]">
+          <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">Register this device</h1>
+          <p className="text-[14px] text-[var(--muted)]">
             This browser gets its own key, which can’t be copied to another device.
           </p>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">One-time code</span>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <label className="block space-y-2 text-[14px]">
+            <span className="font-medium">One-time code</span>
             <input
               type="text"
               required
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="From your manager"
-              className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm font-mono-tabular"
+              className={`${field} w-full h-11 tabular-nums`}
             />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--muted)]">Name for this device</span>
+          <label className="block space-y-2 text-[14px]">
+            <span className="font-medium">Name for this device</span>
             <input
               type="text"
               required
               placeholder="Front desk laptop"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-sm"
+              className={`${field} w-full h-11`}
             />
           </label>
-          <button
-            type="submit"
-            disabled={status === 'working'}
-            className="w-full h-10 rounded-[6px] bg-[var(--action)] text-white text-sm font-medium disabled:opacity-60"
-          >
+          <button type="submit" disabled={status === 'working'} className={`${btnPrimary} w-full h-11`}>
             {status === 'working' ? 'Registering' : 'Register device'}
           </button>
         </form>
 
         {message && (
           <div
-            className={`p-3 rounded-[6px] border text-sm ${
+            role="status"
+            className={`px-4 py-3 rounded-[var(--r-block)] text-[14px] ${
               status === 'error'
-                ? 'border-[var(--blocked)] text-[var(--blocked)]'
-                : 'border-[var(--action)] text-[var(--ink)]'
+                ? 'bg-[var(--blocked-bg)] text-[var(--blocked)]'
+                : 'bg-[var(--bg)] text-[var(--ink)]'
             }`}
           >
             <p>{message}</p>
             {deviceId && (
-              <p className="mt-1 text-xs text-[var(--muted)] font-mono-tabular">Device {deviceId.slice(0, 8)}</p>
+              <p className="mt-1 text-[13px] text-[var(--muted)] tabular-nums">Device {deviceId.slice(0, 8)}</p>
             )}
           </div>
         )}
 
-        <div className="pt-2 border-t border-[var(--line)] flex justify-between text-sm">
-          <Link href="/login" className="text-[var(--action)] font-medium">
+        <div className="pt-4 border-t border-[var(--line)] flex justify-between text-[14px]">
+          <Link href="/login" className="font-medium underline underline-offset-2">
             Go to sign in
           </Link>
-          <Link href="/" className="text-[var(--muted)]">
+          <Link href="/" className="text-[var(--muted)] hover:text-[var(--ink)]">
             Home
           </Link>
         </div>

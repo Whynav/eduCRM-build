@@ -6,6 +6,8 @@ import { alertText, alertTitle } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { STAGE, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
+import { Icon } from '@/components/icons';
+import { field, panel } from '@/components/ui';
 import type { Alert, ApiError, Stage } from '@contracts/edu-crm';
 
 type TeamCounsellor = {
@@ -99,7 +101,13 @@ export default function TeamPage() {
   }
 
   if (fatal) return <Refusal error={fatal} />;
-  if (!me) return <main className="min-h-dvh grid place-items-center text-[var(--muted)]" role="status">Checking network, device and sign-in</main>;
+  if (!me) {
+    return (
+      <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--muted)]" role="status">
+        Checking network, device and sign-in
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg)]">
@@ -107,93 +115,128 @@ export default function TeamPage() {
         <StaffNav role={me.user.role} active="team" />
       </PerimeterStrip>
 
-      <main className="relative flex-1 max-w-6xl w-full mx-auto p-6 space-y-6">
+      <main className="relative flex-1 max-w-6xl w-full mx-auto px-4 lg:px-6 py-4 space-y-4">
         <Watermark me={me} />
 
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">Team</h1>
-            <p className="text-[13px] text-[var(--muted)]">Who is waiting too long, and who has room to help.</p>
+            <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">Team</h1>
+            <p className="text-[14px] text-[var(--muted)]">Who is waiting too long, and who has room to help.</p>
           </div>
           {notice && (
-            <p className={`text-[13px] font-medium ${notice.bad ? 'text-[var(--blocked)]' : 'text-[var(--action)]'}`}>
+            <p
+              role="status"
+              className={`px-4 py-2 rounded-full text-[13px] font-medium ${
+                notice.bad ? 'bg-[var(--blocked-bg)] text-[var(--blocked)]' : 'bg-[var(--surface)] shadow-[var(--shadow-panel)] text-[var(--ink)]'
+              }`}
+            >
               {notice.text}
             </p>
           )}
         </div>
 
-        {/* Overdue queue */}
-        <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-3">
-          <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
-            <h2 className="text-[15px] font-semibold">Overdue students</h2>
-            <span className="text-[12px] font-mono-tabular text-[var(--muted)]">{overdue.length} shown</span>
+        {/* Overdue students */}
+        <section className={`${panel} p-6 space-y-4`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[18px] leading-[28px] font-semibold">Overdue students</h2>
+            <span className="text-[13px] tabular-nums text-[var(--muted)]">{overdue.length} shown</span>
           </div>
 
           {overdue.length === 0 ? (
-            <p className="text-[13px] text-[var(--muted)]">No overdue students right now.</p>
+            <p className="text-[14px] text-[var(--muted)]">No overdue students right now.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px] border-collapse">
-                <thead>
-                  <tr className="text-left text-[var(--muted)] border-b border-[var(--line)]">
-                    <th className="py-2 font-medium">Student</th>
-                    <th className="py-2 font-medium">Course</th>
-                    <th className="py-2 font-medium">Stage</th>
-                    <th className="py-2 font-medium">Due</th>
-                    <th className="py-2 font-medium">Assigned to</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--line)]">
-                  {overdue.map((l) => (
-                    <tr key={l.id}>
-                      <td className="py-2 font-medium">{l.displayName}</td>
-                      <td className="py-2 text-[var(--muted)]">{l.course} · {l.language}</td>
-                      <td className="py-2 text-[var(--muted)]">{STAGE[l.stage]}</td>
-                      <td className="py-2 font-mono-tabular text-[var(--blocked)] whitespace-nowrap">
-                        {l.dueAt ? `${day(l.dueAt)}, ${time(l.dueAt)}` : '—'}
-                      </td>
-                      <td className="py-2">
-                        <select
-                          aria-label={`Assign ${l.displayName}`}
-                          value={l.ownerId ?? ''}
-                          disabled={busy}
-                          onChange={(e) => void reassign(l.id, e.target.value)}
-                          className="h-10 px-2 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-[13px]"
-                        >
-                          {counsellors.map((c) => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                          ))}
-                        </select>
-                      </td>
+            <>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-[14px] border-collapse">
+                  <thead>
+                    <tr className="text-left text-[13px] text-[var(--muted)] border-b border-[var(--line)] [&>th]:py-2 [&>th]:pr-3 [&>th]:font-normal">
+                      <th>Student</th>
+                      <th>Course</th>
+                      <th>Stage</th>
+                      <th>Due</th>
+                      <th>Assigned to</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--line)]">
+                    {overdue.map((l) => (
+                      <tr key={l.id} className="[&>td]:py-3 [&>td]:pr-3">
+                        <td className="font-semibold">{l.displayName}</td>
+                        <td className="text-[var(--muted)]">{l.course}, {l.language}</td>
+                        <td className="text-[var(--muted)]">{STAGE[l.stage]}</td>
+                        <td className="tabular-nums font-semibold whitespace-nowrap">
+                          {l.dueAt ? `${day(l.dueAt)}, ${time(l.dueAt)}` : '—'}
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`Assign ${l.displayName}`}
+                            value={l.ownerId ?? ''}
+                            disabled={busy}
+                            onChange={(e) => void reassign(l.id, e.target.value)}
+                            className={field}
+                          >
+                            {counsellors.map((c) => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="md:hidden divide-y divide-[var(--line)]">
+                {overdue.map((l) => (
+                  <li key={l.id} className="py-4 space-y-2 text-[14px]">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold">{l.displayName}</span>
+                      <span className="text-[13px] tabular-nums font-semibold whitespace-nowrap">
+                        {l.dueAt ? `${day(l.dueAt)}, ${time(l.dueAt)}` : '—'}
+                      </span>
+                    </div>
+                    <p className="text-[13px] text-[var(--muted)]">{l.course}, {l.language}, {STAGE[l.stage]}</p>
+                    <label className="block space-y-1 text-[13px] text-[var(--muted)]">
+                      <span>Assigned to</span>
+                      <select
+                        aria-label={`Assign ${l.displayName}`}
+                        value={l.ownerId ?? ''}
+                        disabled={busy}
+                        onChange={(e) => void reassign(l.id, e.target.value)}
+                        className={`${field} w-full`}
+                      >
+                        {counsellors.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
 
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-2 gap-4">
           {/* Load per counsellor */}
-          <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-3">
-            <h2 className="text-[15px] font-semibold border-b border-[var(--line)] pb-3">Load per counsellor</h2>
+          <section className={`${panel} p-6 space-y-4`}>
+            <h2 className="text-[18px] leading-[28px] font-semibold">Load per counsellor</h2>
             {counsellors.length === 0 ? (
-              <p className="text-[13px] text-[var(--muted)]">No active counsellors in this team.</p>
+              <p className="text-[14px] text-[var(--muted)]">No active counsellors in this team.</p>
             ) : (
-              <table className="w-full text-[13px] border-collapse">
+              <table className="w-full text-[14px] border-collapse">
                 <thead>
-                  <tr className="text-left text-[var(--muted)] border-b border-[var(--line)]">
-                    <th className="py-1.5 font-medium">Counsellor</th>
-                    <th className="py-1.5 font-medium text-right">Open</th>
-                    <th className="py-1.5 font-medium text-right">Overdue</th>
+                  <tr className="text-left text-[13px] text-[var(--muted)] border-b border-[var(--line)] [&>th]:py-2 [&>th]:font-normal">
+                    <th>Counsellor</th>
+                    <th className="text-right">Open</th>
+                    <th className="text-right">Overdue</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
                   {counsellors.map((c) => (
                     <tr key={c.id}>
-                      <td className="py-2 font-medium">{c.name}</td>
-                      <td className="py-2 text-right font-mono-tabular">{c.openLeads}</td>
-                      <td className={`py-2 text-right font-mono-tabular ${c.overdue > 0 ? 'text-[var(--blocked)] font-medium' : 'text-[var(--muted)]'}`}>
+                      <td className="py-3 font-semibold">{c.name}</td>
+                      <td className="py-3 text-right tabular-nums">{c.openLeads}</td>
+                      <td className={`py-3 text-right tabular-nums ${c.overdue > 0 ? 'font-semibold text-[var(--ink)]' : 'text-[var(--muted)]'}`}>
                         {c.overdue}
                       </td>
                     </tr>
@@ -204,23 +247,31 @@ export default function TeamPage() {
           </section>
 
           {/* Team alerts */}
-          <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-5 space-y-3">
-            <h2 className="text-[15px] font-semibold border-b border-[var(--line)] pb-3">Team alerts</h2>
+          <section className={`${panel} p-6 space-y-4`}>
+            <h2 className="text-[18px] leading-[28px] font-semibold">Team alerts</h2>
             {alerts.length === 0 ? (
-              <p className="text-[13px] text-[var(--muted)]">No open team alerts.</p>
+              <p className="text-[14px] text-[var(--muted)]">No open team alerts.</p>
             ) : (
               <ul className="divide-y divide-[var(--line)]">
                 {alerts.map((a) => (
-                  <li key={a.id} className="py-2.5 text-[13px] space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={a.severity === 'critical' ? 'text-[var(--blocked)] font-medium' : 'text-[var(--warning)] font-medium'}>
-                        {alertTitle(a.kind)}
-                      </span>
-                      <span className="font-mono-tabular text-[12px] text-[var(--muted)]">
-                        {a.hits > 1 ? `${a.hits} hits` : '1 hit'}
-                      </span>
+                  <li key={a.id} className="py-3 flex items-start gap-3 text-[14px]">
+                    <Icon
+                      name="lock"
+                      className={`size-4 mt-1 ${a.severity === 'critical' ? 'text-[var(--blocked)]' : 'text-[var(--muted)]'}`}
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className={a.severity === 'critical' ? 'font-semibold text-[var(--blocked)]' : 'font-semibold text-[var(--ink)]'}>
+                          {alertTitle(a.kind)}
+                        </span>
+                        <span className="tabular-nums text-[13px] text-[var(--muted)]">
+                          {a.hits > 1 ? `${a.hits} hits` : '1 hit'}
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-[var(--muted)]">
+                        {alertText(a.kind, a.message)}{a.userName ? `, ${a.userName}` : ''}
+                      </p>
                     </div>
-                    <p>{alertText(a.kind, a.message)}{a.userName ? `. Account: ${a.userName}` : ''}</p>
                   </li>
                 ))}
               </ul>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/client/api';
+import { btnDanger, btnPrimary, btnSecondary, panel } from '@/components/ui';
 
 export interface CallRoomProps {
   mode: 'host' | 'guest';
@@ -79,7 +80,6 @@ export function CallRoom({ mode, kind, roomId, token, autoStart, onEnded }: Call
         if (conn.connectionState === 'connected') setStatus('connected');
         if (conn.connectionState === 'failed') { setError('The connection dropped. Start a new call.'); void request({ action: 'end' }).catch(() => undefined); close('error'); }
       };
-      // Signals go out one at a time, so an address never arrives before the offer or answer it belongs to.
       let queue: Promise<unknown> = Promise.resolve();
       const post = (body: object) => (queue = queue.then(() => request(body)));
       conn.onicecandidate = (e) => { if (e.candidate) void post({ ice: e.candidate.toJSON() }).catch(() => undefined); };
@@ -128,28 +128,41 @@ export function CallRoom({ mode, kind, roomId, token, autoStart, onEnded }: Call
   }
 
   const text = { idle: 'Ready', waiting: mode === 'host' ? 'Waiting for the student to tap the link' : 'Connecting', connected: 'Connected', ended: 'Call ended', error: 'Call failed' }[status];
-  const button = 'h-10 px-4 rounded-[6px] text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.97]';
   return (
-    <section aria-label={kind === 'video' ? 'Video call' : 'Browser call'} className="bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-4 space-y-3">
-      <div className="flex items-center justify-between text-sm">
-        <span role="status" className="font-medium">{text}</span>
-        <span className="font-mono-tabular text-[var(--muted)]">{clock(seconds)}</span>
+    <section aria-label={kind === 'video' ? 'Video call' : 'Browser call'} className={`${panel} p-5 space-y-3`}>
+      <div className="flex items-center justify-between text-[14px]">
+        <span role="status" className="font-semibold">{text}</span>
+        <span className="tabular-nums text-[var(--muted)]">{clock(seconds)}</span>
       </div>
       {kind === 'video' ? (
-        <div className="relative aspect-video bg-[var(--ink)] rounded-[4px] overflow-hidden">
+        <div className="relative aspect-video bg-[var(--ink)] rounded-[var(--r-block)] overflow-hidden">
           <video ref={remoteVideo} autoPlay playsInline className="w-full h-full object-cover" />
-          <video ref={localVideo} autoPlay muted playsInline className="absolute bottom-2 right-2 w-1/4 rounded-[4px] border border-white/40" />
+          <video ref={localVideo} autoPlay muted playsInline className="absolute bottom-2 right-2 w-1/4 rounded-[var(--r-block)] border border-white/40" />
         </div>
       ) : <audio ref={remoteAudio} autoPlay />}
-      {error && <p role="alert" className="text-sm text-[var(--blocked)]">{error}</p>}
-      <div className="flex gap-2">
-        {(status === 'idle' || status === 'error') && <button type="button" onClick={() => void start()} className={`${button} bg-[var(--action)] text-white`}>{mode === 'host' ? 'Start call' : 'Join call'}</button>}
-        {(status === 'waiting' || status === 'connected') && <>
-          <button type="button" onClick={() => void hangUp()} className={`${button} bg-[var(--blocked)] text-white`}>End call</button>
-          {status === 'connected' && <button type="button" onClick={toggleMute} aria-pressed={muted} className={`${button} border border-[var(--line)]`}>{muted ? 'Unmute' : 'Mute'}</button>}
-        </>}
+      {error && <p role="alert" className="text-[14px] text-[var(--blocked)]">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        {(status === 'idle' || status === 'error') && (
+          <button type="button" onClick={() => void start()} className={`${btnPrimary} h-11 px-5`}>
+            {mode === 'host' ? 'Start call' : 'Join call'}
+          </button>
+        )}
+        {(status === 'waiting' || status === 'connected') && (
+          <>
+            <button type="button" onClick={() => void hangUp()} className={`${btnDanger} h-11 px-5`}>End call</button>
+            {status === 'connected' && (
+              <button type="button" onClick={toggleMute} aria-pressed={muted} className={`${btnSecondary} h-11 px-5`}>
+                {muted ? 'Unmute' : 'Mute'}
+              </button>
+            )}
+          </>
+        )}
       </div>
-      {relay !== null && <p className="text-xs text-[var(--muted)]">{relay ? 'Private relay: neither side can see the other’s address.' : 'Direct connection: no relay is set up on this server.'}</p>}
+      {relay !== null && (
+        <p className="text-[13px] text-[var(--muted)]">
+          {relay ? 'Private relay: neither side can see the other’s address.' : 'Direct connection: no relay is set up on this server.'}
+        </p>
+      )}
     </section>
   );
 }

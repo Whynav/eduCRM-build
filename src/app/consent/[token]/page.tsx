@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ageBandFrom } from '@/server/gateway/age';
+import { btnDanger, btnPrimary, field, panel } from '@/components/ui';
 
 export default function ConsentPage() {
   const params = useParams<{ token: string }>();
@@ -78,64 +79,62 @@ export default function ConsentPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-[var(--bg)]">
-      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[6px] p-6 space-y-4">
+    <main className="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-[var(--bg)]">
+      <div className={`${panel} w-full max-w-md p-6 sm:p-8 space-y-5`}>
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">
+          <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">
             {role === 'parent' ? 'Parent or guardian consent' : 'Age and contact consent'}
           </h1>
-          <p className="text-[13px] text-[var(--muted)]">
+          <p className="text-[14px] text-[var(--muted)]">
             We keep only whether you are 18 or over, never your date of birth. This is a test build, so identity is not checked.
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-[6px] border border-[var(--blocked)] text-[13px] text-[var(--blocked)]">
+          <div role="alert" className="px-4 py-3 rounded-[var(--r-block)] bg-[var(--blocked-bg)] text-[14px] text-[var(--blocked)]">
             {error}
           </div>
         )}
 
         {done ? (
-          <div className="space-y-3 text-[13px]">
-            <p className="p-3 rounded-[6px] border border-[var(--action)]">{done.message}</p>
-          </div>
+          <p role="status" className="px-4 py-3 rounded-[var(--r-block)] bg-[var(--bg)] text-[14px]">{done.message}</p>
         ) : role ? (
-          <form onSubmit={submit} className="space-y-3 text-[13px]">
+          <form onSubmit={submit} className="space-y-4 text-[14px]">
             {role === 'student' && (
-              <label className="block space-y-1">
-                <span className="font-medium text-[var(--muted)]">Date of birth</span>
+              <label className="block space-y-2">
+                <span className="font-medium">Date of birth</span>
                 <input
                   type="date"
                   required
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] font-mono-tabular"
+                  className={`${field} w-full h-11 text-[16px] tabular-nums`}
                 />
               </label>
             )}
 
             {isMinor ? (
-              <div className="space-y-3 p-3 rounded-[6px] border border-[var(--warning)] bg-[var(--bg)]">
-                <p className="text-[var(--warning)] font-medium">
+              <div className="space-y-3 p-4 rounded-[var(--r-block)] bg-[var(--bg)]">
+                <p className="font-semibold text-[var(--ink)]">
                   Under 18: a parent or guardian must confirm consent before we contact you.
                 </p>
-                <label className="block space-y-1">
-                  <span className="font-medium text-[var(--muted)]">Parent phone number</span>
+                <label className="block space-y-2">
+                  <span className="font-medium">Parent phone number</span>
                   <input
                     required
                     value={parentPhone}
                     onChange={(e) => setParentPhone(e.target.value)}
-                    className="w-full h-10 px-3 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] font-mono-tabular"
+                    className={`${field} w-full h-11 text-[16px] tabular-nums`}
                   />
                 </label>
               </div>
             ) : (
-              <label className="flex items-start gap-2.5 p-3 rounded-[6px] border border-[var(--line)] bg-[var(--bg)]">
+              <label className="flex items-start gap-3 p-4 rounded-[var(--r-block)] bg-[var(--bg)]">
                 <input
                   type="checkbox"
                   checked={agree}
                   onChange={(e) => setAgree(e.target.checked)}
-                  className="mt-0.5 size-4"
+                  className="mt-0.5 size-5 accent-[var(--action)] shrink-0"
                 />
                 <span>
                   {role === 'parent'
@@ -146,25 +145,16 @@ export default function ConsentPage() {
             )}
 
             <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full h-10 rounded-[6px] bg-[var(--action)] text-white font-medium disabled:opacity-50"
-              >
+              <button type="submit" disabled={busy} className={`${btnPrimary} w-full h-11`}>
                 {busy ? 'Saving...' : isMinor ? 'Send link to parent' : 'Save consent'}
               </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void withdraw()}
-                className="w-full h-10 rounded-[6px] border border-[var(--blocked)] text-[var(--blocked)] font-medium"
-              >
+              <button type="button" disabled={busy} onClick={() => void withdraw()} className={`${btnDanger} w-full h-11`}>
                 {role === 'parent' ? 'No, do not contact us' : 'Stop contacting me'}
               </button>
             </div>
           </form>
         ) : !error ? (
-          <p className="text-[13px] text-[var(--muted)]">Checking link...</p>
+          <p className="text-[14px] text-[var(--muted)]">Checking link...</p>
         ) : null}
       </div>
     </main>
