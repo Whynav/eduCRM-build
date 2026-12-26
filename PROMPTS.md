@@ -10,7 +10,7 @@ Start a new conversation for each prompt. Commit before starting the next.
 **Done.** Reviewed and hardened by Claude.
 
 ## 3. Three agents at once
-Each agent works in its **own worktree and branch** (`phase1-a`, `phase1-b`, `phase1-c`), because the local database and dev server allow only one process per folder. In a new worktree run `npm install` and `npm run seed` first, and use port 3001, 3002 or 3003.
+Each agent works in its **own worktree and branch** (`phase1-a`, `phase1-b`, `phase1-c`), because the local database and dev server allow only one process per folder. If only one agent runs, a plain branch in the main folder is fine. In a new worktree run `npm install` and `npm run seed` first, and use port 3001, 3002 or 3003.
 
 Rules for all three:
 - Read AGENTS.md, SPEC.md and STATE.md, then plan.
@@ -20,6 +20,8 @@ Rules for all three:
 - Commit and push your branch. **Do not merge.** Report what works, what doesn't and screenshots.
 
 ### Part A, Gateway (branch `phase1-a`)
+**Done and merged.**
+
 Folders: `src/server/gateway/`, `src/app/api/webhooks/`, `src/app/api/public/`, `src/app/api/app/dispatch/`, `src/app/api/app/routes/`, `src/app/api/app/rooms/`, `src/app/simulator/`, `src/app/apply/`, `src/app/walkin/`, `src/app/chat/`, `src/app/join/`, `src/components/call/`
 
 Every inbound event goes: verify signature, drop duplicates, match student, seal contacts, redact, append to timeline. Use `sealContact`, `openContact` and `sealText` from src/server/vault/. Contacts found inside a message become new sealed contacts on that student. Build `chooseRoute()` from contracts/rates.json, and one WebRTC component for browser calls (camera off) and video, with polled signalling through call_rooms. Block outreach to under-18s without consent. Prove acceptance tests 7, 9, 12 and 13.
@@ -32,7 +34,7 @@ Rebuild `/desk` to the Design and Ease of use sections. The current page only pr
 ### Part C, Control (branch `phase1-c`)
 Folders: `src/app/team/`, `src/app/control/`, `src/components/control/`, `src/app/api/app/team/`, `src/app/api/app/control/`, `src/server/allocation/`
 
-The manager sees a blocked attempt within 3 seconds by polling, with the `hits` count. Add: approve and revoke devices, create one-time enrolment codes, office networks (warn before removing the one you are using), audit list with a chain check that names the first broken row, funnel and counsellor reports, reassign, and the cost meter from cost_inr plus contracts/rates.json. Export `assignLead(tx, leadId)` from src/server/allocation/ for the gateway. Prove test 14, and that a counsellor gets `role_denied` on every control path.
+The manager sees a blocked attempt within 3 seconds by polling (use `quiet: true`), with the `hits` count. Add: approve and revoke devices, create one-time enrolment codes, office networks (warn before removing the one you are using), audit list with a chain check that names the first broken row, funnel and counsellor reports, reassign, and the cost meter from cost_inr plus contracts/rates.json. Export `assignLead(tx, leadId)` from src/server/allocation/ for the gateway. It replaces the simple owner choice in `createLead()` in src/server/gateway/inbound.ts; Claude will connect it at merge. Prove test 14, and that a counsellor gets `role_denied` on every control path.
 
 ## 4. Join up, AI, consent (one agent)
 > Read AGENTS.md, SPEC.md and STATE.md. The three branches are already merged. Connect the gateway to allocation, then do 2.1 and 2.2. AI receives safe_text only. Prove acceptance tests 8, 10, 11 and 12.

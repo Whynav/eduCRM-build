@@ -138,7 +138,13 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         costInr: Number(e.cost_inr),
         actorName: e.actor_name,
         occurredAt: new Date(e.occurred_at).toISOString(),
-        meta: e.meta ?? {},
+        // Only the contract's fields: internal ids and join links stay on the server.
+        meta: {
+          ...(e.meta?.durationSec !== undefined ? { durationSec: e.meta.durationSec } : {}),
+          ...(e.meta?.subject ? { subject: e.meta.subject } : {}),
+          ...(e.meta?.simulated ? { simulated: true } : {}),
+          ...(e.meta?.unverified ? { unverified: true } : {}),
+        },
       }));
 
       const aiRow = aiRes.rows[0];

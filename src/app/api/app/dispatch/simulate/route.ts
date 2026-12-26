@@ -1,0 +1,26 @@
+import crypto from 'node:crypto';
+import { guarded } from '@/server/guard/index.ts';
+import { isChannel, receiveWebhook } from '@/server/gateway/inbound.ts';
+import { badInput, parseContact, parseObject, str } from '@/server/gateway/input.ts';
+import { signWebhookBody } from '@/server/gateway/signature.ts';
+import type { InboundEvent } from '@contracts/edu-crm.ts';
+
+/** Signs an event the way a provider would and sends it through the same door, in this request's transaction. */
+export const POST = guarded({ roles: ['manager'], action: 'simulator.send' }, async (ctx) => {
+  const b = parseObject(ctx.bodyText) ?? {};
+  const kind = b.kind === 'email' ? 'email' : 'phone';
+  const value = parseContact(kind, str(b.value, 200));
+  const text = str(b.text, 8000);
+  if (!isChannel(b.channel) || !text) return badInput('Choose a channel and write a message.');
+  if (!value) return badInput(kind === 'email' ? 'Enter a valid email.' : 'Enter a 10-digit mobile number.');
+
+  const event: InboundEvent = {
+    providerEventId: `sim-${crypto.randomUUID()}`, channel: b.channel, from: { kind, value }, name: str(b.name, 80) || undefined, text,
+    occurredAt: new Date().toISOString(),
+    meta: { simulated: true, durationSec: Number(b.durationSec) || undefined, subject: str(b.subject, 200) || undefined },
+  };
+  const raw = JSON.stringify(event);
+  const result = await ctx.asOwner((tx) => receiveWebhook(tx, event.channel, raw, signWebhookBody(raw)));
+  if ('error' in result) return badInput('The gateway refused this event.');
+  return { ok: true, status: result.status, providerEventId: event.providerEventId };
+});

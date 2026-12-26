@@ -66,7 +66,7 @@ Same phone or email joins the same timeline. Families share phones, so if the na
 | Email | Real when a provider key is set, otherwise simulated |
 | Phone call, SMS | Simulated provider, real gateway |
 
-Browser calls use relay-only connections so neither side sees the other's IP address. Relay credentials come from Cloudflare TURN when keys are set; without them, local testing uses a direct connection and says so. A missing key must never break the app.
+Browser calls use relay-only connections so neither side sees the other's IP address. Relay credentials come from Cloudflare TURN when keys are set; without them, the call uses a direct connection and says so. A missing key must never break the app.
 
 The simulator is a manager-only page. It signs and posts `InboundEvent` to the same webhook a real provider would use. Outbound goes through one `ChannelAdapter` interface; the simulated adapter records what it would send, with the number masked.
 
@@ -77,7 +77,7 @@ The simulator is a manager-only page. It signs and posts `InboundEvent` to the s
 
 ## Under-18s and consent
 - The form asks date of birth, stores only the age band, and shows an itemised notice in English and Hindi.
-- Under 18 or unknown: all outreach is blocked except a consent request to the parent. Parent verification is simulated in this build and labelled so.
+- Anyone without recorded consent can't be contacted. Under 18 or unknown: all outreach is blocked except a consent request to the parent. Parent verification is simulated in this build and labelled so.
 - **No lead scoring for anyone.** Behavioural monitoring of children is banned, and many applicants are 17.
 - Erasure request: the student is hidden from staff at once. The vault key and text are destroyed after the retention date (at least one year, Rule 8(3)). The audit chain still verifies.
 
@@ -113,9 +113,9 @@ Security must cost the counsellor nothing. After a device is approved, the gate 
 Types are in `contracts/edu-crm.ts`. Build against these paths even if the other side isn't merged yet.
 | Owner | Path | Does |
 |---|---|---|
-| A | `GET /api/app/routes?leadId=` | `RouteOption[]`, cheapest allowed first |
+| A | `GET /api/app/routes?leadId=&contactId=` | `RouteOption[]`. Calls: cheapest first. Messages: the channel the student last used, then cheapest |
 | A | `POST /api/app/dispatch` | `DispatchRequest` to `DispatchResult` |
-| A | `/api/app/rooms/[id]`, `/api/public/join/[token]` | call and video signalling |
+| A | `/api/app/rooms/[id]`, `/api/public/join/[token]` | call and video signalling. Show `<CallRoom mode="host" roomId kind autoStart />` with the `roomId` from dispatch |
 | A | `POST /api/webhooks/[channel]` | signed `InboundEvent` |
 | A | `POST /api/public/inquiry`, `/api/public/chat` | write-only capture |
 | B | `GET /api/app/leads?q=&stage=&due=&cursor=` | `LeadPage` |
@@ -141,7 +141,7 @@ A calm front-office tool: dense, quiet, readable all day. Light only. Someone sh
 - [x] 0.4 `npm run test:gate` covering tests 1 to 6 below; deploy
 
 **Phase 1, three agents, separate folders**
-- [ ] A Gateway: vault, webhooks, matching, simulator, dispatch, cheapest route, browser call and video, `/apply`, `/walkin`, `/chat`
+- [x] A Gateway: vault, webhooks, matching, simulator, dispatch, cheapest route, browser call and video, `/apply`, `/walkin`, `/chat`
 - [ ] B Desk: full counsellor workspace, sealed contact, one composer, after-call panel, name search, filters, follow-ups, notes, watermark
 - [ ] C Control: `/team`, `/control`, allocation, devices, networks, alerts, chain check, reports, live cost meter
 

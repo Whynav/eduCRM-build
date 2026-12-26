@@ -27,7 +27,7 @@ export type LeadRow = {                       // lists: no contact fields at all
 export type LeadPage = { rows: LeadRow[]; nextCursor: string | null };          // max 20 rows, never a total
 export type TimelineEvent = {
   id: string; channel: Channel; direction: Direction; safeText: string;          // may hold {{contact:<id>}}
-  route: Route; costInr: number; actorName: string | null; occurredAt: string; meta: { durationSec?: number; subject?: string; simulated?: boolean };
+  route: Route; costInr: number; actorName: string | null; occurredAt: string; meta: { durationSec?: number; subject?: string; simulated?: boolean; unverified?: boolean };   // unverified: typed into a public form, not proven by a provider
 };
 /** How a message or call actually travelled. Prices live in contracts/rates.json. */
 export type Route = 'internal' | 'browser' | 'whatsapp_in' | 'whatsapp_out' | 'phone' | 'whatsapp' | 'sms' | 'email' | 'webchat' | 'walkin';
@@ -37,7 +37,7 @@ export type AiNote = { summary: string; nextAction: string; draftReply: string |
 export type LeadDetail = { lead: LeadRow; contacts: SealedContact[]; timeline: TimelineEvent[]; ai: AiNote | null; viewsLeftThisHour: number };
 
 export type DispatchRequest = { leadId: string; contactId: string; channel: Exclude<Channel, 'system' | 'walkin'>; text?: string; route?: Route };
-export type DispatchResult = { eventId: string; status: 'queued' | 'connected' | 'sent'; route: Route; costInr: number; joinUrl?: string };
+export type DispatchResult = { eventId: string; status: 'queued' | 'connected' | 'sent'; route: Route; costInr: number; joinUrl?: string; roomId?: string };
 
 /** Every channel, real or simulated, becomes this before anything else happens. Signed with HMAC-SHA256 over the raw body. */
 export type InboundEvent = {

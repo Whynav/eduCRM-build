@@ -34,6 +34,8 @@ export interface GuardOptions {
   action: string;
   /** True for routes that open one student. Loads and enforces the hourly view quota. */
   view?: boolean;
+  /** For screens that poll: successful calls add no audit row. Refusals still do. Not allowed on a response with student data. */
+  quiet?: boolean;
 }
 
 /** Throw inside a guarded handler to refuse. Rolls the transaction back and writes a `blocked` audit row. */
@@ -316,6 +318,11 @@ export function guarded(
         if (out instanceof Response && out.status >= 400) ctx.detail.status = out.status;
 
         await tx.exec('RESET ROLE');
+
+        if (options.quiet) {
+          if (ctx.leadIds.length) throw new Error('A quiet route must not return student data');
+          return out;
+        }
 
         // Append audit row in the SAME transaction. No audit row, no data.
         const auditSeq = await appendAudit(tx, {
