@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| **Live demo** | **[educrm-build.vercel.app](https://educrm-build.vercel.app)**. Press **Start the tour**, about four minutes. No login, every student is made up |
+| **Live demo** | **[educrm-build.vercel.app](https://educrm-build.vercel.app)**. Press **Take the tour**, about four minutes. No login, every student is made up |
 | **Everything it does** | [Full feature list, and what is real or simulated](docs/PRODUCT.md) |
 | **Security note** | [One page, PDF](docs/SECURITY.pdf) |
 | **Cost per counsellor a month** | **₹0** for what we run today (free plans, about 4 counsellors). **₹117** with everything, including GST, for a college of 50 counsellors using it daily. [Cost sheet](cost/COST.md) |
