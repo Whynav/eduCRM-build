@@ -62,6 +62,7 @@ create table timeline_events (
   route text not null default 'internal', cost_inr numeric(10,4) not null default 0,  -- drives the live cost meter
   provider_event_id text unique, occurred_at timestamptz not null default now());
 create index on timeline_events (lead_id, occurred_at desc);
+create index timeline_events_actor_at_idx on timeline_events (actor_id, occurred_at) where actor_id is not null;  -- who contacted how many today
 -- Browser calls and video. The student opens /join/<token>; signalling is polled. No student data is returned.
 create table call_rooms (
   id uuid primary key default gen_random_uuid(), token_hash text not null unique, lead_id uuid not null references leads(id),

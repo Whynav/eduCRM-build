@@ -18,10 +18,11 @@ export function People({ onChanged }: { onChanged: () => void }) {
   const [asking, setAsking] = useState<Person | null>(null);
   const [done, setDone] = useState<{ message: string; to: { name: string; n: number }[] } | null>(null);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    apiFetch<{ people: Person[]; teams: { id: string; name: string }[] }>('/api/app/control/people').then((r) => { setPeople(r.people); setTeams(r.teams); }).catch(() => undefined);
+    apiFetch<{ people: Person[]; teams: { id: string; name: string }[] }>('/api/app/control/people').then((r) => { setPeople(r.people); setTeams(r.teams); setStale(false); }).catch(() => setStale(true));
   }, []);
   useEffect(() => {
     load();
@@ -74,6 +75,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
           </div>
         )}
         {error && <p role="alert" className="text-[14px] text-[var(--blocked)]">{error}</p>}
+        {stale && <p role="status" className="text-[14px] text-[var(--blocked)]">{people.length ? 'This list may be out of date. Trying again.' : 'Could not load the staff list. Trying again.'}</p>}
 
         <AddPerson teams={teams} onAdded={() => { load(); onChanged(); }} />
 
