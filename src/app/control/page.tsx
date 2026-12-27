@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Channels } from '@/components/control/Channels';
 import { People } from '@/components/control/People';
+import { Sources } from '@/components/control/Sources';
 import { ImportStudents } from '@/components/control/ImportStudents';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { actionText, alertText, alertTitle, REASON } from '@/components/words';
-import { lastMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, loadMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { DemoLock } from '@/components/control/DemoLock';
@@ -40,6 +41,7 @@ type SiteRow = {
 const SECTIONS = [
   ['alerts', 'Alerts'],
   ['staff', 'Staff'],
+  ['sources', 'Sources'],
   ['import', 'Import'],
   ['log', 'Log'],
   ['channels', 'Channels'],
@@ -139,11 +141,11 @@ export default function ControlPage() {
   }, []);
 
   useEffect(() => {
-    apiFetch<Me>('/api/app/me')
+    loadMe()
       .then((m) => {
         if (m.user.role !== 'manager') {
-          setFatal({ error: 'role_denied', message: 'Only managers can open Control.' });
-          return;
+          // Ask anyway, so the refusal on screen is the server's own, with its line in the log.
+          return apiFetch('/api/app/control/alerts').then(() => undefined);
         }
         rememberMe(m); setMe(m);
       })
@@ -318,6 +320,7 @@ export default function ControlPage() {
 
           {/* 2. Staff & "What did they see?" */}
           <People onChanged={() => void loadStatic()} />
+          <Sources onError={fail} />
           <ImportStudents onChanged={() => void loadStatic()} />
 
           {/* 3. Audit log and chain check */}

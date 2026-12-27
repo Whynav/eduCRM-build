@@ -17,6 +17,8 @@ export interface GuardedContext {
   url: string;
   /** A visitor while the demo is open. Nothing they send leaves the system. */
   review: boolean;
+  /** The staff member whose limits this visitor chose to work under. Null for everyone else. */
+  viewAs: { id: string; name: string } | null;
   ip: string;
   siteLabel: string;
   bodyText: string;
@@ -61,7 +63,7 @@ const VIEW_WARN = Math.floor((VIEW_LIMIT * 2) / 3);
 const REFUSAL_ROWS_PER_MINUTE = 60;
 
 /** Everything a visitor to the open demo may change. Any other write is refused, including ones added later and forgotten here. */
-const VISITOR_MAY = new Set(['gateway.dispatch', 'simulator.send', 'leads.update', 'consent.request', 'ai.summarise', 'room.signal', 'control.audit.verify']);
+const VISITOR_MAY = new Set(['gateway.dispatch', 'simulator.send', 'leads.update', 'consent.request', 'ai.summarise', 'room.signal', 'control.audit.verify', 'demo.view_as']);
 
 const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   off_network: { status: 403, message: 'Access refused: you are not on a registered office network.' },
@@ -74,7 +76,7 @@ const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   bad_signature: { status: 403, message: 'Request signature could not be verified.' },
   stale_request: { status: 403, message: 'Request timestamp is outside the 60-second window.' },
   replayed_request: { status: 403, message: 'Duplicate request nonce rejected.' },
-  role_denied: { status: 403, message: 'Your role does not permit this action.' },
+  role_denied: { status: 403, message: 'This page is for someone else’s role, so the server sent nothing.' },
   not_in_scope: { status: 403, message: 'This record is outside your assigned scope.' },
   view_quota: { status: 429, message: 'Hourly student view limit reached (30/hour). Manager alerted.' },
   export_blocked: { status: 403, message: 'Exports are disabled in EduCRM.' },
@@ -173,13 +175,15 @@ async function roamingVisitor(req: Request, db: DbPool): Promise<boolean> {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+type Stand = { id: string; name: string; role: Role; teamId: string | null };
+
 /** Steps 3 and 4: a registered device signed this exact request, just now, once. Login uses it too. */
 export async function checkDevice(
   req: Request,
   db: DbPool,
   bodyText: string,
   meta: { action: string; ip: string; actorId?: string; sessionDeviceId?: string }
-): Promise<NextResponse | { id: string; label: string; review: boolean }> {
+): Promise<NextResponse | { id: string; label: string; review: boolean; viewAs: Stand | null }> {
   const deviceId = req.headers.get(SIG_HEADERS.device)?.trim() ?? '';
   const ts = req.headers.get(SIG_HEADERS.ts)?.trim() ?? '';
   const nonce = req.headers.get(SIG_HEADERS.nonce)?.trim() ?? '';
@@ -199,7 +203,9 @@ export async function checkDevice(
     status: 'pending' | 'active' | 'revoked';
     expires_at: Date | string | null;
     review_link_id: string | null;
-  }>(`SELECT id, label, public_key_jwk, status, expires_at, review_link_id FROM devices WHERE id = $1 LIMIT 1`, [deviceId]);
+    as_id: string | null; as_name: string; as_role: Role; as_team: string | null;
+  }>(`SELECT d.id, d.label, d.public_key_jwk, d.status, d.expires_at, d.review_link_id, v.id AS as_id, v.name AS as_name, v.role AS as_role, v.team_id AS as_team
+      FROM devices d LEFT JOIN users v ON v.id = d.view_as AND v.active AND v.role <> 'manager' AND d.review_link_id IS NOT NULL WHERE d.id = $1 LIMIT 1`, [deviceId]);
   const device = res.rows[0];
   if (!device) return deny('device_unregistered', { ...who, critical: true });
   const seen = { ...who, deviceId: device.id };
@@ -222,7 +228,8 @@ export async function checkDevice(
   if (!fresh.rows[0]) return deny('replayed_request', seen);
   // Older nonces can no longer pass the 60-second check, so they are safe to drop.
   if (Math.random() < 0.02) await db.query(`DELETE FROM used_nonces WHERE seen_at < now() - interval '10 minutes'`);
-  return { id: device.id, label: device.label, review: device.review_link_id !== null };
+  return { id: device.id, label: device.label, review: device.review_link_id !== null,
+    viewAs: device.review_link_id && device.as_id ? { id: device.as_id, name: device.as_name, role: device.as_role, teamId: device.as_team } : null };
 }
 
 /**
@@ -284,8 +291,9 @@ export function guarded(
     });
     if (device instanceof NextResponse) return device;
 
-    // 5. Check role (loaded from DB on every request).
-    if (!options.roles.includes(sess.role)) {
+    // 5. Check role (loaded from DB on every request). A visitor may choose to work as a counsellor or team lead: same person in the log, that person's limits.
+    const as = device.viewAs, role = as?.role ?? sess.role, teamId = as ? as.teamId : sess.team_id;
+    if (!options.roles.includes(role)) {
       return deny('role_denied', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
     }
 
@@ -296,9 +304,9 @@ export function guarded(
     // 6. One transaction: set local session vars, SET LOCAL ROLE app_user, run handler, RESET ROLE, append audit row, commit.
     try {
       const result = await db.withTransaction(async (tx) => {
-        await tx.query(`SELECT set_config('app.user_id', $1, true)`, [sess.user_id]);
-        await tx.query(`SELECT set_config('app.role', $1, true)`, [sess.role]);
-        await tx.query(`SELECT set_config('app.team_id', $1, true)`, [sess.team_id ?? '']);
+        await tx.query(`SELECT set_config('app.user_id', $1, true)`, [as?.id ?? sess.user_id]);
+        await tx.query(`SELECT set_config('app.role', $1, true)`, [role]);
+        await tx.query(`SELECT set_config('app.team_id', $1, true)`, [teamId ?? '']);
 
         const seen = new Set<string>();
         if (options.view) {
@@ -316,12 +324,13 @@ export function guarded(
         const ctx: GuardedContext = {
           userId: sess.user_id,
           userName: sess.user_name,
-          role: sess.role,
-          teamId: sess.team_id,
+          role,
+          teamId,
           deviceId: device.id,
           deviceLabel: device.label,
           url: req.url,
           review: device.review,
+          viewAs: as && { id: as.id, name: as.name },
           ip,
           siteLabel: site.siteLabel,
           bodyText,
@@ -362,7 +371,7 @@ export function guarded(
           action: options.action,
           outcome: 'allowed',
           leadIds: ctx.leadIds,
-          detail: ctx.detail,
+          detail: as ? { ...ctx.detail, as: role } : ctx.detail,
         });
         if (before < VIEW_WARN && seen.size >= VIEW_WARN) {
           await recordBlockedAlert(tx, {
@@ -372,7 +381,7 @@ export function guarded(
         }
 
         // Someone who opens many students and contacts almost none stays under the limit for days. This catches the pattern, not just the count.
-        if (sess.role === 'counsellor' && before < LOOKING && seen.size >= LOOKING) {
+        if (role === 'counsellor' && before < LOOKING && seen.size >= LOOKING) {
           const worked = await tx.query<{ n: number }>(`SELECT count(DISTINCT lead_id)::int AS n FROM timeline_events WHERE actor_id = $1 AND occurred_at > now() - interval '1 hour'`, [sess.user_id]);
           if (worked.rows[0].n * 5 < seen.size) await recordBlockedAlert(tx, {
             kind: 'looking_not_working', severity: 'warn', userId: sess.user_id, auditSeq,

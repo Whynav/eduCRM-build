@@ -56,6 +56,7 @@ export async function POST(req: Request) {
         `INSERT INTO devices (label, public_key_jwk, status, expires_at, review_link_id, review_user_id) VALUES ($1, $2::jsonb, 'active', $3, $4, $5) RETURNING id`,
         [`Visitor ${used + 1}`, JSON.stringify(jwk), new Date(link.expires_at).toISOString(), link.id, userId])).rows[0].id;
     }
+    else await tx.query(`UPDATE devices SET view_as = NULL WHERE id = $1`, [deviceId]);
     // Coming back from another network adds that network.
     await addNetwork();
     await tx.query(`INSERT INTO sessions (id_hash, user_id, device_id, expires_at) VALUES ($1, $2, $3, least(now() + interval '${SESSION_TTL_HOURS} hours', $4::timestamptz))`,

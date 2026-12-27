@@ -50,6 +50,8 @@ export interface ApplicantDetails {
   course?: string; city?: string; language?: string; ageBand?: AgeBand; consentGiven?: boolean;
   /** Other contacts the student gave for themselves. */
   also?: { kind: 'phone' | 'email'; value: string }[];
+  /** The code in the link they followed. Only a new student gets one, so the first link that brought them keeps the credit. */
+  cameFrom?: string;
 }
 export type Ingested = { status: 'duplicate' } | { status: 'created' | 'matched' | 'possible_match'; eventId: string; leadId: string };
 
@@ -206,9 +208,9 @@ function consentFor(d: ApplicantDetails): { consent: Consent; by: 'self' | null 
 async function createLead(tx: DbClient, name: string, source: Channel, d: ApplicantDetails): Promise<string> {
   const c = consentFor(d);
   const res = await tx.query<{ id: string }>(
-    `INSERT INTO leads (display_name, course, city, language, source, age_band, consent, consent_by, first_response_due)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, $9) RETURNING id`,
-    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, d.ageBand ?? 'unknown', c.consent, c.by, replyDue().toISOString()]
+    `INSERT INTO leads (display_name, course, city, language, source, age_band, consent, consent_by, first_response_due, came_from)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, (SELECT id FROM lead_sources WHERE code = $10)) RETURNING id`,
+    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, d.ageBand ?? 'unknown', c.consent, c.by, replyDue().toISOString(), d.cameFrom ?? null]
   );
   await assignLead(tx, res.rows[0].id);
   return res.rows[0].id;

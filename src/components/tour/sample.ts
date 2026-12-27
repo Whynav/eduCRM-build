@@ -59,7 +59,7 @@ export function makeSample(now: number): Sample {
       actorName: direction === 'in' ? null : 'Neha', occurredAt: iso(ago), meta: { durationSec: x?.call, subject: x?.subject, note: x?.note },
     }));
     const lead: LeadRow = {
-      id, source: 'website', stage: 'new', ownerName: 'Neha', ageBand: 'adult', consent: 'given', firstResponseDue: null, nextActionAt: p.ago < 0 ? iso(p.ago) : null, needsAt: iso(p.ago),
+      id, source: 'website', cameFrom: 'Instagram ad', stage: 'new', ownerName: 'Neha', ageBand: 'adult', consent: 'given', firstResponseDue: null, nextActionAt: p.ago < 0 ? iso(p.ago) : null, needsAt: iso(p.ago),
       lastChannel: p.said.at(-1)![1], ...p.row,
     };
     detail[id] = { lead, contacts, timeline, ai: { ...p.ai, model: 'sample', createdAt: iso(5) }, viewsLeftThisHour: 29 };

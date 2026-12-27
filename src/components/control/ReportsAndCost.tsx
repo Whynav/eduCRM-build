@@ -47,6 +47,7 @@ export function ReportsAndCost({
               <div className="text-[13px] text-[var(--muted)] tabular-nums">
                 {rupees(cost.perSeatInr)} a seat for these {cost.seats}: {rupees(cost.softwareInr / cost.seats)} server, {rupees(cost.usageInr / cost.seats)} messages and calls
               </div>
+              <div className="text-[13px] text-[var(--muted)]">On a computer the college already owns, the server part is ₹0.</div>
             </div>
           )}
         </div>

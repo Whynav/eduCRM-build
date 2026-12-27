@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { alertText, alertTitle } from '@/components/words';
-import { lastMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, loadMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { STAGE, STAGES, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { useTour } from '@/components/tour/Tour';
@@ -75,11 +75,10 @@ export default function TeamPage() {
   }, [fail]);
 
   useEffect(() => {
-    apiFetch<Me>('/api/app/me')
+    loadMe()
       .then((m) => {
         if (m.user.role !== 'team_lead' && m.user.role !== 'manager') {
-          setFatal({ error: 'role_denied', message: 'Only team leads and managers can open Team.' });
-          return;
+          return apiFetch('/api/app/team').then(() => undefined); // the server refuses, and logs it
         }
         rememberMe(m); setMe(m);
       })

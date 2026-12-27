@@ -39,7 +39,7 @@ export const simulatorSteps = (sendAll: Run): Step[] => [
     why: 'Students write from anywhere. A counsellor shouldn’t have to check seven apps.', act: { label: 'Send all seven', busy: 'Sending seven', run: sendAll } },
 ];
 export const landedSteps = (show: Show): Step[] => [
-  { at: '[data-tour="chat"]', side: 'top', show, title: 'All seven, one conversation', text: 'Scroll and you’ll find every one, in order. EduCRM knew it was the same person, even when the email and phone came separately.',
+  { at: '[data-tour="chat"]', side: 'top', show, title: 'All seven, one conversation', text: 'Scroll and you’ll find every one, in order. How did EduCRM know it was one person? The phone number matched each time. She gave her email in the first chat, so her later email matched too.',
     why: 'Nobody has to ask the student the same question twice.' },
 ];
 
@@ -48,6 +48,8 @@ export const teamSteps: Step[] = [
     why: 'A team lead sees where students get stuck.' },
   { at: '[data-tour="overdue"]', side: 'top', title: 'Who has waited too long', text: 'Late students come first, counted only in office hours. Change the name on the right to hand one to someone with more room.',
     why: 'A slow reply can lose an admission, so late ones can’t hide.' },
+  { at: '[data-tour="roles"]', side: 'bottom', maybe: true, title: 'Everyone sees only their part', text: 'After the tour, switch here. As a counsellor you get one person’s students, and Team and Control are gone. The server refuses them too, it doesn’t just hide them.',
+    why: 'Nobody can open more than their job needs.' },
 ];
 
 /** Control, top to bottom, so the page only ever scrolls one way. `tried`: this visitor's blocked message is on the list. */
@@ -59,13 +61,15 @@ export const controlSteps = (tried: boolean, act: { report: Run; check: Run }): 
     why: 'Some leaks come from people who already have access.', act: { label: 'See one person’s report', busy: 'Opening', run: act.report } },
   { at: '[data-tour="report"]', side: 'top', maybe: true, title: 'An answer in seconds', text: 'Every student they opened, how often, and who they never contacted. Look at the yellow box: how many numbers they saw.',
     why: 'If data ever leaks, the college knows where to look.' },
+  { at: '#sources', side: 'top', title: 'Which ad brings real admissions?', text: 'Each ad, poster or school fair gets its own link and QR code. A student scans it, fills in the form, and goes straight to a counsellor. Here you see how many went on to enrol.',
+    why: 'The college stops paying for ads that bring names but no students.' },
   { at: '#log', side: 'top', title: 'Can the log be faked?', text: 'Everything you did on this tour is written here. Each entry is locked to the one before it. Check them all.',
     why: 'A log is only proof if nobody can quietly edit it.', act: { label: 'Check the log', busy: 'Checking', run: act.check } },
   { at: '[data-tour="chain"]', side: 'bottom', maybe: true, title: 'Every entry checked', text: 'That went through the whole log, from the first entry to yours. Change a single old one and this line names it.',
     why: 'Nobody can quietly rewrite what happened.' },
   { at: '#devices', side: 'top', title: 'Only these computers, only this network', text: 'A computer needs its own key and the office network. The manager can remove one at any time.',
     why: 'A stolen password alone opens nothing.' },
-  { at: '#cost', side: 'top', title: 'What each person costs', text: 'Software, messages and calls, worked out from what was used, for this office and for one of 50.',
+  { at: '#cost', side: 'top', title: 'What each person costs', text: 'Software, messages and calls, worked out from what was used, for this office and for one of 50. On a computer the college already owns, the software part is ₹0.',
     why: 'A college can check the price for itself.' },
   { at: '#erasure', side: 'top', title: 'A student can ask to be deleted', text: 'Staff stop seeing them at once. After the year the law asks for, their contacts, their messages and the key that opened them are destroyed.',
     why: 'Hiding someone is not deleting them. Here the data is really gone.' },

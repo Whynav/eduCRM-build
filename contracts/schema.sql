@@ -24,7 +24,8 @@ create table devices (
   id uuid primary key default gen_random_uuid(), label text not null, public_key_jwk jsonb not null,
   status text not null default 'pending' check (status in ('pending','active','revoked')),
   approved_by uuid references users(id), expires_at timestamptz, created_at timestamptz not null default now(),
-  review_link_id uuid references review_links(id), review_user_id uuid references users(id));  -- set = a reviewer's browser, so the gate limits it
+  review_link_id uuid references review_links(id), review_user_id uuid references users(id),
+  view_as uuid references users(id));  -- set = a reviewer's browser, so the gate limits it
 -- A device is an office PC, so staff can share it. The session binds one user to one device.
 create table sessions (
   id_hash text primary key, user_id uuid not null references users(id), device_id uuid not null references devices(id),
@@ -36,10 +37,14 @@ create table used_nonces (
   device_id uuid not null references devices(id), nonce text not null, seen_at timestamptz not null default now(),
   primary key (device_id, nonce));
 
+-- Where a student first heard of us: one row for each ad, poster or fair, each with its own link.
+create table lead_sources (
+  id uuid primary key default gen_random_uuid(), code text not null unique, name text not null unique, created_at timestamptz not null default now());
+
 -- STUDENTS. No plaintext contact is stored in this table.
 create table leads (
   id uuid primary key default gen_random_uuid(), display_name text not null, course text not null, city text,
-  language text not null default 'English', source text not null,
+  language text not null default 'English', source text not null, came_from uuid references lead_sources(id),
   stage text not null default 'new' check (stage in ('new','contacted','counselled','visit','applied','enrolled','dropped')),
   owner_id uuid references users(id), team_id uuid references teams(id),
   age_band text not null default 'unknown' check (age_band in ('adult','minor','unknown')),
@@ -123,7 +128,7 @@ create policy note_read on ai_notes for select to app_user using (exists (select
 create policy note_add on ai_notes for insert to app_user with check (exists (select 1 from leads l where l.id=lead_id));
 
 grant usage on schema public to app_user;
-grant select on teams, leads, timeline_events, ai_notes, audit_log, alerts, office_sites to app_user;
+grant select on teams, lead_sources, leads, timeline_events, ai_notes, audit_log, alerts, office_sites to app_user;
 grant select (id,name,role,team_id,languages,courses,active) on users to app_user;
 grant select (id,lead_id,kind,relation,masked,created_at) on contacts to app_user;   -- ciphertext and index NOT granted
 grant update (stage,owner_id,team_id,next_action_at,first_response_at) on leads to app_user;

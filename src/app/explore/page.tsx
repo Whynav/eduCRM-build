@@ -10,6 +10,7 @@ const TRY: { title: string; how: string; why: string; go: React.ReactNode }[] = 
   { title: 'Put a number in your name', how: 'Fill in the form as “Riya 98765 43210”, then look at the desk.', why: 'People hide numbers in every box, not only in messages.', go: <Link href="/apply" className={go}>Open the inquiry form</Link> },
   { title: 'Say stop', how: 'Send any message as a student, then write STOP. On the desk, every way to reply is gone.', why: 'A student who says no is left alone, on every channel.', go: <Link href="/try" className={go}>Write, then say STOP</Link> },
   { title: 'Call yourself', how: 'Write as a student on your phone and keep the page open. On this computer, open that student and press the video button.', why: 'A real video call, free, and neither side sees a number.', go: <OpenDesk label="Open the desk" className={go} /> },
+  { title: 'Switch chairs', how: 'On the desk, choose “See it as Counsellor” at the top. Then try to open the Control page.', why: 'You get one person’s students and nothing else. The server checks it every time.', go: <OpenDesk label="Open the desk" className={go} /> },
   { title: 'Get in from outside', how: 'See what anyone gets without an office computer on the office network.', why: 'It’s a real refusal, and it is logged.', go: <Link href="/outsider" className={go}>Try the door</Link> },
 ];
 const QUIET: [string, string][] = [
@@ -32,7 +33,7 @@ export default function ExplorePage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16 space-y-10">
         <div className="space-y-2 max-w-[38rem]">
           <h1 className="text-[34px] leading-[1.1] tracking-[-0.03em] font-semibold">Now try to break it</h1>
-          <p className="text-[16px] leading-[24px] text-[var(--muted)]">Five things to try by hand. Every student here is made up, so go as far as you like.</p>
+          <p className="text-[16px] leading-[24px] text-[var(--muted)]">Six things to try by hand. Every student here is made up, so go as far as you like.</p>
         </div>
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {TRY.map((t) => (

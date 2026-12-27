@@ -66,6 +66,7 @@ const COURSES = ['BBA', 'BCA', 'B.Tech CS', 'MBA', 'B.Com Hons', 'B.Des'];
 const CITIES = ['Jaipur', 'Lucknow', 'Indore', 'Pune', 'Bhopal', 'Noida', 'Surat', 'Nagpur', 'Patna', 'Chandigarh'];
 const LANGUAGES = ['Hindi', 'English', 'Marathi', 'Gujarati'];
 const STAGES = ['new', 'contacted', 'counselled', 'visit', 'new', 'applied', 'contacted', 'enrolled', 'counselled', 'dropped'] as const;
+const SOURCES = [['instagram', 'Instagram ad'], ['google', 'Google search ad'], ['school-fair', 'School fair, Indore'], ['friend', 'A friend or old student']];
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const iso = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString();
 
@@ -159,6 +160,10 @@ async function main() {
     [sha256Hex(bootstrapCode)]
   );
 
+  // The ads, fairs and posters students came from. Invented, like the students.
+  const sources: string[] = [];
+  for (const [code, name] of SOURCES) sources.push((await db.query<{ id: string }>(`INSERT INTO lead_sources (code, name) VALUES ($1, $2) RETURNING id`, [code, name])).rows[0].id);
+
   // 60 synthetic students
   const addStudent = async (i: number) => {
     const owner = counsellors[i % counsellors.length];
@@ -180,14 +185,15 @@ async function main() {
 
     const leadRes = await db.query<{ id: string }>(
       `INSERT INTO leads (display_name, course, city, language, source, stage, owner_id, team_id, age_band, consent, consent_by,
-         created_at, first_response_due, first_response_at, next_action_at, erasure_requested_at, purge_after)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+         created_at, first_response_due, first_response_at, next_action_at, erasure_requested_at, purge_after, came_from)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
       [
         `${first} ${last}`, course, city, language, tale[0].channel, stage, owner.id, owner.teamId,
         isMinor ? 'minor' : 'adult', isMinor && !parentSaidYes ? 'pending' : 'given', isMinor ? (parentSaidYes ? 'parent' : null) : 'self',
         iso(createdMs), iso(createdMs + 15 * MIN), isNew ? null : iso(createdMs + (3 + (i % 9)) * MIN),
         closed || isNew ? null : iso((((i * 11) % 60) - 20) * HOUR),
         isPastPurge ? iso(-400 * DAY) : null, isPastPurge ? iso(-30 * DAY) : null,
+        sources[stage === 'enrolled' ? [2, 3, 2, 1][i % 4] : [0, 1, 0, 2, 0, 3, 1][i % 7]],
       ]
     );
     const leadId = leadRes.rows[0].id;

@@ -6,9 +6,11 @@ One CRM for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Every cha
 
 Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
 
-- **Live demo:** https://educrm-build.vercel.app (made-up students only; it refuses anyone outside the office)
+- **Live demo:** https://educrm-build.vercel.app. Press **Start the tour**: about four minutes, and you press the real buttons. No login needed, every student is made up
 - **Security note, one page:** [PDF](docs/SECURITY.pdf), [text](docs/SECURITY.md)
-- **Cost per seat:** [cost/COST.md](cost/COST.md)
+- **Cost per counsellor seat per month, for 50 seats:** ₹0 for the software on a computer the college already owns, or ₹36 on a rented server with AI. Calls and messages are a separate ₹140. [Workings and limits](cost/COST.md)
+
+The demo is open for judging, so it lets anyone in as a visitor. Normally it refuses everyone outside the office: [see that refusal](https://educrm-build.vercel.app/outsider).
 
 ## What makes it different
 Other CRMs can hide the number in its field. But a student types "papa ka number nau aath saat…" into the chat, and it sits there for anyone to copy. EduCRM seals numbers and emails **inside messages too**, even ones written in words, in eight Indian languages, or split across two messages. The counsellor sees a sealed contact and can still press Call.
@@ -39,15 +41,24 @@ flowchart LR
 ```
 All staff data requests pass the same five checks on the server. The screens only show the result.
 
+## How a lead gets in
+| | |
+|---|---|
+| **Every way in** | Web chat, inquiry form, WhatsApp, email, SMS, phone, video, walk-in desk, and a spreadsheet from an ad campaign or education portal |
+| **Which ad brought them** | Each ad, poster or school fair gets its own link and QR code on `/control`. The manager sees how many of its students were counselled and enrolled |
+| **No duplicates** | The same phone number or email joins the student already there. Same number but a different name is flagged as a possible brother or sister, not merged |
+| **Someone owns it at once** | Goes to a counsellor by course, then language, then who has the fewest open |
+| **Nobody is forgotten** | A first reply is due in 15 minutes, counted in office hours. Late ones rise to the top for the counsellor and the team lead |
+
 ## What each person gets
+On the demo, use **See it as** at the top to switch between these. The server applies that person's real limits.
+
 | Who | Where | What |
 |---|---|---|
 | Counsellor | `/desk` | Students in order of urgency, one timeline, one box to write or call, follow-ups, AI summary |
 | Team lead | `/team` | Pipeline by stage, late replies, load per counsellor, reassign |
-| Manager | `/control` | Blocked attempts, spreadsheet import, staff joining and leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
+| Manager | `/control` | Blocked attempts, where students come from, spreadsheet import, staff joining and leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
 | Student | `/apply`, `/chat`, `/walkin`, `/try` | Can send details in, can't read anything back |
-
-New students go to a counsellor by course, then language, then who has the fewest open.
 
 ## What is real and what is simulated
 | Channel | In this build |
@@ -57,6 +68,8 @@ New students go to a counsellor by course, then language, then who has the fewes
 | WhatsApp messages, email, SMS | Real when connected ([how](docs/CHANNELS.md)), otherwise simulated. Every simulated message is marked, and `/control` shows which are connected |
 | Phone calls and WhatsApp calls | Simulated provider, real gateway |
 | Parent's identity check | Simulated |
+
+**Write to it for real:** email `admissions@esteixso.resend.app` and your message appears on the desk. It is an open demo, so any visitor can read what you send: use a made-up story. On this free setup, replies by email can only go to our own address. WhatsApp uses a test number that needs a join message first, so we show it live.
 
 The simulator sends a signed event to the same address a real provider would use, so going live means adding a provider, not rebuilding the CRM.
 
@@ -101,14 +114,14 @@ docker compose up -d
 ```
 Contacts stay encrypted inside the copy, so they can't be read without the three keys. Keep those separately: lose them and the contacts are gone for good. A student erased today stays in older copies for up to 14 days, so run any due erasures again after a restore.
 
-We tested the backup script and a restore into a second, empty Postgres: same students, same history, log still intact. We have not tested the full Docker setup on a real server.
+We tested the backup script and a restore into a second, empty Postgres: same students, same history, log still intact. We also ran the app with its own Postgres on one computer, with nothing rented, and passed the consent, channel, erasure and visitor tests there. We have not tested the full Docker setup on a real server.
 
 ## Tests
 ```bash
 npm test            # sealing numbers, signatures, network rules
 npm run build && npm run test:gate   # the full app, attacked from outside and inside
 ```
-The second set tries a stolen login, a copied request, a fake network address, another counsellor's student, the 31st student in an hour, an edited log entry, a child naming themselves as the parent, and a counsellor who has left. Each must fail. `npm test` also tries about 50 ways of disguising a contact, and 31 ordinary messages that must come through unchanged.
+The second set tries a stolen login, a copied request, a fake network address, another counsellor's student, a visitor reaching past the role they picked, the 31st student in an hour, an edited log entry, a child naming themselves as the parent, and a counsellor who has left. Each must fail. `npm test` also tries about 50 ways of disguising a contact, and 31 ordinary messages that must come through unchanged.
 
 We also filled a test database with 20,000 students, 50 counsellors, 400,000 messages and 300,000 log entries. On one small machine, a counsellor's screens answered in under 0.2 seconds, and importing 500 students took 7 seconds.
 

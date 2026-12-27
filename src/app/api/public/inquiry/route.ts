@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       text: str(b.message, 2000) || `${walkin ? 'Visited the office' : 'Sent the inquiry form'}. Interested in ${course || 'our courses'}.`,
       occurredAt: new Date().toISOString(), meta: { unverified: true },
     }, {
-      course, city: str(b.city, 60), language: str(b.language, 30), ageBand: ageBandFrom(str(b.dob, 10)), consentGiven: true,
+      course, city: str(b.city, 60), language: str(b.language, 30), ageBand: ageBandFrom(str(b.dob, 10)), consentGiven: true, cameFrom: str(b.from, 40) || undefined,
       also: phone && email ? [{ kind: 'email', value: email }] : [],
     }));
   } catch (err) {

@@ -12,7 +12,7 @@ import { ConsentAction } from '@/components/consent/ConsentAction';
 import { AfterCall } from '@/components/desk/AfterCall';
 import { Composer } from '@/components/desk/Composer';
 import { followUps, day, STAGE, STAGES, time } from '@/components/desk/format';
-import { lastMe, PerimeterStrip, Refusal, rememberMe, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, loadMe, PerimeterStrip, Refusal, rememberMe, Watermark, type Me } from '@/components/desk/Frame';
 import { Queue, type Filters } from '@/components/desk/Queue';
 import { Timeline } from '@/components/desk/Timeline';
 import { Icon } from '@/components/icons';
@@ -81,7 +81,7 @@ export default function DeskPage() {
     } catch (e) { if (!same) { current.current = null; setOpenId(null); } fail(e); }
   }, [fail]);
 
-  useEffect(() => { apiFetch<Me>('/api/app/me').then((m) => { rememberMe(m); setMe(m); }).catch(fail); }, [fail]);
+  useEffect(() => { loadMe().then((m) => { rememberMe(m); setMe(m); }).catch(fail); }, [fail]);
   const first = useRef(true);
   useEffect(() => {
     if (!me) return;
@@ -398,6 +398,7 @@ export default function DeskPage() {
                 <h2 className="sr-only">Details</h2>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 [&>dt]:text-[var(--muted)] [&>dd]:text-right [&>dd]:font-medium">
                   <dt>Counsellor</dt><dd className="truncate">{open.lead.ownerName ?? 'Not assigned'}</dd>
+                  <dt>Came from</dt><dd className="truncate">{open.lead.cameFrom ?? ({ walkin: 'Walk-in', import: 'Spreadsheet', webchat: 'Website', whatsapp: 'WhatsApp', email: 'Email', sms: 'SMS', call: 'Phone call', video: 'Video call' }[open.lead.source] ?? 'Not known')}</dd>
                   <dt>Consent</dt><dd>{{ given: 'Given', pending: open.lead.ageBand === 'minor' ? 'Waiting for a parent' : 'Not yet', withdrawn: 'Withdrawn' }[open.lead.consent]}</dd>
                   <dt>Views left</dt><dd className="tabular-nums">{open.viewsLeftThisHour} this hour</dd>
                 </dl>

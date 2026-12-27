@@ -3,13 +3,48 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { enterDemo, getStoredDeviceId } from '@/client/api';
+import { apiFetch, enterDemo, getStoredDeviceId } from '@/client/api';
+import { tourPart } from '@/components/tour/parts';
 import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
-import { btnPrimary, btnSecondary, panel, tabIdle } from '@/components/ui';
+import { btnPrimary, btnSecondary, panel, tabActive, tabIdle } from '@/components/ui';
 
-export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean };
+export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean; /** Whose limits a visitor is working under. */ viewAs?: string | null };
+
+const ROLES: [Role, string, string][] = [['counsellor', 'Counsellor', '/desk'], ['team_lead', 'Team lead', '/team'], ['manager', 'Manager', '/control']];
+const viewAs = (role: Role) => apiFetch('/api/app/view-as', { method: 'POST', body: { role } });
+
+/** Who is signed in. The tour needs every page, so a visitor on it goes back to being the manager first. */
+export async function loadMe(): Promise<Me> {
+  const me = await apiFetch<Me>('/api/app/me');
+  if (!me.review || me.user.role === 'manager' || tourPart() === null) return me;
+  await viewAs('manager');
+  return apiFetch<Me>('/api/app/me');
+}
+
+/** For visitors: the same CRM from each chair. The server changes what they may open, not only what is shown. */
+function RoleSwitch({ me }: { me: Me }) {
+  const [busy, setBusy] = useState(false);
+  async function pick(role: Role, to: string) {
+    if (busy || role === me.user.role) return;
+    setBusy(true);
+    try { await viewAs(role); rememberMe(null); window.location.assign(to); } catch { setBusy(false); }
+  }
+  return (
+    <div data-tour="roles" role="group" aria-label="See it as" className="flex items-center gap-1">
+      <span className="hidden sm:inline text-[13px] text-[var(--muted)] mr-1.5 whitespace-nowrap">See it as</span>
+      {ROLES.map(([role, label, to]) => (
+        <button key={role} type="button" disabled={busy} aria-pressed={me.user.role === role} onClick={() => void pick(role, to)} className={me.user.role === role ? tabActive : tabIdle}>{label}</button>
+      ))}
+    </div>
+  );
+}
+const CHAIR: Record<Role, (name: string) => string> = {
+  counsellor: (n) => `${n}’s students only. No team page, no control page.`,
+  team_lead: (n) => `${n}’s team only. No control page.`,
+  manager: () => 'Everything, for the whole office.',
+};
 
 /** Light top bar on the grey page. Shows the real office network, device and signed-in name from the server. */
 export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () => void; children?: React.ReactNode }) {
@@ -36,9 +71,11 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
       </div>
     </header>
     {me.review && (
-      <p className="shrink-0 px-4 lg:px-6 pb-2.5 -mt-1 text-[13px] leading-[20px] text-[var(--muted)]">
-        Open for judging. Normally only registered office computers get in. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link>
-      </p>
+      <div className="shrink-0 px-4 lg:px-6 pb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-[20px] text-[var(--muted)]">
+        <RoleSwitch me={me} />
+        <p className="hidden sm:block">{CHAIR[me.user.role](me.viewAs ?? '')}</p>
+        <p className="hidden md:block lg:ml-auto">Open for judging. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link></p>
+      </div>
     )}
   </>);
 }
@@ -74,6 +111,7 @@ export function Refusal({ error, outsider }: { error: ApiError; /** Shown on pur
     device_mismatch: ['This sign-in belongs to another device', 'Sign in again on this device.', '/login', 'Sign in'],
     no_session: ['Please sign in', 'You are not signed in on this device.', '/login', 'Sign in'],
     session_expired: ['Please sign in again', 'You were signed out to keep student data safe.', '/login', 'Sign in'],
+    role_denied: ['Not part of this job', error.message, '/desk', 'Back to the desk'],
     view_quota: ['You have reached the hourly limit', 'You opened the most students allowed in an hour. Your manager has been told and can help.'],
   };
   const signIn = error.error === 'no_session' || error.error === 'session_expired';

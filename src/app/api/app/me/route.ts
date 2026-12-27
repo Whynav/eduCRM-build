@@ -15,6 +15,7 @@ export const GET = guarded(
       user: { id: ctx.userId, name: ctx.userName, role: ctx.role, teamId: ctx.teamId },
       perimeter: status,
       review: ctx.review,
+      viewAs: ctx.viewAs?.name ?? null,
     };
   }
 );

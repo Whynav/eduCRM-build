@@ -377,6 +377,16 @@ async function main() {
     assert.equal((await officeCall('/api/app/control/review', { action: 'open' })).ok, true);
     assert.equal(JSON.parse((await enter(kp)).text).office, true, 'an office computer stays an office computer');
     assert.equal((await officeCall('/api/app/me')).review, false);
+    assert.equal((await officeCall('/api/app/view-as', { role: 'counsellor' })).error, 'invalid_input', 'office staff keep the role they have');
+    // A link for a school fair: the student who used it is counted there, and a made-up code counts for nothing.
+    const src = async (code: string | null) => ((await officeCall('/api/app/control/sources')).sources as { code: string | null; inquiries: number }[]).find((x) => x.code === code)?.inquiries;
+    assert.equal((await officeCall('/api/app/control/sources', { name: 'School fair, Bhopal' })).code, 'school-fair-bhopal');
+    assert.ok((await officeCall('/api/app/control/sources', { name: 'School fair, Bhopal' })).message.includes('already'));
+    assert.ok((await officeCall('/api/app/control/sources', { name: 'Call 98765 43210' })).message.includes('phone'));
+    const none = await src(null) ?? 0;
+    for (const [n, from] of [['Fairlady One', 'school-fair-bhopal'], ['Fairlady Two', 'no-such-code']]) assert.equal((await send('/api/public/inquiry', { method: 'POST', body: JSON.stringify({ name: n, phone: `98222${10000 + n.length + from.length}`, course: 'BBA', dob: '2000-01-01', consent: true, from }) })).status, 202);
+    assert.equal(await src('school-fair-bhopal'), 1); assert.equal(await src(null), none + 1);
+    console.log('PASS  a student who used a link is counted for that ad or fair');
     await start(visitorsAt);
     assert.equal(JSON.parse((await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'manager@educrm.local', password: PASSWORD }) })).text).error, 'off_network');
     const inn = await enter();
@@ -404,6 +414,27 @@ async function main() {
       wrote++; break;
     }
     assert.equal(wrote, 1);
+    // Switching chairs changes what the server gives, not only what the screen shows.
+    const everyone = (await asVisitor('/api/app/leads?due=recent')).json.rows as { id: string; ownerName: string }[];
+    assert.equal((await asVisitor('/api/app/view-as', 'POST', { role: 'counsellor' })).status, 200);
+    const asC = (await asVisitor('/api/app/me')).json;
+    assert.equal(asC.user.role, 'counsellor'); assert.equal(asC.user.name, 'Visitor'); assert.ok(asC.viewAs);
+    const own = (await asVisitor('/api/app/leads')).json.rows as { id: string; ownerName: string }[];
+    assert.ok(own.length > 0 && own.every((r) => r.ownerName === asC.viewAs), 'one counsellor sees only their own');
+    const other = everyone.find((r) => r.ownerName !== asC.viewAs)!;
+    assert.equal((await asVisitor(`/api/app/leads/${other.id}`)).json.error, 'not_in_scope');
+    assert.equal((await asVisitor(`/api/app/leads/${other.id}`, 'PATCH', { note: 'x' })).json.error, 'not_in_scope');
+    for (const p of ['team', 'control/audit', 'control/people', 'control/sources', 'control/devices']) assert.equal((await asVisitor(`/api/app/${p}`)).json.error, 'role_denied', p);
+    assert.equal((await asVisitor(`/api/app/leads/${own[0].id}`)).status, 200);
+    assert.equal((await asVisitor('/api/app/view-as', 'POST', { role: 'team_lead' })).status, 200);
+    assert.equal((await asVisitor('/api/app/team')).status, 200);
+    assert.ok(new Set((await asVisitor('/api/app/team')).json.counsellors.map((c: { teamId: string }) => c.teamId)).size === 1, 'one team only');
+    assert.equal((await asVisitor('/api/app/control/audit')).json.error, 'role_denied');
+    assert.equal((await asVisitor('/api/app/view-as', 'POST', { role: 'owner' })).status, 400);
+    assert.equal((await asVisitor('/api/app/view-as', 'POST', { role: 'manager' })).status, 200);
+    assert.equal((await asVisitor('/api/app/control/audit')).status, 200);
+    assert.equal((await asVisitor('/api/app/control/sources', 'POST', { name: 'Poster' })).json.error, 'review_only');
+    console.log('PASS  a visitor can be a counsellor or team lead, and gets exactly that person\'s limits');
     // A staff password typed on a visitor's browser gets nowhere, and a cookie alone is not a way in.
     assert.equal(JSON.parse((await send('/api/auth/login', { method: 'POST', device: rd, body: JSON.stringify({ email: 'manager@educrm.local', password: PASSWORD }) })).text).error, 'review_only');
     assert.equal((await send('/api/app/leads', { cookie: inn.cookie })).status, 403);

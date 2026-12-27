@@ -23,7 +23,7 @@ export type ApiError = { error: DenyReason | 'invalid_input' | 'not_found' | 'se
 export type SealedContact = { id: string; kind: 'phone' | 'email'; relation: string; masked: string };
 
 export type LeadRow = {                       // lists: no contact fields at all
-  id: string; displayName: string; course: string; city: string | null; language: string; source: string; stage: Stage;
+  id: string; displayName: string; course: string; city: string | null; language: string; source: string; cameFrom: string | null; stage: Stage;
   ownerName: string | null; ageBand: AgeBand; consent: Consent; firstResponseDue: string | null; nextActionAt: string | null;
   /** Why this student is where they are in the queue, and since or until when. */
   needs: 'reply' | 'overdue' | 'today' | 'later' | 'none' | 'closed'; needsAt: string | null; lastChannel: Channel | null;

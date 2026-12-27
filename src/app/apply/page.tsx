@@ -29,7 +29,7 @@ export default function ApplyPage() {
       const res = await fetch('/api/public/inquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, email, course, city, language, dob, message, consent, source: 'inquiry' }),
+        body: JSON.stringify({ name, phone, email, course, city, language, dob, message, consent, source: 'inquiry', from: new URLSearchParams(window.location.search).get('from') ?? undefined }),
       });
       const data = await res.json();
       if (!res.ok) {
