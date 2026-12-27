@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
 import { CallRoom } from '@/components/call/CallRoom';
 import { panel } from '@/components/ui';
 
-export default function JoinCallPage() {
-  const params = useParams<{ token: string }>();
-  const token = params?.token ?? '';
+export function JoinCall() {
+  const [token, setToken] = useState('');
+  useEffect(() => { const t = window.location.pathname.split('/')[2] ?? ''; setToken(t); if (!t) setError('This link is not complete. Open it again from the message.'); }, []);
   const [kind, setKind] = useState<'call' | 'video' | null>(null);
   const [error, setError] = useState('');
 

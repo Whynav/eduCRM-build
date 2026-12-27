@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
 import { ageBandFrom } from '@/server/gateway/age';
 import { btnDanger, btnPrimary, field, panel } from '@/components/ui';
 
-export default function ConsentPage() {
-  const params = useParams<{ token: string }>();
-  const token = params?.token ?? '';
+/** What the link says about itself, only to draw the right form at once. The server checks the link's signature before it shows or saves anything. */
+function roleIn(token: string): 'student' | 'parent' | null {
+  try { const r = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).role; return r === 'student' || r === 'parent' ? r : null; } catch { return null; }
+}
+
+export function ConsentForm() {
+  const [token, setToken] = useState('');
+  useEffect(() => { const t = window.location.pathname.split('/')[2] ?? ''; setToken(t); setRole(roleIn(t)); if (!roleIn(t)) setError('This link is not complete. Open it again from the message.'); }, []);
 
   const [role, setRole] = useState<'student' | 'parent' | null>(null);
   const [error, setError] = useState('');
@@ -23,12 +27,13 @@ export default function ConsentPage() {
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) {
+          setRole(null);
           setError(data.message || 'This consent link is invalid or expired.');
           return;
         }
         setRole(data.role);
       })
-      .catch(() => setError('Could not load consent page.'));
+      .catch(() => undefined); // a weak signal: the form is already there, and sending it checks the link again
   }, [token]);
 
   const isMinor = role === 'student' && dob ? ageBandFrom(dob) === 'minor' : false;

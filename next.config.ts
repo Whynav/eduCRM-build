@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   reactStrictMode: true,
   poweredByHeader: false,
+  // One ready-made page for every link, served from near the student. Built per link, it kept a phone waiting on a blank screen while a far server woke up.
+  async rewrites() {
+    return [{ source: '/consent/:token', destination: '/consent' }, { source: '/join/:token', destination: '/join' }];
+  },
   async headers() {
     return [{
       source: '/(.*)',
