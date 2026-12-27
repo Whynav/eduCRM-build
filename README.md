@@ -8,7 +8,7 @@ Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangal
 
 - **Live demo:** https://educrm-build.vercel.app. Press **Start the tour**: about four minutes, and you press the real buttons. No login needed, every student is made up
 - **Security note, one page:** [PDF](docs/SECURITY.pdf), [text](docs/SECURITY.md)
-- **Cost per counsellor seat per month, for 50 seats:** ₹0 for the software on a computer the college already owns, or ₹36 on a rented server with AI. Calls and messages are a separate ₹140. [Workings and limits](cost/COST.md)
+- **Cost per counsellor seat per month, for 50 seats:** ₹117 with everything, including GST: ₹24 software and ₹93 calls and messages. [What we use now, what a college would use, and the workings](cost/COST.md)
 
 The demo is open for judging, so it lets anyone in as a visitor. Normally it refuses everyone outside the office: [see that refusal](https://educrm-build.vercel.app/outsider).
 
@@ -69,7 +69,7 @@ On the demo, use **See it as** at the top to switch between these. The server ap
 | Phone calls and WhatsApp calls | Simulated provider, real gateway |
 | Parent's identity check | Simulated |
 
-**Write to it for real:** email `admissions@esteixso.resend.app` and your message appears on the desk. It is an open demo, so any visitor can read what you send: use a made-up story. On this free setup, replies by email can only go to our own address. WhatsApp uses a test number that needs a join message first, so we show it live.
+**Write to it for real:** email `admissions@esteixso.resend.app` and your message appears on the desk. It is an open demo, so any visitor can read what you send: use a made-up story. WhatsApp uses a test number that needs a join message first, so we show it live.
 
 The simulator sends a signed event to the same address a real provider would use, so going live means adding a provider, not rebuilding the CRM.
 

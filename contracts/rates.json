@@ -6,12 +6,12 @@
     "email": 0.009301, "webchat": 0, "walkin": 0
   },
   "free": { "whatsapp_reply_per_number": 1000, "turn_gb": 1000 },
-  "usd": { "server_small": 7, "server_large": 12, "vercel_pro": 20, "supabase_pro": 25, "turn_gb": 0.05, "ai_in_per_m": 0.25, "ai_out_per_m": 1.50 },
+  "usd": { "server_small": 7, "server_large": 12, "vercel_pro": 20, "supabase_pro": 25, "turn_gb": 0.05, "ai_in_per_m": 0.10, "ai_out_per_m": 0.50, "gemini_in_per_m": 0.25, "gemini_out_per_m": 1.50 },
   "fixedInr": { "phone_number": 200, "backup_and_domain": 93 },
   "notes": {
     "call_phone_min": "Plivo: 0.38 phone leg + 0.25 browser leg",
     "sms": "Assumed. Volume price starts at 0.18; small volumes cost more",
     "backup_and_domain": "Lightsail object storage, 5 GB for $1. The web address is a subdomain of the college's own", "usdInr": "24 Dec 2026 close",
-    "ai": "Gemini 3.1 Flash-Lite, standard paid tier. 2.5 Flash-Lite is closed to new users", "server": "AWS Lightsail Linux, 1 GB up to 50 seats, 2 GB at 200. Measured: 50 counsellors at once used 226 MB for app and database, 200 used 255 MB"
+    "ai": "Claude Haiku 5.5. The demo uses Gemini 3.1 Flash-Lite, whose paid price is the gemini_ pair", "server": "AWS Lightsail Linux, 1 GB up to 50 seats, 2 GB at 200. Measured: 50 counsellors at once used 226 MB for app and database, 200 used 255 MB"
   }
 }

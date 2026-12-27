@@ -1,81 +1,78 @@
-# Cost per counsellor seat per month (₹)
+# Cost per counsellor seat per month
 
-| 50 counsellors, with 18% GST | Per seat | Whole office |
-|---|---|---|
-| **Software, on a computer the college already owns** | **₹0** | **₹0** |
-| Software, on a rented server in Mumbai, with AI | ₹36 | ₹1,783 |
-| Calls and messages, if the college uses all of them (separate line) | ₹140 | ₹6,998 |
+**₹117 a seat, everything included, for an office of 50 counsellors, with 18% GST.** That is ₹5,867 a month for the whole office.
 
-We chose 50 seats. The tables below also show 10 and 200.
-
-## Why the software can be ₹0
-There is no licence fee, and the CRM and its database fit on one ordinary computer. With 50 counsellors working at once they used 226 MB of memory together.
-
-**We ran it that way:** the app and its own Postgres on one computer, nothing rented and no outside service. The full set of consent, channel, erasure and visitor tests passed. To see it yourself, follow "Run it" in the [README](../README.md): three commands, no accounts, no keys.
-
-What ₹0 covers, and its limits:
-| Part | At ₹0 | Limit |
-|---|---|---|
-| CRM and database | An office computer that stays on | Electricity and the computer are not counted. If it breaks, the CRM is down until it is restored |
-| Backups | A copy each night to a second disk | Someone must check it |
-| Summaries | The built-in rules, not AI | Shorter and plainer. AI adds about ₹18 a seat |
-| Web chat, inquiry form, walk-ins | Free | None from us |
-| Browser calls and video | Free | Cloudflare's relay is free up to 1,000 GB a month, enough for about 148 seats at 5 video hours each |
-| Web address | A subdomain of the college's own | Students outside must be able to reach it, so it needs a fixed internet address or a free tunnel. We have not set one up |
-
-## What it costs us today
-**₹0.** The live demo runs on free plans. They are for a demo, not for a college:
-| Service | Free plan gives | What stops a real college |
-|---|---|---|
-| [Vercel](https://vercel.com/docs/plans/hobby) (app) | 1 million requests a month | Personal, non-commercial use only. Our desk checks for news every 3 seconds, so about 4 counsellors all day would use it up |
-| [Supabase](https://supabase.com/pricing) (database) | 500 MB | Pauses after a week without use |
-| [Resend](https://resend.com/docs/knowledge-base/resend-sending-limits) (email) | 100 emails a day, in and out together | Replies reach only our own address until a domain is added |
-| [Twilio](https://www.twilio.com/docs/whatsapp/sandbox) (WhatsApp test number) | A small trial allowance | Each person must send a join message, again every 3 days |
-| Cloudflare (call relay) | 1,000 GB a month | Enough for a real college |
-| Gemini (AI) | A limited number of requests | Google may use free-plan content, so real students need the paid plan |
-
-## What a real college would pay
-| 50 counsellors, whole office, per month | |
+| For 50 counsellors | Per seat a month |
 |---|---|
-| Own computer | ₹0 |
-| Rented server in Mumbai, with backups and AI | ₹1,783 |
-| Same services as our demo, on paid plans (Vercel Pro and Supabase Pro, before extra usage) | ₹4,939 |
-| Calls and messages, on top of any of these | ₹6,998 |
+| **Software:** server, database, backups, AI | **₹24** |
+| **Calls and messages**, on their own line | **₹93** |
+| **Total** | **₹117** |
 
-To go live, the college also needs: a WhatsApp Business number, its own domain for email, SMS sender registration (DLT), a phone provider, and the demo switch turned off. The channels then plug into the same gateway.
+This is what a real college would pay for a setup built for daily work. Our demo runs on free plans and costs us ₹0 today, but those plans are not meant for a college, so we don't use ₹0 as our price. Figures are rounded to the rupee.
 
-## Full table, rented server
-| | 10 seats | 50 seats | 200 seats |
+## What we use now, and what a college would use
+| Part | Demo today, ₹0 | Why that isn't enough | For a real college | Per seat |
+|---|---|---|---|---|
+| App and database | Vercel and Supabase, free | Vercel's free plan is non-commercial. Supabase's pauses after a week unused | One server in Mumbai, with nightly backups | ₹18 |
+| AI summaries | Gemini, free | Google may use free-plan content | A small paid model, priced on Claude Haiku 5.5 | ₹7 |
+| Browser calls and video | Cloudflare relay, free | It is enough: 50 seats use about 338 of the 1,000 free GB | The same | ₹0 |
+| WhatsApp, email, SMS | Twilio's test number, Resend, and a Gmail mailbox for replies | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ₹40 |
+| WhatsApp and phone calls | Simulated | Not connected | Meta, and Plivo for the few without WhatsApp | ₹53 |
+
+## Why it is low
+**The student taps, so the talk is free.** Nobody needs a landline or a second phone: the counsellor uses a laptop, the student uses their own phone. The counsellor sends a link, and the student taps it to talk.
+
+| A 6-minute talk, before GST | |
+|---|---|
+| We ring them on WhatsApp | ₹2.33 |
+| We ring them by phone | ₹3.78 |
+| **They tap our link** | **₹0.12** |
+
+This already works in the browser, and the CRM lists the cheapest way first.
+
+**The call mix is our estimate, not measured.** If it is wrong, 50 seats would cost:
+| Talk time | Total per seat |
+|---|---|
+| 40% tapped by the student, 3% phone | ₹157 |
+| **70% tapped, 3% phone (what we use)** | ₹117 |
+| 90% tapped, no phone line | ₹84 |
+| None tapped, all WhatsApp calls by us | ₹202 |
+| None tapped, all by phone | ₹292 |
+
+## Even lower
+The software also runs on a computer the college already owns, which removes the server's ₹15 a seat. We ran the app and its own database that way, on one computer with nothing rented, and the tests passed. The college then has to keep that computer running.
+
+## What we did not do to cut cost
+- **Unlimited mobile plans.** Airtel's and Vi's terms allow personal use only, promotional calls from 10-digit numbers are not allowed, and the counsellor would see the number.
+- **The free WhatsApp Business app.** Every number and chat would sit on a phone.
+
+## Every line
+| Before GST unless it says so | 10 seats | 50 seats | 200 seats |
 |---|---|---|---|
 | **SOFTWARE** |  |  |  |
 | Server (app + database, Mumbai) | 65.11 | 13.02 | 5.58 |
 | Backups and domain | 9.30 | 1.86 | 0.47 |
-| AI summaries and drafts | 15.35 | 15.35 | 15.35 |
+| AI summaries and drafts | 5.58 | 5.58 | 5.58 |
 | Video and browser-call relay | 0.00 | 0.00 | 8.14 |
-| **Software per seat, with GST** | 105.91 | 35.67 | 34.85 |
+| **Software per seat, with GST** | 94.39 | 24.15 | 23.32 |
 | **CALLS AND MESSAGES** |  |  |  |
-| WhatsApp calls we place | 52.45 | 52.45 | 52.45 |
-| Phone calls | 48.35 | 32.35 | 29.35 |
-| Free calls (student taps, or browser link) | 0.00 | 0.00 | 0.00 |
+| WhatsApp calls we place | 31.47 | 31.47 | 31.47 |
+| Phone calls, for students without WhatsApp | 25.67 | 9.67 | 6.67 |
+| Calls the student taps to start (we pay only for the link) | 4.03 | 4.03 | 4.03 |
 | WhatsApp replies | 11.50 | 20.70 | 22.43 |
 | WhatsApp templates | 6.90 | 6.90 | 6.90 |
 | SMS (fallback only) | 2.50 | 2.50 | 2.50 |
 | Email | 3.72 | 3.72 | 3.72 |
-| **Everything per seat, with GST** | 253.90 | 175.64 | 173.31 |
+| **Everything per seat, with GST** | 195.61 | 117.35 | 115.02 |
 
-On an own computer without AI, software per seat is 0.00, 0.00, 9.60 for 10, 50 and 200 seats. The last one is the video relay past its free limit.
+**Assumed use, per seat per month:** 300 call minutes in 6-minute talks, 200 WhatsApp replies, 60 WhatsApp templates, 10 SMS, 400 emails, 5 hours of video, 300 AI summaries of about 1,000 tokens in and 200 out.
 
-## Assumptions per seat per month
-300 call minutes (40% free, 45% WhatsApp calls we place, 15% phone), 200 WhatsApp replies, 60 templates, 10 SMS, 400 emails, 5 video hours, 300 new AI summaries of about 1,000 tokens in and 200 out. Asking again when nothing has changed is free. The call mix is our estimate, not measured data. The app's cost meter replaces it with real usage.
+## Limits and what is not proven
+- **Still to connect:** Amazon SES, Plivo, WhatsApp calling, and the paid AI model, which we have not tested in Indian languages. Staying on Gemini's paid plan would add ₹12 a seat. WhatsApp messages from Meta are built but tested only against a stand-in.
+- **One server is one point of failure.** Up to a day of work can be lost, and the CRM is down until it is restored. A larger server plus a standby adds about ₹37 a seat.
+- **WhatsApp calls we place** need the student's permission and are capped at 100 connected calls a day per number.
+- **Keeping the demo's services on their paid plans** instead of one server would cost ₹99 a seat, before extra usage.
+- The SMS price is assumed. Not included: office internet, electricity, computers, headsets, setup, support, SMS and calling registration, marketing campaigns.
+- Server size is measured: 50 counsellors working at once used 226 MB of memory for the app and database together, with no failed requests.
 
-WhatsApp calls we place need the student's permission and are capped at 100 connected calls a day per number, so a 50-seat college needs two or more numbers, or more phone calls.
-
-## If the call mix is wrong
-| Everything per seat, with GST | 10 | 50 | 200 |
-|---|---|---|---|
-| All calls placed on WhatsApp | 296.09 | 217.83 | 215.50 |
-| All calls by phone | 381.58 | 303.32 | 300.99 |
-
-Rates checked 2026-12-27. The SMS price and the AI length are assumed. Server size is measured: 50 counsellors working at once used 226 MB of memory for the app and database together, 200 used 255 MB, with no failed requests. GST is applied to every line. Excluded: office internet, electricity, computers, headsets, setup, support, SMS registration, marketing campaigns.
-
-Sources: [WhatsApp calls](https://developers.facebook.com/documentation/business-messaging/whatsapp/calling/pricing/), [WhatsApp messages](https://www.business-standard.com/world-news/whatsapp-business-pricing-changes-from-today-what-indian-firms-should-know-126100100165_1.html), [phone](https://www.plivo.com/voice/pricing/in/), [server](https://aws.amazon.com/lightsail/pricing), [email](https://aws.amazon.com/ses/pricing/), [video relay](https://developers.cloudflare.com/realtime/pricing/), [AI](https://aistudio.google.com/docs/pricing).
+Prices checked 2026-12-27: [WhatsApp calls](https://developers.facebook.com/documentation/business-messaging/whatsapp/calling/pricing/), [WhatsApp messages](https://comparecrest.com/blog/whatsapp-business-api-pricing-india/), [phone](https://www.plivo.com/voice/pricing/in/), [server](https://aws.amazon.com/lightsail/pricing), [email](https://aws.amazon.com/ses/pricing/), [video relay](https://developers.cloudflare.com/realtime/pricing/), [AI](https://claude.com/pricing), [Vercel](https://vercel.com/docs/plans/hobby), [Supabase](https://supabase.com/pricing), [Resend](https://resend.com/docs/knowledge-base/resend-sending-limits). ₹93.01 to the dollar.
