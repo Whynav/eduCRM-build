@@ -230,7 +230,7 @@ export default function ControlPage() {
         <Watermark me={me} />
 
         {/* Sticky section links */}
-        <nav aria-label="Control sections" className="w-full lg:w-[168px] shrink-0 lg:sticky lg:top-6 flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
+        <nav aria-label="Control sections" className="w-full lg:w-[168px] shrink-0 lg:sticky lg:top-6 flex flex-wrap lg:flex-nowrap lg:flex-col gap-1 pb-1 lg:pb-0">
           {SECTIONS.map(([id, label]) => (
             <a
               key={id}

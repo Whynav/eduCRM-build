@@ -50,7 +50,7 @@ export function SevenChannels() {
 
   return (
     <section data-tour="seven" className={`${panel} w-full max-w-xl p-6 space-y-4`}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-[18px] leading-[28px] font-semibold">One student, seven channels</h2>
           <p className="text-[14px] text-[var(--muted)]">Press send, then open the student to see one conversation. Every message is marked simulated.</p>

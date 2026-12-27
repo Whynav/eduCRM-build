@@ -8,7 +8,7 @@ import { tourPart } from '@/components/tour/parts';
 import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
-import { btnPrimary, btnSecondary, panel, tabActive, tabIdle } from '@/components/ui';
+import { btnPrimary, btnSecondary, fieldSelect, panel, tabActive, tabIdle } from '@/components/ui';
 
 export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean; /** Whose limits a visitor is working under. */ viewAs?: string | null };
 
@@ -24,13 +24,21 @@ export async function loadMe(): Promise<Me> {
 }
 
 /** For visitors: the same CRM from each chair. The server changes what they may open, not only what is shown. */
-function RoleSwitch({ me }: { me: Me }) {
+function RoleSwitch({ me, small }: { me: Me; /** On a phone: one small menu in the top bar instead of a row. */ small?: boolean }) {
   const [busy, setBusy] = useState(false);
   async function pick(role: Role, to: string) {
     if (busy || role === me.user.role) return;
     setBusy(true);
     try { await viewAs(role); rememberMe(null); window.location.assign(to); } catch { setBusy(false); }
   }
+  if (small) return (
+    <label data-tour="roles" className="md:hidden">
+      <span className="sr-only">See it as</span>
+      <select value={me.user.role} disabled={busy} onChange={(e) => { const r = ROLES.find(([x]) => x === e.target.value)!; void pick(r[0], r[2]); }} className={`${fieldSelect} max-md:h-11`}>
+        {ROLES.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+      </select>
+    </label>
+  );
   return (
     <div data-tour="roles" role="group" aria-label="See it as" className="flex items-center gap-1">
       <span className="hidden sm:inline text-[13px] text-[var(--muted)] mr-1.5 whitespace-nowrap">See it as</span>
@@ -47,14 +55,15 @@ const CHAIR: Record<Role, (name: string) => string> = {
 };
 
 /** Light top bar on the grey page. Shows the real office network, device and signed-in name from the server. */
-export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () => void; children?: React.ReactNode }) {
+export function PerimeterStrip({ me, onTour, children, reading }: { me: Me; onTour?: () => void; children?: React.ReactNode; /** One conversation is open. On a phone it gets the whole screen; its own back button leads out. */ reading?: boolean }) {
   const router = useRouter();
   const facts = me.review ? 'Visitor, made-up students' : [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
   return (<>
-    <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3 md:gap-5 bg-[var(--bg)] text-[var(--ink)]">
+    <header className={`${reading ? 'hidden md:flex' : 'flex'} shrink-0 px-4 lg:px-6 flex-wrap md:flex-nowrap md:h-14 items-center gap-x-3 md:gap-5 pt-1.5 md:pt-0 bg-[var(--bg)] text-[var(--ink)]`}>
       <Link href="/desk" className="font-semibold text-[16px] tracking-[-0.02em] shrink-0">EduCRM</Link>
-      <nav className="flex items-center gap-1 min-w-0 overflow-x-auto py-1 -my-1 px-0.5 [scrollbar-width:none]">{children}</nav>
-      <div className="ml-auto flex items-center gap-3 shrink-0">
+      <nav className="order-last md:order-none w-full md:w-auto flex items-center gap-1 min-w-0 py-1.5 md:py-1 md:-my-1 md:px-0.5 [&>a]:flex-1 md:[&>a]:flex-none [&>a]:h-10 md:[&>a]:h-9 [&>a]:px-2 md:[&>a]:px-4">{children}</nav>
+      <div className="ml-auto flex items-center gap-1 md:gap-3 shrink-0">
+        {me.review && <RoleSwitch me={me} small />}
         <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] truncate max-w-[360px]" title={facts}>
           <Icon name="shield" className="size-4 text-[var(--muted)]" />
           <span className="truncate">{facts}</span>
@@ -71,10 +80,10 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
       </div>
     </header>
     {me.review && (
-      <div className="shrink-0 px-4 lg:px-6 pb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-[20px] text-[var(--muted)]">
+      <div className="shrink-0 px-4 lg:px-6 pb-2.5 hidden md:flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-[20px] text-[var(--muted)]">
         <RoleSwitch me={me} />
-        <p className="hidden sm:block">{CHAIR[me.user.role](me.viewAs ?? '')}</p>
-        <p className="hidden md:block lg:ml-auto">Open for judging. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link></p>
+        <p>{CHAIR[me.user.role](me.viewAs ?? '')}</p>
+        <p className="lg:ml-auto">Open for judging. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link></p>
       </div>
     )}
   </>);

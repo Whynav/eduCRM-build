@@ -252,46 +252,46 @@ export default function DeskPage() {
 
   return (
     <div className="relative h-dvh flex flex-col overflow-clip bg-[var(--bg)]">
-      <PerimeterStrip me={me} onTour={() => void tour()}>
+      <PerimeterStrip me={me} onTour={() => void tour()} reading={Boolean(openId)}>
         <StaffNav role={me.user.role} active="desk" />
       </PerimeterStrip>
-      <TourOffer />
+      <div className={openId ? 'hidden md:block' : 'contents'}><TourOffer /></div>
 
-      <div className="flex-1 min-h-0 px-3 pb-3 grid gap-3 grid-cols-1 md:grid-cols-[264px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]">
+      <div className={`flex-1 min-h-0 grid grid-cols-1 md:px-3 md:pb-3 md:gap-3 ${openId ? '' : 'px-3 pb-3'} md:grid-cols-[264px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]`}>
         <div className={`min-h-0 ${openId ? 'hidden md:block' : ''}`}>
           <Queue rows={rows} filters={filters} setFilters={setFilters} openId={openId} onOpen={(id) => void openLead(id)} more={cursor ? () => void loadQueue(cursor) : null} loading={loading} now={now} />
         </div>
 
-        <main className={`${panel} relative min-h-0 flex flex-col overflow-hidden ${openId ? '' : 'hidden md:flex'}`}>
+        <main className={`${panel} max-md:rounded-none max-md:shadow-none relative min-h-0 flex flex-col overflow-hidden ${openId ? '' : 'hidden md:flex'}`}>
           {lead && open ? <>
             <Watermark me={me} />
-            <div className="shrink-0 px-5 py-3.5 border-b border-[var(--line)] flex flex-wrap items-center gap-3">
+            <div className="shrink-0 px-4 md:px-5 py-2.5 md:py-3.5 border-b border-[var(--line)] flex flex-wrap items-center gap-x-2 gap-y-2.5 md:gap-3">
               <button
                 type="button"
                 aria-label="Back to students"
                 onClick={() => { current.current = null; setOpenId(null); setOpen(null); }}
-                className="md:hidden -ml-2 size-10 grid place-items-center rounded-full hover:bg-[var(--tint)]"
+                className="md:hidden -ml-2 size-11 grid place-items-center rounded-full hover:bg-[var(--tint)]"
               >
                 <Icon name="back" className="size-5" />
               </button>
-              <div className="min-w-0 mr-auto">
-                <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold truncate">{lead.displayName}</h1>
+              <div className="min-w-0 flex-1 md:flex-initial mr-auto">
+                <h1 className="text-[20px] md:text-[24px] leading-[30px] tracking-[-0.6px] font-semibold truncate">{lead.displayName}</h1>
                 <p className="text-[13px] leading-[20px] text-[var(--muted)]">
                   {[lead.course === 'Not said yet' ? 'Course not known' : lead.course, lead.city, lead.language].filter(Boolean).join(', ')}
                   {lead.ageBand === 'minor' && <strong className="font-semibold text-[var(--ink)]">, under 18</strong>}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full md:w-auto [&>label]:flex-1 [&>label]:min-w-0 md:[&>label]:flex-none">
                 <label>
                   <span className="sr-only">Stage</span>
-                  <select className={fieldSelect} value={lead.stage} disabled={busy} onChange={(e) => changeStage(e.target.value as Stage)}>
+                  <select className={`${fieldSelect} w-full max-md:h-11 max-md:pl-3 max-md:pr-0.5`} value={lead.stage} disabled={busy} onChange={(e) => changeStage(e.target.value as Stage)}>
                     {STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}
                   </select>
                 </label>
                 <label>
                   <span className="sr-only">Follow up</span>
                   <select
-                    className={fieldSelect}
+                    className={`${fieldSelect} w-full max-md:h-11 max-md:pl-3 max-md:pr-0.5`}
                     value="now"
                     disabled={busy}
                     onChange={(e) => void save(
@@ -308,7 +308,7 @@ export default function DeskPage() {
                 <button
                   type="button"
                   onClick={() => setDetailsOpen(true)}
-                  className={`${btnSecondary} lg:hidden`}
+                  className={`${btnSecondary} max-md:h-11 shrink-0 lg:hidden`}
                 >
                   Details
                 </button>
