@@ -34,7 +34,7 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
     setBusy(true);
     try {
       await apiFetch('/api/app/control/erasure', { method: 'POST', body: { action: 'request', leadId } });
-      onChanged(`${name} hidden from staff. Purge scheduled in 1 year (Rule 8(3)).`);
+      onChanged(`${name} is hidden from staff. Everything is destroyed in one year.`);
       setQuery('');
       await load('');
     } catch (e) {
@@ -51,7 +51,7 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
         method: 'POST',
         body: { action: 'purge' },
       });
-      onChanged(`Purged ${res.purgedCount} student record(s). Audit chain remains intact.`);
+      onChanged(`Destroyed the data of ${res.purgedCount} ${res.purgedCount === 1 ? 'student' : 'students'}. The log is still complete.`);
       await load(query);
     } catch (e) {
       onError(e);
@@ -64,9 +64,9 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
     <section id="erasure" className={`${panel} p-6 space-y-4 scroll-mt-20`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[18px] leading-[28px] font-semibold">Erasure requests (s.12)</h2>
+          <h2 className="text-[18px] leading-[28px] font-semibold">Delete a student’s data</h2>
           <p className="text-[13px] text-[var(--muted)]">
-            Hides the student from staff at once. Keys and text are destroyed after the 1-year retention date (Rule 8(3)).
+            Staff stop seeing the student at once. The law keeps a record for one year, then everything is destroyed for good.
           </p>
         </div>
         <button
@@ -75,7 +75,7 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
           onClick={() => void purgeDue()}
           className={btnDanger}
         >
-          Purge what is due ({state.dueCount})
+          Destroy what is due ({state.dueCount})
         </button>
       </div>
 
@@ -112,7 +112,7 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
                 onClick={() => void requestErasure(m.id, m.displayName)}
                 className={btnDanger}
               >
-                Request erasure
+                Delete data
               </button>
             </li>
           ))}
@@ -120,17 +120,17 @@ export function ErasureSection({ onError, onChanged }: { onError: (e: unknown) =
       )}
 
       {state.pending.length === 0 ? (
-        <p className="text-[13px] text-[var(--muted)]">No erasure requests yet.</p>
+        <p className="text-[13px] text-[var(--muted)]">Nobody has asked yet.</p>
       ) : (
         <ul className="divide-y divide-[var(--line)] text-[14px] border-t border-[var(--line)]">
           {state.pending.map((p) => (
             <li key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">{p.displayName}</span>
+              <span className="font-semibold">{p.purged ? 'Deleted student' : p.displayName}</span>
               <span className="text-[13px] tabular-nums text-[var(--muted)]">
                 {p.purged
-                  ? 'Purged'
+                  ? 'Destroyed'
                   : p.purgeAfter
-                    ? `Purge after ${day(p.purgeAfter)}`
+                    ? Date.parse(p.purgeAfter) <= Date.now() ? 'Ready to destroy' : `Hidden now, destroyed after ${day(p.purgeAfter)}`
                     : 'Scheduled'}
               </span>
             </li>

@@ -407,6 +407,12 @@ async function main() {
     // A staff password typed on a visitor's browser gets nowhere, and a cookie alone is not a way in.
     assert.equal(JSON.parse((await send('/api/auth/login', { method: 'POST', device: rd, body: JSON.stringify({ email: 'manager@educrm.local', password: PASSWORD }) })).text).error, 'review_only');
     assert.equal((await send('/api/app/leads', { cookie: inn.cookie })).status, 403);
+    // Their phone changes address between two clicks: the browser's own key still gets them through. A bare device id doesn't, and an office computer isn't helped.
+    await start({ DEV_CLIENT_IP: '198.51.100.8', DATA_MODE: 'synthetic' });
+    assert.equal((await asVisitor('/api/app/leads')).status, 200);
+    assert.equal((await send('/api/app/leads', { cookie: inn.cookie, device: { id: rd.id, key: kp.privateKey } })).status, 403);
+    assert.equal((await officeCall('/api/app/leads')).error, 'off_network');
+    assert.equal((await send('/api/app/leads')).status, 403);
     // The gate still refuses this same visitor when the open demo is left out of it.
     const outside = await send('/api/auth/outsider');
     assert.equal(outside.status, 403);

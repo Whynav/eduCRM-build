@@ -6,7 +6,7 @@ import { SimulatedPhones } from '@/components/consent/SimulatedPhones';
 import { SevenChannels } from '@/components/SevenChannels';
 import { btnPrimary, field, panel } from '@/components/ui';
 import { StaffNav } from '@/components/control/ControlNav';
-import { PerimeterStrip, Refusal, type Me } from '@/components/desk/Frame';
+import { lastMe, PageOutline, PerimeterStrip, Refusal, rememberMe, type Me } from '@/components/desk/Frame';
 import { useTour } from '@/components/tour/Tour';
 import { simulatorSteps } from '@/components/tour/steps';
 import type { ApiError, Channel } from '@contracts/edu-crm';
@@ -25,10 +25,10 @@ export default function SimulatorPage() {
   const [text, setText] = useState('Hi, call papa on nau aath saat che paanch char teen do ek zero');
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
   const [result, setResult] = useState('');
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(lastMe);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   useEffect(() => {
-    apiFetch<Me>('/api/app/me').then((m) => (m.user.role === 'manager' ? setMe(m) : setFatal({ error: 'role_denied', message: 'Only managers can open the simulator.' })))
+    apiFetch<Me>('/api/app/me').then((m) => (m.user.role === 'manager' ? (rememberMe(m), setMe(m)) : setFatal({ error: 'role_denied', message: 'Only managers can open the simulator.' })))
       .catch((e) => setFatal(e instanceof ApiRequestError ? e.payload : { error: 'server_error', message: 'No connection. Check your network and try again.' }));
   }, []);
   const startTour = useTour(simulatorSteps, { part: 2, ready: Boolean(me) });
@@ -65,7 +65,7 @@ export default function SimulatorPage() {
   }
 
   if (fatal) return <Refusal error={fatal} />;
-  if (!me) return <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--muted)]" role="status">Checking network, device and sign-in</main>;
+  if (!me) return <PageOutline />;
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg)]">

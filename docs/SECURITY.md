@@ -21,7 +21,7 @@ If any check fails, nothing is returned and the attempt is logged. The manager i
 - Staff messages that share a contact or move a student to a private chat are blocked.
 
 ## While the demo is open for judging
-A manager can open the demo so judges can look around without a password. It works only with made-up data. Each visitor's browser and network is registered on the spot, so no check is skipped. Visitors can read and try things, but their messages never leave the system and every other change is refused. "Lock now" on Control puts every visitor out at once and leaves only the office computers.
+A manager can open the demo so judges can look around without a password. It works only with made-up data. Each visitor's browser gets its own key on the spot and every request must be signed with it. Visitors may use any network while the demo is open; office computers still need the office network. Visitors can read and try things, but their messages never leave the system and every other change is refused. "Lock now" on Control puts every visitor out at once and leaves only the office computers.
 
 ## The log
 If the log entry can't be written, no data is returned. Each entry is locked to the one before it, so the manager's check names any edited entry. Deleting the newest entries is only visible if the manager keeps a copy of the latest seal.

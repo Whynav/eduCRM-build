@@ -153,8 +153,20 @@ export async function checkSite(req: Request, db: DbPool, action: string, ignore
      LIMIT 1`,
     [ip, ignoreOpenDemo]
   );
-  if (!res.rows[0]) return deny('off_network', { ip, action });
-  return { ip, siteLabel: res.rows[0].label };
+  if (res.rows[0]) return { ip, siteLabel: res.rows[0].label };
+  if (!ignoreOpenDemo && (await roamingVisitor(req, db))) return { ip, siteLabel: 'Visitor network' };
+  return deny('off_network', { ip, action });
+}
+
+/**
+ * While the demo is open, a visitor's phone or VPN may change address between two clicks. Their network was never the point: the open demo takes any.
+ * So a request that names a visitor's active browser may carry on, and must then prove it with that browser's key and session like any other.
+ * An office computer never passes here, and nobody does once the demo is locked.
+ */
+async function roamingVisitor(req: Request, db: DbPool): Promise<boolean> {
+  const id = req.headers.get(SIG_HEADERS.device)?.trim() ?? '';
+  if (process.env.DATA_MODE !== 'synthetic' || !UUID_RE.test(id)) return false;
+  return Boolean((await db.query(`SELECT 1 AS x FROM devices d JOIN review_links r ON r.id = d.review_link_id WHERE d.id = $1 AND d.status = 'active' AND r.active AND r.expires_at > now()`, [id])).rows[0]);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

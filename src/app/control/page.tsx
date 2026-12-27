@@ -6,7 +6,7 @@ import { People } from '@/components/control/People';
 import { ImportStudents } from '@/components/control/ImportStudents';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { actionText, alertText, alertTitle, REASON } from '@/components/words';
-import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { DemoLock } from '@/components/control/DemoLock';
@@ -44,7 +44,7 @@ const SECTIONS = [
   ['channels', 'Channels'],
   ['devices', 'Devices'],
   ['cost', 'Cost'],
-  ['erasure', 'Erasure'],
+  ['erasure', 'Delete data'],
 ] as const;
 
 const FATAL = new Set<ApiError['error']>([
@@ -71,7 +71,7 @@ function grouped(rows: AuditRow[]) {
 }
 
 export default function ControlPage() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(lastMe);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   const [activeSection, setActiveSection] = useState<string>('alerts');
   // The menu follows the page: the current section is the last one whose top has passed under the bar.
@@ -144,7 +144,7 @@ export default function ControlPage() {
           setFatal({ error: 'role_denied', message: 'Only managers can open Control.' });
           return;
         }
-        setMe(m);
+        rememberMe(m); setMe(m);
       })
       .catch(fail);
   }, [fail]);
@@ -204,11 +204,7 @@ export default function ControlPage() {
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
-    return (
-      <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--muted)]" role="status">
-        Checking network, device and sign-in
-      </main>
-    );
+    return <PageOutline />;
   }
 
   const nowMs = Date.now();
@@ -534,7 +530,7 @@ export default function ControlPage() {
           {/* 6. Cost & reports */}
           <ReportsAndCost funnel={funnel} counsellors={counsellors} cost={cost} />
 
-          {/* 7. Erasure requests (s.12) */}
+          {/* 7. Delete a student's data: DPDP Act s.12, kept one year under Rule 8(3) */}
           <ErasureSection onError={fail} onChanged={(text) => { setNotice({ text }); void loadStatic(); }} />
         </main>
       </div>

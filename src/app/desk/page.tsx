@@ -12,7 +12,7 @@ import { ConsentAction } from '@/components/consent/ConsentAction';
 import { AfterCall } from '@/components/desk/AfterCall';
 import { Composer } from '@/components/desk/Composer';
 import { followUps, day, STAGE, STAGES, time } from '@/components/desk/format';
-import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, PerimeterStrip, Refusal, rememberMe, Watermark, type Me } from '@/components/desk/Frame';
 import { Queue, type Filters } from '@/components/desk/Queue';
 import { Timeline } from '@/components/desk/Timeline';
 import { Icon } from '@/components/icons';
@@ -32,7 +32,7 @@ async function findMine(): Promise<string | undefined> {
 }
 
 export default function DeskPage() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(lastMe);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   const [filters, setFilters] = useState<Filters>({ q: '', stage: '', due: '' });
   const [rows, setRows] = useState<LeadRow[] | null>(null);
@@ -80,7 +80,7 @@ export default function DeskPage() {
     } catch (e) { if (!same) { current.current = null; setOpenId(null); } fail(e); }
   }, [fail]);
 
-  useEffect(() => { apiFetch<Me>('/api/app/me').then(setMe).catch(fail); }, [fail]);
+  useEffect(() => { apiFetch<Me>('/api/app/me').then((m) => { rememberMe(m); setMe(m); }).catch(fail); }, [fail]);
   const first = useRef(true);
   useEffect(() => {
     if (!me) return;

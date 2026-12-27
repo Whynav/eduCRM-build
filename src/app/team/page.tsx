@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { alertText, alertTitle } from '@/components/words';
-import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
+import { lastMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { STAGE, STAGES, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { useTour } from '@/components/tour/Tour';
@@ -40,7 +40,7 @@ const FATAL = new Set<ApiError['error']>([
 ]);
 
 export default function TeamPage() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(lastMe);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   const [counsellors, setCounsellors] = useState<TeamCounsellor[]>([]);
   const [overdue, setOverdue] = useState<OverdueLead[]>([]);
@@ -81,7 +81,7 @@ export default function TeamPage() {
           setFatal({ error: 'role_denied', message: 'Only team leads and managers can open Team.' });
           return;
         }
-        setMe(m);
+        rememberMe(m); setMe(m);
       })
       .catch(fail);
   }, [fail]);
@@ -112,11 +112,7 @@ export default function TeamPage() {
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
-    return (
-      <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--muted)]" role="status">
-        Checking network, device and sign-in
-      </main>
-    );
+    return <PageOutline />;
   }
 
   return (

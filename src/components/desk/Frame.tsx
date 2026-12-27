@@ -7,7 +7,7 @@ import { enterDemo, getStoredDeviceId } from '@/client/api';
 import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
-import { btnPrimary, btnSecondary, tabIdle } from '@/components/ui';
+import { btnPrimary, btnSecondary, panel, tabIdle } from '@/components/ui';
 
 export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean };
 
@@ -28,7 +28,7 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
         {/* A visitor has no password to come back with. */}
         {!me.review && <button
           type="button"
-          onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
+          onClick={async () => { rememberMe(null); await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
           className={`${tabIdle} shrink-0`}
         >
           Sign out
@@ -43,9 +43,29 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
   </>);
 }
 
+// The top bar's facts from the last page, so moving between pages doesn't start from blank. Every page still asks the server again.
+let last: Me | null = null;
+export const lastMe = () => last;
+export const rememberMe = (me: Me | null) => { last = me; };
+
+/** The page's shape while the network, computer and sign-in are checked. */
+export function PageOutline() {
+  return (
+    <div className="min-h-dvh bg-[var(--bg)]" role="status" aria-label="Loading EduCRM">
+      <div className="h-14 px-4 lg:px-6 flex items-center gap-4"><div className="h-5 w-20 rounded-full bg-[var(--tint)]" /><div className="h-8 w-44 rounded-full bg-[var(--tint)]" /></div>
+      <div className="max-w-6xl mx-auto px-4 lg:px-6 py-4 space-y-4">
+        {['h-28', 'h-72', 'h-56'].map((h) => (
+          <div key={h} className={`${panel} ${h} p-6 space-y-3`}><div className="h-5 w-40 rounded-full bg-[var(--bg)]" /><div className="h-3.5 w-64 max-w-full rounded-full bg-[var(--bg)]" /></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Full-screen refusal: red word "Blocked", what happened, how to fix it, and the log entry number. */
 export function Refusal({ error, outsider }: { error: ApiError; /** Shown on purpose to a visitor. */ outsider?: boolean }) {
   const open = useDemoOpen();
+  useEffect(() => rememberMe(null), []);
   const fix: Partial<Record<ApiError['error'], [string, string, string?, string?]>> = {
     off_network: ['You are outside the office network', 'Student data opens only on the office network. Connect to the office Wi-Fi, then try again.'],
     device_unregistered: ['This device is not registered', 'Ask your manager for a one-time code, then register this device.', '/enrol', 'Register device'],

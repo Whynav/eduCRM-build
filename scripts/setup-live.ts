@@ -74,15 +74,19 @@ if (process.argv.includes('--lend')) {
   process.exit(0);
 }
 if (process.argv.includes('--fresh')) {
-  // Test students grow old: after a day everyone looks hours late. This moves every time forward so the newest message is 4 minutes old.
-  const { rows } = await client.query(`SELECT now() - max(occurred_at) - interval '4 minutes' AS d, now() - max(occurred_at) > interval '10 minutes' AS old FROM timeline_events`);
-  if (rows[0]?.old) {
-    await client.query('BEGIN');
-    await client.query(`CREATE TEMP TABLE shift ON COMMIT DROP AS SELECT now() - max(occurred_at) - interval '4 minutes' AS d FROM timeline_events`);
-    await client.query(`UPDATE timeline_events SET occurred_at = occurred_at + d FROM shift`);
-    await client.query(`UPDATE leads SET created_at = created_at + d, first_response_due = first_response_due + d, first_response_at = first_response_at + d, next_action_at = next_action_at + d FROM shift`);
-    await client.query('COMMIT');
-  }
+  // Test students grow old: after a day everyone looks hours late. This moves the made-up students' times forward so their newest message is 4 minutes old.
+  // Students who came in by themselves (they carry a provider id) keep their real times. Nothing may land in the future.
+  await client.query('BEGIN');
+  await client.query(`CREATE TEMP TABLE seeded ON COMMIT DROP AS SELECT l.id FROM leads l WHERE NOT EXISTS (SELECT 1 FROM timeline_events e WHERE e.lead_id = l.id AND e.provider_event_id IS NOT NULL)`);
+  await client.query(`CREATE TEMP TABLE shift ON COMMIT DROP AS SELECT now() - max(occurred_at) - interval '4 minutes' AS d FROM timeline_events WHERE direction = 'in' AND lead_id IN (SELECT id FROM seeded)`);
+  await client.query(`DELETE FROM shift WHERE d IS NULL OR d < interval '6 minutes'`);
+  await client.query(`UPDATE timeline_events SET occurred_at = least(occurred_at + d, now()) FROM shift WHERE lead_id IN (SELECT id FROM seeded)`);
+  await client.query(`UPDATE leads SET created_at = least(created_at + d, now()), first_response_due = first_response_due + d, first_response_at = least(first_response_at + d, now()), next_action_at = next_action_at + d FROM shift WHERE id IN (SELECT id FROM seeded)`);
+  // Keep one made-up student whose year is up, so destroying their data can always be shown.
+  await client.query(`UPDATE leads SET erasure_requested_at = now() - interval '13 months', purge_after = now() - interval '1 month' WHERE id = (
+    SELECT id FROM leads WHERE stage = 'dropped' AND erasure_requested_at IS NULL AND id IN (SELECT id FROM seeded) ORDER BY display_name LIMIT 1)
+    AND NOT EXISTS (SELECT 1 FROM leads d JOIN vault_keys v ON v.lead_id = d.id WHERE d.purge_after <= now())`);
+  await client.query('COMMIT');
   await client.end();
   console.log('Test students are fresh again. Refresh the page.');
   process.exit(0);
