@@ -234,7 +234,7 @@ export async function checkDevice(
 
 /**
  * The single security gate wrapping every /api/app/* handler.
- * Follows the exact 7-step order in SPEC.md.
+ * Follows the exact 7-step order in docs/notes/SPEC.md.
  * To refuse inside a handler, throw DenyError: a returned error would be logged as allowed.
  */
 export function guarded(

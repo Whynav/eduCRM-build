@@ -1,6 +1,6 @@
 # EduCRM: rules for every agent
 
-Read `SPEC.md` for what to build and `STATE.md` for where we are. Do only the tasks you were given.
+Read `docs/notes/SPEC.md` for what to build and `docs/notes/STATE.md` for where we are. Do only the tasks you were given.
 
 ## Stack
 Next.js 16.5.3 or later (App Router), TypeScript strict, Tailwind, Postgres. Local database is PGlite in `.data/pg`, no keys needed.
@@ -42,4 +42,4 @@ Use tabular numbers for times and counts. Click targets at least 40px. Every scr
 
 ## Finishing a task
 Run `npx tsc --noEmit`, `npm run build` and the tests that cover your change. Fix build errors with the smallest change; no refactoring.
-Tick the task in `SPEC.md`, update `STATE.md` (12 lines at most), then commit and push to `origin` after every commit (never force push). If two fixes fail, stop, commit to a `stuck/<name>` branch and report the exact error.
+Tick the task in `docs/notes/SPEC.md`, update `docs/notes/STATE.md` (12 lines at most), then commit and push to `origin` after every commit (never force push). If two fixes fail, stop, commit to a `stuck/<name>` branch and report the exact error.

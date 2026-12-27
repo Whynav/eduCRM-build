@@ -30,26 +30,41 @@ const part = { calls: pick('usageCost', U[0], U[1], U[2]), msgs: pick('usageCost
 const hosted = (r.usd.vercel_pro + r.usd.supabase_pro) * r.usdInr * g / 50, gemini = (usage.aiIn * r.usd.gemini_in_per_m + usage.aiOut * r.usd.gemini_out_per_m) * r.usdInr * g;
 const md = `# Cost per counsellor seat per month
 
-**${inr(ex.totalGst)} a seat, everything included, for an office of 50 counsellors, with 18% GST.** That is ${inr(ex.totalGst * 50)} a month for the whole office.
+We give two prices, because they answer two questions: what our working demo costs, and what a college should budget. GST of 18% is included.
 
-| For 50 counsellors | Per seat a month |
-|---|---|
-| **Software:** server, database, backups, AI | **${inr(ex.softwareGst)}** |
-| **Calls and messages**, on their own line | **${inr(ex.totalGst - ex.softwareGst)}** |
-| **Total** | **${inr(ex.totalGst)}** |
+| Per seat a month | Version 1: what we use today | Version 2: a college using it every day |
+|---|---|---|
+| Made for | About 4 counsellors, invented students | 50 counsellors, real students |
+| **Software:** server, database, backups, AI | ₹0 | ${inr(ex.softwareGst)} |
+| **Calls and messages**, on their own line | ₹0 | ${inr(ex.totalGst - ex.softwareGst)} |
+| **Total** | **₹0** | **${inr(ex.totalGst)}** |
+| Whole office | ₹0 | ${inr(ex.totalGst * 50)} |
 
-This is what a real college would pay for a setup built for daily work. Our demo runs on free plans and costs us ₹0 today, but those plans are not meant for a college, so we don't use ₹0 as our price. Figures are rounded to the rupee.
+**Version 1 is real and running:** it is our [live demo](https://educrm-build.vercel.app), on free plans, with their limits below. **Version 2 is what we would tell a college to budget.** Figures are rounded to the rupee.
 
-## What we use now, and what a college would use
-| Part | Demo today, ₹0 | Why that isn't enough | For a real college | Per seat |
+## Version 1: what we use, and where it stops
+| Service | What it does | Free limit |
+|---|---|---|
+| Vercel | Runs the app | 1 million requests a month, about 4 counsellors working all day. Non-commercial use only |
+| Supabase | Database | 500 MB. Pauses after a week unused |
+| Gemini | AI summaries | A limited number of requests. Google may use the content |
+| Cloudflare | Relay for browser calls and video | 1,000 GB a month |
+| Resend | Email | 100 emails a day, in and out. Replies only to our own address, unless a mailbox is connected |
+| Twilio | WhatsApp test number | A small trial allowance. Each person sends a join message first, again every 3 days |
+| Simulated | SMS, phone calls, WhatsApp calls | Nothing is really sent |
+
+So ₹0 is enough to show it working, with invented students and a few people. It is not enough, or allowed, for a real college.
+
+## Version 2: what a college would use instead
+| Part | Version 1 | Why it changes | Version 2 | Per seat |
 |---|---|---|---|---|
 | App and database | Vercel and Supabase, free | Vercel's free plan is non-commercial. Supabase's pauses after a week unused | One server in Mumbai, with nightly backups | ${inr(part.server)} |
 | AI summaries | Gemini, free | Google may use free-plan content | A small paid model, priced on Claude Haiku 5.5 | ${inr(part.ai)} |
 | Browser calls and video | Cloudflare relay, free | It is enough: 50 seats use about ${Math.round(usage.videoGb * 50)} of the 1,000 free GB | The same | ₹0 |
-| WhatsApp, email, SMS | Twilio's test number, Resend, and a Gmail mailbox for replies | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ${inr(part.msgs)} |
+| WhatsApp, email, SMS | Twilio's test number, Resend | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ${inr(part.msgs)} |
 | WhatsApp and phone calls | Simulated | Not connected | Meta, and Plivo for the few without WhatsApp | ${inr(part.calls)} |
 
-## Why it is low
+## Why ${inr(ex.totalGst)} and not more
 **The student taps, so the talk is free.** Nobody needs a landline or a second phone: the counsellor uses a laptop, the student uses their own phone. The counsellor sends a link, and the student taps it to talk.
 
 | A 6-minute talk, before GST | |

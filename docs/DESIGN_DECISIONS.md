@@ -24,3 +24,4 @@ Choices nobody asked for, and what else was considered. Add a row whenever you m
 | On the tour, people press things | Sending their own number and being blocked, asking the parent, checking the log: the card presses the page's real button and the next card shows the real result | Cards that only describe |
 | The tour never starts by itself | It is offered once in a slim row, then waits behind a Tour button | A pop-up on arrival |
 | The public tour uses the real desk components with made-up students | It can't drift from the product, and it calls no server | Screenshots, a video |
+| On a phone the role switch is one small menu, and an open conversation hides the menus | The bars took half of a small screen, and `DESIGN.md` wants one thing at a time | A second row of role buttons, or a sideways scroll |

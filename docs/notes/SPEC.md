@@ -134,7 +134,7 @@ Types are in `contracts/edu-crm.ts`. Build against these paths even if the other
 | C | `/api/app/control/{alerts,devices,codes,sites,audit,reports,cost}` | manager console |
 
 ## Design
-See `DESIGN.md` and `tokens.css`. They replace the earlier green design.
+See `DESIGN.md` and `tokens.css` in the main folder. They replace the earlier green design.
 
 ## Tasks
 **Phase 0, one agent**

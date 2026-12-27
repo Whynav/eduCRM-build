@@ -54,7 +54,7 @@ export function Sources({ onError }: { onError: (e: unknown) => void }) {
                   <td className="py-2.5 text-right">{r.inquiries}</td>
                   <td className="hidden sm:table-cell py-2.5 text-right pl-4">{r.counselled}</td>
                   <td className="py-2.5 text-right pl-3 sm:pl-4 font-semibold">{r.enrolled}</td>
-                  <td className="py-1.5 text-right pl-2 sm:pl-4">{r.code && <button type="button" aria-expanded={open === r.code} onClick={() => { setOpen(open === r.code ? null : r.code); setCopied(false); }} className={btnSecondary}>{open === r.code ? 'Close' : <><span className="max-sm:sr-only">Link and </span>QR</>}</button>}</td>
+                  <td className="py-1.5 text-right pl-2 sm:pl-4">{r.code && <button type="button" aria-expanded={open === r.code} onClick={() => { setOpen(open === r.code ? null : r.code); setCopied(false); }} className={btnSecondary}>{open === r.code ? 'Close' : <span><span className="max-sm:sr-only">Link and </span>QR</span>}</button>}</td>
                 </tr>
               ))}
             </tbody>
