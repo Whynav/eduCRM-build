@@ -1,4 +1,5 @@
 import type { Channel, LeadRow, Stage } from '@contracts/edu-crm';
+import { replyDue } from '@contracts/hours';
 
 export const STAGE: Record<Stage, string> = { new: 'New', contacted: 'Contacted', counselled: 'Counselled', visit: 'Visit', applied: 'Applied', enrolled: 'Enrolled', dropped: 'Dropped' };
 export const STAGES = Object.keys(STAGE) as Stage[];
@@ -19,7 +20,7 @@ export function needLabel(l: LeadRow, now: number): { text: string; tone: string
   const at = l.needsAt ? Date.parse(l.needsAt) : now;
   switch (l.needs) {
     case 'reply': {
-      const late = now - at > 15 * 60_000;
+      const late = now > replyDue(new Date(at)).getTime();
       return { text: late ? `Late ${span(now - at)}` : span(now - at), tone: late ? 'text-[var(--ink)] font-semibold' : 'text-[var(--muted)]' };
     }
     case 'overdue': return { text: `Late ${span(now - at)}`, tone: 'text-[var(--ink)] font-semibold' };

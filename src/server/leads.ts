@@ -14,12 +14,12 @@ export const LEAD_SELECT = `
     SELECT l.id, l.display_name, l.course, l.city, l.language, l.source, l.stage, u.name AS owner_name, l.age_band, l.consent,
       l.first_response_due, l.next_action_at, l.created_at, last.channel AS last_channel,
       CASE WHEN l.stage IN ('enrolled','dropped') THEN 'closed'
-        WHEN last.direction = 'in' OR l.stage = 'new' THEN 'reply'
+        WHEN last.direction = 'in' OR (l.stage = 'new' AND l.source <> 'import') THEN 'reply'
         WHEN l.next_action_at IS NULL THEN 'none'
         WHEN l.next_action_at < now() THEN 'overdue'
         WHEN (l.next_action_at AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date THEN 'today'
         ELSE 'later' END AS needs,
-      CASE WHEN last.direction = 'in' OR l.stage = 'new' THEN coalesce(last.occurred_at, l.created_at) ELSE coalesce(l.next_action_at, last.occurred_at) END AS needs_at,
+      CASE WHEN last.direction = 'in' OR (l.stage = 'new' AND l.source <> 'import') THEN coalesce(last.occurred_at, l.created_at) ELSE coalesce(l.next_action_at, last.occurred_at) END AS needs_at,
       last.occurred_at AS last_at
     FROM leads l
     LEFT JOIN users u ON u.id = l.owner_id

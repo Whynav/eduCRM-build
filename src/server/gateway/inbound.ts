@@ -3,6 +3,7 @@ import { blindIndex, sealContact, sealText } from '../vault/index.ts';
 import { findContacts, HIDDEN, plain, redact, type FoundContact } from '@contracts/redact.ts';
 import type { AgeBand, Channel, Consent, InboundEvent, Route } from '@contracts/edu-crm.ts';
 import { assignLead } from '../allocation/index.ts';
+import { replyDue, tenAm } from '@contracts/hours.ts';
 import { parseContact, parseObject, str } from './input.ts';
 import { verifyWebhookSignature } from './signature.ts';
 
@@ -101,12 +102,14 @@ export async function ingest(tx: DbClient, event: InboundEvent, details: Applica
     ]
   );
   await sealSplitNumber(tx, leadId, res.rows[0].id, relation);
+  // Someone from an imported list has written to us: now a first reply is due.
+  await tx.query(`UPDATE leads SET first_response_due = $2 WHERE id = $1 AND first_response_due IS NULL AND first_response_at IS NULL`, [leadId, replyDue().toISOString()]);
   if (stop) {
     await tx.query(`UPDATE leads SET consent = 'withdrawn', consent_by = NULL, next_action_at = NULL WHERE id = $1`, [leadId]);
     await systemEvent(tx, leadId, 'Asked us to stop. No one can contact this student now.');
   }
   if ('sameContactAs' in who && who.sameContactAs) {
-    await systemEvent(tx, leadId, 'Possible match: another student uses the same contact under a different name. Check before merging.', { possibleMatchOf: who.sameContactAs });
+    await systemEvent(tx, leadId, 'Possible match: another student uses the same contact under a different name. Often a brother or sister on the same phone. Ask which one you are speaking to.', { possibleMatchOf: who.sameContactAs });
   }
   return { status: who.status, eventId: res.rows[0].id, leadId };
 }
@@ -157,6 +160,35 @@ async function findOrCreate(tx: DbClient, event: InboundEvent, details: Applican
   return { leadId, status, sameContactAs: match ? undefined : known[0]?.id };
 }
 
+export type ImportRow = { name: string; phone: string | null; email: string | null; parentPhone: string | null; course: string; city: string; language: string; note: string };
+/** Calls each counsellor gets a day from an imported list, so 500 old names don't all turn overdue at once. */
+const IMPORTS_A_DAY = 20;
+
+/** One row of a manager's spreadsheet. Sealed, matched and shared out like any other student. Consent is not assumed: it stays pending. */
+export async function importLead(tx: DbClient, row: ImportRow): Promise<{ leadId: string; isNew: boolean; ownerName: string | null }> {
+  const from = row.phone ? { kind: 'phone' as const, value: row.phone } : { kind: 'email' as const, value: row.email! };
+  const who = await findOrCreate(tx, { providerEventId: '', channel: 'import', name: row.name, from, text: '', occurredAt: '' } as unknown as InboundEvent, {
+    course: row.course, city: row.city, language: row.language, also: row.phone && row.email ? [{ kind: 'email', value: row.email }] : [],
+  });
+  const { leadId } = who, isNew = who.status !== 'matched';
+  if (row.parentPhone && row.parentPhone !== row.phone) await sealContact(tx, leadId, { kind: 'phone', value: row.parentPhone, relation: 'parent' });
+  let note = '';
+  if (row.note) {
+    const found: FoundContact[] = [], clean = row.note.replace(/\{\{\s*contact:/gi, '(');
+    redact(clean, (c) => { found.push(c); return ''; });
+    const ids = new Map<string, string>();
+    for (const c of found) if (!ids.has(c.value)) ids.set(c.value, await sealContact(tx, leadId, { ...c, relation: relationIn(clean) }));
+    note = ` Note: ${redact(clean, (c) => `{{contact:${ids.get(c.value)}}}`)}`;
+  }
+  if (isNew || note) await systemEvent(tx, leadId, `${isNew ? 'Added from' : 'Also in'} a spreadsheet.${note}`);
+  const owner = (await tx.query<{ owner_id: string | null; name: string | null }>(`SELECT l.owner_id, u.name FROM leads l LEFT JOIN users u ON u.id = l.owner_id WHERE l.id = $1`, [leadId])).rows[0];
+  if (isNew) {
+    const waiting = (await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM leads WHERE owner_id = $1 AND source = 'import' AND stage = 'new' AND next_action_at > now()`, [owner.owner_id])).rows[0].n;
+    await tx.query(`UPDATE leads SET first_response_due = NULL, next_action_at = $2 WHERE id = $1`, [leadId, tenAm(1 + Math.floor(waiting / IMPORTS_A_DAY)).toISOString()]);
+  }
+  return { leadId, isNew, ownerName: owner.name };
+}
+
 export async function systemEvent(tx: DbClient, leadId: string, text: string, meta: Record<string, unknown> = {}, actorId: string | null = null) {
   await tx.query(
     `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, route, actor_id) VALUES ($1, 'system', 'internal', $2, $3::jsonb, 'internal', $4)`,
@@ -173,8 +205,8 @@ async function createLead(tx: DbClient, name: string, source: Channel, d: Applic
   const c = consentFor(d);
   const res = await tx.query<{ id: string }>(
     `INSERT INTO leads (display_name, course, city, language, source, age_band, consent, consent_by, first_response_due)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() + interval '15 minutes') RETURNING id`,
-    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, d.ageBand ?? 'unknown', c.consent, c.by]
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, $9) RETURNING id`,
+    [name, d.course || 'Not said yet', d.city || null, d.language || 'English', source, d.ageBand ?? 'unknown', c.consent, c.by, replyDue().toISOString()]
   );
   await assignLead(tx, res.rows[0].id);
   return res.rows[0].id;

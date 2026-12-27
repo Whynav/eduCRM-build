@@ -17,6 +17,8 @@ Other CRMs can hide the number in its field. But a student types "papa ka number
 
 **The person most likely to take the list is someone who already has a login.** So one button locks out a counsellor who is leaving and hands over their students, and "What did they see?" answers from the log.
 
+**Your old Excel goes in, and no counsellor ever sees a number from it.** A manager imports a CSV on `/control`. Each number is sealed as it arrives, duplicates are matched and students are shared out. Try it with [samples/students.csv](samples/students.csv).
+
 ## What is ours
 Everything here was written during the event; the commit history starts on 26 December 2026. It is not a skin on an existing CRM. We wrote the gate, the signed requests, the sealing, the locked log, the consent flow and the channel gateway. We use Next.js, Postgres and standard browser features (WebCrypto, WebRTC), and outside services for delivery only: Twilio, Resend, Cloudflare's call relay and Google's Gemini.
 
@@ -42,7 +44,7 @@ All staff data requests pass the same five checks on the server. The screens onl
 |---|---|---|
 | Counsellor | `/desk` | Students in order of urgency, one timeline, one box to write or call, follow-ups, AI summary |
 | Team lead | `/team` | Pipeline by stage, late replies, load per counsellor, reassign |
-| Manager | `/control` | Blocked attempts, staff leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
+| Manager | `/control` | Blocked attempts, spreadsheet import, staff joining and leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
 | Student | `/apply`, `/chat`, `/walkin`, `/try` | Can send details in, can't read anything back |
 
 New students go to a counsellor by course, then language, then who has the fewest open.

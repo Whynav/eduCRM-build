@@ -68,7 +68,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
               )}
               {e.direction === 'internal' && !isNote ? (
                 <p className="text-center text-[13px] text-[var(--muted)]">
-                  {e.safeText.replace(/\.$/, '')}{e.actorName ? `, ${e.actorName}` : ''}, {time(e.occurredAt)}
+                  {text(e.safeText.replace(/\.$/, ''))}{e.actorName ? `, ${e.actorName}` : ''}, {time(e.occurredAt)}
                 </p>
               ) : (
                 <div className={`flex flex-col ${mine && !isNote ? 'items-end' : 'items-start'}`}>

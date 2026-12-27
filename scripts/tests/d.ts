@@ -156,6 +156,28 @@ async function main() {
     assert.ok((await call(`/api/app/leads/${sv[0].id}`)).contacts.some((c: any) => c.masked.includes('@') && c.relation === 'student'), 'an address she wrote from is hers, not just mentioned');
     console.log('PASS  pipeline by stage; seven channels land on one student');
 
+    // A spreadsheet goes in: sealed, matched, shared out, and no number comes back
+    const sheet = (rows: object[]) => call('/api/app/control/import', { rows });
+    const imp = await sheet([
+      { row: 2, name: 'Sheet One', phone: 'p:+919811177731', email: 'sheet.one@example.com', parentPhone: '98111 77732', course: 'BBA', language: 'Hindi', note: 'call papa on nau aath ek ek ek saat saat saat teen teen' },
+      { row: 3, name: 'Sheet Two', phone: '9811177734' }, { row: 4, name: 'Bad', phone: '123' }, { row: 5, name: 'Sci', phone: '9.81118E+09' }, { row: 6, phone: '9811177735' }]);
+    assert.deepEqual([imp.added, imp.matched, imp.skipped.length], [2, 0, 3]); assert.doesNotMatch(JSON.stringify(imp), /98111|@/);
+    const again = await sheet([{ row: 2, name: 'Sheet One', email: 'sheet.one@example.com' }]); assert.deepEqual([again.added, again.matched], [0, 1]);
+    const s1 = (await call('/api/app/leads?q=Sheet One')).rows; assert.equal(s1.length, 1); assert.notEqual(s1[0].needs, 'reply', 'an old list must not bury live students');
+    const sd = await call(`/api/app/leads/${s1[0].id}`); assert.equal(sd.contacts.length, 4); assert.equal(sd.lead.consent, 'pending'); assert.doesNotMatch(JSON.stringify(sd), /98111|sheet\.one@|nau aath/);
+    assert.equal((await call('/api/app/control/import', { rows: Array(26).fill({ name: 'x' }) })).error, 'invalid_input');
+
+    // A new counsellor can be added, and works at once
+    const teamId = (await call('/api/app/control/people')).teams[0].id;
+    const joiner = { action: 'add', name: 'Isha New', email: 'isha@educrm.local', teamId, courses: ['BBA'], languages: ['Hindi'] };
+    const made = await call('/api/app/control/people', joiner); assert.ok(made.password.length >= 12);
+    assert.equal((await call('/api/app/control/people', joiner)).error, 'invalid_input', 'the same email twice');
+    const isha = await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'isha@educrm.local', password: made.password }) }); assert.equal(isha.status, 200);
+    assert.equal(JSON.parse((await send('/api/app/leads', { cookie: isha.cookie, device })).text).rows.length, 0);
+    for (const p of ['/api/app/control/import', '/api/app/control/people']) assert.equal((await send(p, { method: 'POST', cookie: isha.cookie, device, body: '{}' })).status, 403);
+    assert.ok((await sheet([{ row: 2, name: 'For Isha', phone: '9811177736', course: 'BBA', language: 'Hindi' }])).to['Isha New'], 'and gets the next matching student');
+    console.log('PASS  spreadsheet sealed and shared out; a new counsellor starts work; only a manager can do either');
+
     // The student's own number is not a parent
     await call('/api/app/dispatch/simulate', { channel: 'whatsapp', kind: 'phone', value: '9811177721', name: 'Uma Sly', text: 'Hi' });
     const uma = (await call('/api/app/leads?q=Uma')).rows[0].id; await call(`/api/app/consent/${uma}`, {});

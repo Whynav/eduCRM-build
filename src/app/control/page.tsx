@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Channels } from '@/components/control/Channels';
 import { People } from '@/components/control/People';
+import { ImportStudents } from '@/components/control/ImportStudents';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { actionText, alertText, alertTitle, REASON } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
@@ -35,6 +36,7 @@ type SiteRow = {
 const SECTIONS = [
   ['alerts', 'Alerts'],
   ['staff', 'Staff'],
+  ['import', 'Import'],
   ['log', 'Log'],
   ['channels', 'Channels'],
   ['devices', 'Devices'],
@@ -304,6 +306,7 @@ export default function ControlPage() {
 
           {/* 2. Staff & "What did they see?" */}
           <People onChanged={() => void loadStatic()} />
+          <ImportStudents onChanged={() => void loadStatic()} />
 
           {/* 3. Audit log and chain check */}
           <section id="log" className={`${panel} p-6 space-y-4 scroll-mt-20`}>

@@ -8,3 +8,6 @@ next-env.d.ts
 .DS_Store
 
 backups/
+
+docs/DEMO.md
+docs/VIDEO.md

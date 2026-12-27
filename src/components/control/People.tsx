@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PersonReport } from '@contracts/edu-crm';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { day, time } from '@/components/desk/format';
+import { AddPerson } from '@/components/control/AddPerson';
 import { btnDanger, btnPrimary, btnSecondary, panel, tabDarkActive, tabDarkIdle } from '@/components/ui';
 
 type Person = { id: string; name: string; role: string; active: boolean; signedIn: boolean; openStudents: number; opened: number; contacted: number; isYou: boolean };
@@ -11,6 +12,7 @@ const ROLE: Record<string, string> = { counsellor: 'Counsellor', team_lead: 'Tea
 
 export function People({ onChanged }: { onChanged: () => void }) {
   const [people, setPeople] = useState<Person[]>([]);
+  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const shown = useRef<string | null>(null); // bring a newly opened report into view once, not on every refresh
   const [report, setReport] = useState<(PersonReport & { id: string }) | null>(null);
   const [asking, setAsking] = useState<Person | null>(null);
@@ -19,7 +21,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    apiFetch<{ people: Person[] }>('/api/app/control/people').then((r) => setPeople(r.people)).catch(() => undefined);
+    apiFetch<{ people: Person[]; teams: { id: string; name: string }[] }>('/api/app/control/people').then((r) => { setPeople(r.people); setTeams(r.teams); }).catch(() => undefined);
   }, []);
   useEffect(() => {
     load();
@@ -72,6 +74,8 @@ export function People({ onChanged }: { onChanged: () => void }) {
           </div>
         )}
         {error && <p role="alert" className="text-[14px] text-[var(--blocked)]">{error}</p>}
+
+        <AddPerson teams={teams} onAdded={() => { load(); onChanged(); }} />
 
         {/* Desktop table */}
         <div className="hidden md:block overflow-x-auto">
