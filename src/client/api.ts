@@ -161,18 +161,16 @@ export async function apiFetch<T>(
   return data as T;
 }
 
-const REVIEWER = 'educrm_reviewer';
-/** Only changes the wording of a refusal. What a reviewer may do is decided on the server. */
-export const isReviewer = (): boolean => { try { return window.localStorage.getItem(REVIEWER) === '1'; } catch { return false; } };
+/** Is the demo open to visitors? The server decides; this only picks what to show. */
+export const demoOpen = (): Promise<boolean> => fetch('/api/auth/open', { cache: 'no-store' }).then((r) => r.json()).then((d) => d.open === true).catch(() => false);
 
-/** Swaps a reviewer link for a registered browser and a session. */
-export async function enterReview(code: string): Promise<void> {
+/** Walks in while the demo is open. An office computer is left exactly as it is. */
+export async function enterDemo(): Promise<void> {
   const { publicKeyJwk } = await ensureDeviceKeyPair();
-  const res = await fetch('/api/auth/review', { method: 'POST', body: JSON.stringify({ code, publicKeyJwk }), cache: 'no-store' });
+  const res = await fetch('/api/auth/open', { method: 'POST', body: JSON.stringify({ publicKeyJwk }), cache: 'no-store' });
   const data = await res.json();
   if (!res.ok) throw new ApiRequestError(res.status, data as ApiError);
-  setStoredDeviceId(data.deviceId);
-  try { window.localStorage.setItem(REVIEWER, '1'); } catch { /* wording only */ }
+  if (data.deviceId) setStoredDeviceId(data.deviceId);
 }
 
 /** Signs in with this device's key. With no key the request goes unsigned: the server must refuse it and log the attempt. */

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
-import { isReviewer } from '@/client/api';
+import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
 import { btnPrimary, btnSecondary, tabIdle } from '@/components/ui';
@@ -13,8 +13,8 @@ export type Me = { user: { id: string; name: string; role: Role }; perimeter: Pe
 /** Light top bar on the grey page. Shows the real office network, device and signed-in name from the server. */
 export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () => void; children?: React.ReactNode }) {
   const router = useRouter();
-  const facts = me.review ? 'Reviewer access, made-up students' : [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
-  return (
+  const facts = me.review ? 'Visitor, made-up students' : [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
+  return (<>
     <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3 md:gap-5 bg-[var(--bg)] text-[var(--ink)]">
       <Link href="/desk" className="font-semibold text-[16px] tracking-[-0.02em] shrink-0">EduCRM</Link>
       <nav className="flex items-center gap-1 min-w-0 overflow-x-auto py-1 -my-1 px-0.5 [scrollbar-width:none]">{children}</nav>
@@ -24,7 +24,7 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
           <span className="truncate">{facts}</span>
         </span>
         {onTour && <button type="button" onClick={onTour} className={`${tabIdle} shrink-0`}>Tour</button>}
-        {/* A reviewer has no password to come back with. Their link closes by itself. */}
+        {/* A visitor has no password to come back with. */}
         {!me.review && <button
           type="button"
           onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
@@ -34,11 +34,17 @@ export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () =
         </button>}
       </div>
     </header>
-  );
+    {me.review && (
+      <p className="shrink-0 px-4 lg:px-6 pb-2.5 -mt-1 text-[13px] leading-[20px] text-[var(--muted)]">
+        Open for judging. Normally only registered office computers get in. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link>
+      </p>
+    )}
+  </>);
 }
 
 /** Full-screen refusal: red word "Blocked", what happened, how to fix it, and the log entry number. */
-export function Refusal({ error }: { error: ApiError }) {
+export function Refusal({ error, outsider }: { error: ApiError; /** Shown on purpose to a visitor. */ outsider?: boolean }) {
+  const open = useDemoOpen();
   const fix: Partial<Record<ApiError['error'], [string, string, string?, string?]>> = {
     off_network: ['You are outside the office network', 'Student data opens only on the office network. Connect to the office Wi-Fi, then try again.'],
     device_unregistered: ['This device is not registered', 'Ask your manager for a one-time code, then register this device.', '/enrol', 'Register device'],
@@ -49,10 +55,8 @@ export function Refusal({ error }: { error: ApiError }) {
     session_expired: ['Please sign in again', 'You were signed out to keep student data safe.', '/login', 'Sign in'],
     view_quota: ['You have reached the hourly limit', 'You opened the most students allowed in an hour. Your manager has been told and can help.'],
   };
-  const reopen = isReviewer() && ['off_network', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
-  const [title, body, href, action] = reopen
-    ? ['Open your reviewer link again', 'Your network changed or your time ran out. The same link lets you back in.']
-    : fix[error.error] ?? ['This was blocked', error.message];
+  const door = open && ['off_network', 'device_unregistered', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
+  const [title, body, href, action] = fix[error.error] ?? ['This was blocked', error.message];
   return (
     <main role="alert" className="min-h-dvh grid place-items-center p-6 bg-[var(--surface)]">
       <div className="max-w-md space-y-3">
@@ -63,7 +67,8 @@ export function Refusal({ error }: { error: ApiError }) {
         <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">{title}</h1>
         <p className="text-[16px] leading-[24px] text-[var(--muted)]">{body}</p>
         <div className="pt-3 flex flex-wrap gap-3">
-          {href && <Link href={href} className={`${btnPrimary} h-11 px-5`}>{action}</Link>}
+          {door && <OpenDesk label={outsider ? 'Back to the open demo' : 'Enter the open demo'} />}
+          {href && !outsider && <Link href={href} className={`${door ? btnSecondary : btnPrimary} h-11 px-5`}>{action}</Link>}
           <button type="button" onClick={() => location.reload()} className={`${btnSecondary} h-11 px-5`}>Try again</button>
         </div>
         {error.auditSeq && (

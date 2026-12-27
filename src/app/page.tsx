@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { HomeActions } from '@/components/front/HomeActions';
 import { TrySealing } from '@/components/front/TrySealing';
-import { btnPrimary, btnSecondary, tabIdle } from '@/components/ui';
+import { tabIdle } from '@/components/ui';
 
 export default function HomePage() {
   return (
@@ -19,14 +20,7 @@ export default function HomePage() {
           <p className="text-[16px] sm:text-[18px] text-[var(--muted)] max-w-[34rem] leading-relaxed">
             One admissions desk for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Student data opens only on the college’s own computers, on its own network.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/tour" className={`${btnPrimary} h-11 px-5`}>Take the tour</Link>
-            <Link href="/try" className={`${btnSecondary} h-11 px-5 bg-[var(--surface)] border border-[var(--line)]`}>Write as a student</Link>
-            <Link href="/apply" className={`${tabIdle} h-11`}>Send an inquiry</Link>
-          </div>
-          <p className="text-[13px] text-[var(--muted)]">
-            Staff: <Link href="/desk" className="underline underline-offset-2 text-[var(--ink)]">try to open the desk</Link> from here. Outside the office, it refuses and logs you.
-          </p>
+          <HomeActions />
         </div>
         <TrySealing />
       </main>

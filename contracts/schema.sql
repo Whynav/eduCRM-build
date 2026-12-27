@@ -12,7 +12,7 @@ create table users (
   team_id uuid references teams(id), languages text[] not null default '{}', courses text[] not null default '{}',
   max_open_leads int not null default 40, active boolean not null default true, locked_until timestamptz);
 -- PERIMETER
--- One temporary link for the people reviewing this demo. It only works with invented students. Uses are counted from devices.
+-- The demo's open period. While a row is active, visitors get a limited pass. It only works with invented students. Uses are counted from devices.
 create table review_links (
   id uuid primary key default gen_random_uuid(), code_hash text not null unique, created_by uuid references users(id),
   max_uses int not null default 20, active boolean not null default true, expires_at timestamptz not null, created_at timestamptz not null default now());

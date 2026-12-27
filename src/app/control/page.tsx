@@ -9,7 +9,7 @@ import { actionText, alertText, alertTitle, REASON } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
-import { ReviewLink } from '@/components/control/ReviewLink';
+import { DemoLock } from '@/components/control/DemoLock';
 import { TourOffer, useTour } from '@/components/tour/Tour';
 import { controlSteps } from '@/components/tour/steps';
 import { ReportsAndCost, type CostMeterView, type CounsellorReportRow, type FunnelRow } from '@/components/control/ReportsAndCost';
@@ -251,6 +251,8 @@ export default function ControlPage() {
             </div>
           )}
 
+          {!me.review && <DemoLock busy={busy} act={act} say={(text) => setNotice({ text })} />}
+
           {/* 1. Blocked attempts (polled every 2.5s via quiet: true) */}
           <section id="alerts" className={`${panel} p-6 space-y-4 scroll-mt-20`}>
             <div className="flex items-baseline justify-between gap-3">
@@ -385,8 +387,6 @@ export default function ControlPage() {
           <Channels />
 
           {/* 5. Devices & Office networks */}
-          {!me.review && <ReviewLink busy={busy} act={act} />}
-
           <div id="devices" className="grid lg:grid-cols-2 gap-4 scroll-mt-20">
             <section className={`${panel} p-6 space-y-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2">

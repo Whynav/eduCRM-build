@@ -13,7 +13,7 @@ export interface GuardedContext {
   teamId: string | null;
   deviceId: string;
   deviceLabel: string;
-  /** A reviewer with a temporary link. Nothing they send leaves the system. */
+  /** A visitor while the demo is open. Nothing they send leaves the system. */
   review: boolean;
   ip: string;
   siteLabel: string;
@@ -58,8 +58,8 @@ const VIEW_WARN = Math.floor((VIEW_LIMIT * 2) / 3);
 /** After this many refusals from one address in a minute, count them on the alert instead of adding audit rows. */
 const REFUSAL_ROWS_PER_MINUTE = 60;
 
-/** Everything a reviewer may change. Any other write is refused, including ones added later and forgotten here. */
-const REVIEWER_MAY = new Set(['gateway.dispatch', 'simulator.send', 'leads.update', 'consent.request', 'ai.summarise', 'room.signal', 'control.audit.verify']);
+/** Everything a visitor to the open demo may change. Any other write is refused, including ones added later and forgotten here. */
+const VISITOR_MAY = new Set(['gateway.dispatch', 'simulator.send', 'leads.update', 'consent.request', 'ai.summarise', 'room.signal', 'control.audit.verify']);
 
 const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   off_network: { status: 403, message: 'Access refused: you are not on a registered office network.' },
@@ -78,7 +78,7 @@ const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   export_blocked: { status: 403, message: 'Exports are disabled in EduCRM.' },
   off_platform_contact: { status: 400, message: 'Personal contact details are blocked in replies.' },
   consent_required: { status: 403, message: 'Parental consent is required before contacting a minor.' },
-  review_only: { status: 403, message: 'Switched off for reviewers, so the next person sees the same demo.' },
+  review_only: { status: 403, message: 'Switched off for visitors, so the next person sees the same demo.' },
   locked: { status: 423, message: 'Account is temporarily locked.' },
 };
 
@@ -144,14 +144,14 @@ export async function deny(
 }
 
 /** Step 1: the office network. Returns the refusal, or the address and site. */
-export async function checkSite(req: Request, db: DbPool, action: string): Promise<NextResponse | { ip: string; siteLabel: string }> {
+export async function checkSite(req: Request, db: DbPool, action: string, ignoreOpenDemo = false): Promise<NextResponse | { ip: string; siteLabel: string }> {
   const ip = resolveClientIp(req);
   if (!ip) return deny('off_network', { action });
   const res = await db.query<{ label: string }>(
     `SELECT label FROM office_sites
-     WHERE active = true AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr
+     WHERE active = true AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr AND (review_link_id IS NULL OR NOT $2)
      LIMIT 1`,
-    [ip]
+    [ip, ignoreOpenDemo]
   );
   if (!res.rows[0]) return deny('off_network', { ip, action });
   return { ip, siteLabel: res.rows[0].label };
@@ -275,7 +275,7 @@ export function guarded(
       return deny('role_denied', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
     }
 
-    if (device.review && req.method !== 'GET' && !REVIEWER_MAY.has(options.action)) {
+    if (device.review && req.method !== 'GET' && !VISITOR_MAY.has(options.action)) {
       return deny('review_only', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action, alert: false });
     }
 
