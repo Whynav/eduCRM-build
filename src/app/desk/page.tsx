@@ -76,7 +76,9 @@ export default function DeskPage() {
     if (!me) return;
     const t = window.setTimeout(async () => {
       const got = await loadQueue();
-      if (first.current && got?.[0] && window.matchMedia('(min-width: 900px)').matches) void openLead(got[0].id);
+      const asked = /^#([0-9a-f-]{36})$/.exec(window.location.hash)?.[1]; // opened from the pipeline on Team
+      if (first.current && asked) { window.history.replaceState(null, '', '/desk'); void openLead(asked); }
+      else if (first.current && got?.[0] && window.matchMedia('(min-width: 900px)').matches) void openLead(got[0].id);
       first.current = false;
     }, first.current ? 0 : 250);
     return () => window.clearTimeout(t);

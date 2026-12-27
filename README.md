@@ -41,7 +41,7 @@ All staff data requests pass the same five checks on the server. The screens onl
 | Who | Where | What |
 |---|---|---|
 | Counsellor | `/desk` | Students in order of urgency, one timeline, one box to write or call, follow-ups, AI summary |
-| Team lead | `/team` | Late replies, load per counsellor, reassign |
+| Team lead | `/team` | Pipeline by stage, late replies, load per counsellor, reassign |
 | Manager | `/control` | Blocked attempts, staff leaving, what each person saw, log check, devices, networks, erasure, live cost, admissions funnel |
 | Student | `/apply`, `/chat`, `/walkin`, `/try` | Can send details in, can't read anything back |
 
@@ -87,6 +87,19 @@ If the office's internet address changes, run `npm run office` from the office t
 1. In `.env`, set `DOMAIN`, `DB_PASSWORD`, `DATA_MODE`, `VAULT_KEY`, `INDEX_KEY`, `AUDIT_KEY` and `WEBHOOK_SECRET`. Make each key with `openssl rand -base64 32`, and the password with `openssl rand -hex 24`.
 2. `docker compose up -d --build`
 3. First time only, from the server: `docker compose run --rm -e SEED_LIVE=1 -e SEED_CONFIRM_WIPE=yes -e OFFICE_CIDR=<office address>/32 -e SEED_MANAGER_PASSWORD=<choose> -e SEED_STAFF_PASSWORD=<choose> app npm run seed`. This empties the database and fills it with test students.
+
+### If the server fails
+One server is what keeps the cost low, so this is the trade-off. `docker-compose.yml` saves a full copy every night into `./backups` and keeps 14 days. Copy that folder off the server too. Up to one day of work can be lost, and the CRM is down until it is restored on another machine.
+
+To restore, start only the database on the new server, then load the copy into it. Two "already exists" messages are normal.
+```bash
+docker compose up -d db
+gunzip -c backups/<file>.sql.gz | docker compose exec -T db psql -U edu -d postgres
+docker compose up -d
+```
+Contacts stay encrypted inside the copy, so they can't be read without the three keys. Keep those separately: lose them and the contacts are gone for good. A student erased today stays in older copies for up to 14 days, so run any due erasures again after a restore.
+
+We tested the backup script and a restore into a second, empty Postgres: same students, same history, log still intact. We have not tested the full Docker setup on a real server.
 
 ## Tests
 ```bash

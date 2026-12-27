@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { SimulatedPhones } from '@/components/consent/SimulatedPhones';
+import { SevenChannels } from '@/components/SevenChannels';
 import { btnPrimary, btnSecondary, field, panel } from '@/components/ui';
 import type { Channel } from '@contracts/edu-crm';
 
@@ -55,6 +56,7 @@ export default function SimulatorPage() {
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 bg-[var(--bg)] flex flex-col items-center gap-4">
+      <SevenChannels />
       <div className={`${panel} w-full max-w-xl p-6 space-y-5`}>
         <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
           <div className="space-y-1">

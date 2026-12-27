@@ -1,5 +1,5 @@
 # State
-**Works:** everything in SPEC.md, plus: judges' page `/try`, staff leaving, "What did they see?", STOP on any channel, an alert for opening many students and working with few, sealing across languages and across messages.
+**Works:** everything in SPEC.md, plus: pipeline on Team, seven channels on one student from the simulator, nightly backup with a tested restore, judges' page `/try`, staff leaving, "What did they see?", STOP on any channel, an alert for opening many students and working with few, sealing across languages and across messages.
 **Tested live by hand:** WhatsApp both ways, email in and permission link out, web chat, browser call through the relay, outsider refused, AI summaries.
 **Not tested live:** email reply, video call, SMS out. SMS from India to the US number does not arrive.
 **Next:** the new look is done and merged. Record and submit. Live finals follow docs/DEMO.md.

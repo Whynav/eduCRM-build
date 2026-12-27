@@ -56,7 +56,8 @@ export async function sealContact(
   const key = await leadKey(tx, leadId, true);
   const res = await tx.query<{ id: string }>(
     `INSERT INTO contacts (lead_id, kind, relation, ciphertext, blind_index, masked) VALUES ($1,$2,$3,$4,$5,$6)
-     ON CONFLICT (lead_id, blind_index) DO UPDATE SET masked = excluded.masked RETURNING id`,
+     ON CONFLICT (lead_id, blind_index) DO UPDATE SET masked = excluded.masked,
+       relation = CASE WHEN contacts.relation = 'mentioned' THEN excluded.relation ELSE contacts.relation END RETURNING id`,
     [leadId, c.kind, c.relation ?? 'student', encrypt(Buffer.from(value, 'utf8'), key), index, maskContact(c.kind, value)]
   );
   return res.rows[0].id;

@@ -23,4 +23,12 @@ services:
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
     depends_on: [app]
     restart: unless-stopped
+  # A full copy every night, kept 14 days. It includes the restricted database role, which a plain pg_dump leaves out.
+  backup:
+    image: postgres:17-alpine
+    environment: { PGHOST: db, PGUSER: edu, PGDATABASE: edu, PGPASSWORD: "${DB_PASSWORD}" }
+    volumes: ["./backups:/backups", "./scripts/backup.sh:/backup.sh:ro"]
+    entrypoint: ["sh", "-c", "while true; do sh /backup.sh || echo 'BACKUP FAILED'; sleep 86400; done"]
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
 volumes: { db: {}, caddy: {} }

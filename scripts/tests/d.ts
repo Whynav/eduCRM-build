@@ -144,6 +144,18 @@ async function main() {
     assert.equal((await call(`/api/app/consent/${tara}`, {})).error, 'consent_required', 'no asking again after a no');
     console.log('PASS  12 only the student or parent gets the link; a child cannot approve or age up; stop means stop');
 
+    // The pipeline counts everyone, and seven channels meet on one student even though the email arrives from another address
+    const pipe = (await call('/api/app/team')).pipeline as { stage: string; total: number; name: string }[];
+    const totals = Object.values(Object.fromEntries(pipe.map((p) => [p.stage, p.total]))) as number[];
+    assert.ok(totals.length >= 6 && totals.reduce((a, b) => a + b, 0) >= 55); assert.ok(pipe.every((p) => pipe.filter((q) => q.stage === p.stage).length <= 5));
+    for (const [channel, kind, text] of [['webchat', 'phone', 'BBA please. My email is seven@example.com'], ['whatsapp', 'phone', 'hi'], ['email', 'email', 'marks'], ['sms', 'phone', 'ok'], ['call', 'phone', 'fees'], ['video', 'phone', 'campus'], ['walkin', 'phone', 'visit']]) {
+      await call('/api/app/dispatch/simulate', { channel, kind, value: kind === 'email' ? 'seven@example.com' : '6000123457', name: 'Seven Ways', text });
+    }
+    const sv = (await call('/api/app/leads?q=Seven')).rows; assert.equal(sv.length, 1, 'one student, not seven');
+    assert.equal(new Set((await call(`/api/app/leads/${sv[0].id}`)).timeline.map((e: any) => e.channel).filter((c: string) => c !== 'system')).size, 7);
+    assert.ok((await call(`/api/app/leads/${sv[0].id}`)).contacts.some((c: any) => c.masked.includes('@') && c.relation === 'student'), 'an address she wrote from is hers, not just mentioned');
+    console.log('PASS  pipeline by stage; seven channels land on one student');
+
     // The student's own number is not a parent
     await call('/api/app/dispatch/simulate', { channel: 'whatsapp', kind: 'phone', value: '9811177721', name: 'Uma Sly', text: 'Hi' });
     const uma = (await call('/api/app/leads?q=Uma')).rows[0].id; await call(`/api/app/consent/${uma}`, {});

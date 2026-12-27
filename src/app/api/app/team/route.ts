@@ -77,9 +77,19 @@ export const GET = guarded(
        LIMIT 20`
     );
 
-    for (const r of overdueRes.rows) {
-      ctx.leadIds.push(r.id);
-    }
+    // The pipeline: a true count per stage, and the few names that fit. Row security already limits a team lead to their team.
+    const pipelineRes = await ctx.tx.query<{ id: string; display_name: string; course: string; stage: Stage; late: boolean; total: number }>(
+      `SELECT id, display_name, course, stage, late, total FROM (
+         SELECT id, display_name, course, stage, late, count(*) OVER (PARTITION BY stage)::int AS total,
+                row_number() OVER (PARTITION BY stage ORDER BY late DESC, created_at DESC) AS n
+         FROM (SELECT id, display_name, course, stage, created_at,
+                 stage NOT IN ('enrolled', 'dropped') AND ((first_response_at IS NULL AND first_response_due < now()) OR coalesce(next_action_at < now(), false)) AS late
+               FROM leads WHERE erasure_requested_at IS NULL) x
+       ) y WHERE n <= 5 ORDER BY stage, n`
+    );
+
+    // Everyone whose name was shown goes in the log, once each.
+    ctx.leadIds.push(...new Set([...overdueRes.rows, ...pipelineRes.rows].map((r) => r.id)));
 
     const alerts: Alert[] = alertsRes.rows.map((r) => ({
       id: r.id,
@@ -111,6 +121,7 @@ export const GET = guarded(
         dueAt: o.due_at ? new Date(o.due_at).toISOString() : null,
       })),
       alerts,
+      pipeline: pipelineRes.rows.map((r) => ({ id: r.id, name: r.display_name, course: r.course === 'Not said yet' ? '' : r.course, stage: r.stage, late: r.late, total: r.total })),
     };
   }
 );

@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { alertText, alertTitle } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
-import { STAGE, day, time } from '@/components/desk/format';
+import { STAGE, STAGES, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { Icon } from '@/components/icons';
 import { field, panel } from '@/components/ui';
@@ -29,6 +30,8 @@ type OverdueLead = {
   dueAt: string | null;
 };
 
+type InPipeline = { id: string; name: string; course: string; stage: Stage; late: boolean; total: number };
+
 const FATAL = new Set<ApiError['error']>([
   'off_network', 'no_session', 'session_expired', 'device_unregistered',
   'device_pending', 'device_revoked', 'device_mismatch', 'bad_signature', 'role_denied', 'locked',
@@ -40,6 +43,7 @@ export default function TeamPage() {
   const [counsellors, setCounsellors] = useState<TeamCounsellor[]>([]);
   const [overdue, setOverdue] = useState<OverdueLead[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [pipeline, setPipeline] = useState<InPipeline[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
 
@@ -57,10 +61,12 @@ export default function TeamPage() {
         counsellors: TeamCounsellor[];
         overdue: OverdueLead[];
         alerts: Alert[];
+        pipeline: InPipeline[];
       }>('/api/app/team');
       setCounsellors(data.counsellors);
       setOverdue(data.overdue);
       setAlerts(data.alerts);
+      setPipeline(data.pipeline);
     } catch (e) {
       fail(e);
     }
@@ -134,6 +140,34 @@ export default function TeamPage() {
             </p>
           )}
         </div>
+
+        <section className={`${panel} p-6 space-y-4`} aria-labelledby="pipeline">
+          <h2 id="pipeline" className="text-[18px] leading-[28px] font-semibold">Pipeline</h2>
+          <ol className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-x-4 gap-y-6">
+            {STAGES.map((s) => {
+              const here = pipeline.filter((p) => p.stage === s), total = here[0]?.total ?? 0;
+              return (
+                <li key={s} className="min-w-0">
+                  <h3 className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--line)] text-[14px] font-medium">
+                    {STAGE[s]} <span className="text-[18px] leading-[28px] font-semibold tabular-nums">{total}</span>
+                  </h3>
+                  <ul className="pt-1">
+                    {here.map((p) => (
+                      <li key={p.id}>
+                        <Link href={`/desk#${p.id}`} className="block -mx-2 px-2 py-1.5 rounded-[12px] hover:bg-[var(--bg)]">
+                          <span className="block truncate text-[14px]">{p.name}</span>
+                          <span className="block truncate text-[13px] text-[var(--muted)]">{p.late && <strong className="font-semibold text-[var(--ink)]">Late{p.course && ', '}</strong>}{p.course}{!p.late && !p.course && 'New enquiry'}</span>
+                        </Link>
+                      </li>
+                    ))}
+                    {total > here.length && <li className="py-1.5 text-[13px] text-[var(--muted)]">and {total - here.length} more</li>}
+                    {total === 0 && <li className="py-1.5 text-[13px] text-[var(--muted)]">No one here</li>}
+                  </ul>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
         {/* Overdue students */}
         <section className={`${panel} p-6 space-y-4`}>
