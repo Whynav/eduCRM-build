@@ -63,6 +63,7 @@ export function AiPanel({
             Next step: <span className="text-[var(--ink)]">{note.nextAction}</span>
           </p>
 
+          {note.draftReply && <p className="p-3 rounded-[var(--r-block)] bg-[var(--note)] border border-[var(--line)] whitespace-pre-line"><span className="block text-[13px] text-[var(--muted)]">Suggested reply</span>{note.draftReply}</p>}
           {note.draftReply && (
             <button
               type="button"

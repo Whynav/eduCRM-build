@@ -50,7 +50,7 @@ function Desk({ sample }: { sample: Sample }) {
   const hide = (p: typeof pane) => (pane === p ? '' : 'hidden');
 
   return (
-    <div className="relative h-dvh flex flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]">
+    <div className="relative h-dvh flex flex-col overflow-clip bg-[var(--bg)] text-[var(--ink)]">
       <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3">
         <Link href="/" className="font-semibold text-[16px] tracking-[-0.02em]">EduCRM</Link>
         <span className="text-[13px] text-[var(--muted)] truncate">Sample desk, made-up students</span>

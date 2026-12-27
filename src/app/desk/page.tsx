@@ -251,7 +251,7 @@ export default function DeskPage() {
   const showOverlay = Boolean(room || (lead && wrapUp === lead.id) || detailsOpen);
 
   return (
-    <div className="relative h-dvh flex flex-col overflow-hidden bg-[var(--bg)]">
+    <div className="relative h-dvh flex flex-col overflow-clip bg-[var(--bg)]">
       <PerimeterStrip me={me} onTour={() => void tour()}>
         <StaffNav role={me.user.role} active="desk" />
       </PerimeterStrip>

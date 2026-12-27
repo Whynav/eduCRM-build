@@ -162,7 +162,7 @@ export function Chat({ guest = false }: { guest?: boolean }) {
                   </span>
                 )}
               </label>
-              {guest ? (
+              {guest ? tour ? null : (
                 <p className="text-[13px] leading-[20px] text-[var(--muted)]">
                   Write anything a student might. Put a made-up phone number in it, any way you like, and watch what the counsellor gets.
                 </p>
