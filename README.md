@@ -12,7 +12,8 @@
 | **Everything it does** | [Full feature list, and what is real or simulated](docs/PRODUCT.md) |
 | **Security note** | [One page, PDF](docs/SECURITY.pdf) |
 | **Cost per counsellor a month** | **₹0** for what we run today (free plans, about 4 counsellors). **₹117** with everything, including GST, for a college of 50 counsellors using it daily. [Cost sheet](cost/COST.md) |
-<!-- VIDEO: add the row here -->
+| **Three-minute video** | [Watch on YouTube](https://youtu.be/yfXpN97BhAA) |
+| **Slides** | [10 slides, PDF](https://drive.google.com/file/d/1aQJV0gifUh7aGN2f8Y3RIyKIh93zijAR/view?usp=sharing) |
 
 Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
 
