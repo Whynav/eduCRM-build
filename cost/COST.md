@@ -34,6 +34,31 @@ So ₹0 is enough to show it working, with invented students and a few people. I
 | WhatsApp, email, SMS | Twilio's test number, Resend | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ₹40 |
 | WhatsApp and phone calls | Simulated | Not connected | Meta, and Plivo for the few without WhatsApp | ₹53 |
 
+## How the ₹117 is worked out
+One counsellor, one month, in a college of 50 counsellors. They talk to students for 300 minutes: 70% on links the student taps, 27% on WhatsApp calls we place, 3% by phone.
+
+| Line | Working | ₹ per seat |
+|---|---|---|
+| Server | $7 a month × ₹93.01 ÷ 50 seats | 13.02 |
+| Backups and domain | ₹93 a month ÷ 50 seats | 1.86 |
+| AI summaries | 300 summaries: 0.3 million tokens in × $0.10, 0.06 million out × $0.50, × ₹93.01 | 5.58 |
+| Browser calls and video | 6.75 GB × 50 seats = 338 GB, inside the 1,000 GB free | 0.00 |
+| **Software** | | **20.46** |
+| WhatsApp calls we place | 81 minutes × ₹0.3885 | 31.47 |
+| Phone calls | 9 minutes × ₹0.63, plus one ₹200 number ÷ 50 seats | 9.67 |
+| Calls the student taps | 210 minutes = 35 talks, one link each × ₹0.115 | 4.03 |
+| WhatsApp replies | 200 replies, less 20 free (1,000 free a month ÷ 50 seats), × ₹0.115 | 20.70 |
+| WhatsApp templates | 60 × ₹0.115 | 6.90 |
+| SMS | 10 × ₹0.25 | 2.50 |
+| Email | 400 × ₹0.009301 | 3.72 |
+| **Calls and messages** | | **78.98** |
+| **Before GST** | 20.46 + 78.98 | **99.45** |
+| GST | 18% | 17.90 |
+| **Per seat a month** | | **117.35** |
+| **Whole office** | 117.35 × 50 seats | **₹5,867** |
+
+The amounts of use are our assumptions. The prices are published ones, except SMS, which we assumed. Sources are at the end. Totals can differ by a paisa because each line is rounded.
+
 ## Why ₹117 and not more
 **The student taps, so the talk is free.** Nobody needs a landline or a second phone: the counsellor uses a laptop, the student uses their own phone. The counsellor sends a link, and the student taps it to talk.
 

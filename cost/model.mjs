@@ -28,6 +28,19 @@ const g = 1 + r.gst, inr = x => `₹${Math.round(x).toLocaleString('en-IN')}`;
 const ex = all[1], pick = (o, ...k) => k.reduce((t, x) => t + ex[o][x], 0) * g, U = Object.keys(ex.usageCost), S = Object.keys(ex.software);
 const part = { calls: pick('usageCost', U[0], U[1], U[2]), msgs: pick('usageCost', U[3], U[4], U[5], U[6]), ai: pick('software', S[2]), server: pick('software', S[0], S[1], S[3]) };
 const hosted = (r.usd.vercel_pro + r.usd.supabase_pro) * r.usdInr * g / 50, gemini = (usage.aiIn * r.usd.gemini_in_per_m + usage.aiOut * r.usd.gemini_out_per_m) * r.usdInr * g;
+const N = 50, P = r.perUnitInr, V = usage.voiceMin, M = usage.mix, before = ex.totalGst / g, n0 = x => +x.toFixed(2);
+const work = [
+  ['Server', `$${r.usd.server_small} a month × ₹${r.usdInr} ÷ ${N} seats`, ex.software[S[0]]],
+  ['Backups and domain', `₹${r.fixedInr.backup_and_domain} a month ÷ ${N} seats`, ex.software[S[1]]],
+  ['AI summaries', `300 summaries: ${usage.aiIn} million tokens in × $${f(r.usd.ai_in_per_m)}, ${usage.aiOut} million out × $${f(r.usd.ai_out_per_m)}, × ₹${r.usdInr}`, ex.software[S[2]]],
+  ['Browser calls and video', `${usage.videoGb} GB × ${N} seats = ${Math.round(usage.videoGb * N)} GB, inside the ${r.free.turn_gb.toLocaleString('en-IN')} GB free`, ex.software[S[3]]],
+  ['WhatsApp calls we place', `${n0(V * M.whatsappOut)} minutes × ₹${P.call_whatsapp_out_min}`, ex.usageCost[U[0]]],
+  ['Phone calls', `${n0(V * M.phone)} minutes × ₹${f(P.call_phone_min)}, plus one ₹${r.fixedInr.phone_number} number ÷ ${N} seats`, ex.usageCost[U[1]]],
+  ['Calls the student taps', `${n0(V * M.free)} minutes = ${n0(V * M.free / usage.talkMin)} talks, one link each × ₹${P.whatsapp_reply}`, ex.usageCost[U[2]]],
+  ['WhatsApp replies', `${usage.replies} replies, less ${r.free.whatsapp_reply_per_number / N} free (1,000 free a month ÷ ${N} seats), × ₹${P.whatsapp_reply}`, ex.usageCost[U[3]]],
+  ['WhatsApp templates', `${usage.utility} × ₹${P.whatsapp_utility}`, ex.usageCost[U[4]]],
+  ['SMS', `${usage.sms} × ₹${f(P.sms)}`, ex.usageCost[U[5]]],
+  ['Email', `${usage.email} × ₹${P.email}`, ex.usageCost[U[6]]]];
 const md = `# Cost per counsellor seat per month
 
 We give two prices, because they answer two questions: what our working demo costs, and what a college should budget. GST of 18% is included.
@@ -63,6 +76,22 @@ So ₹0 is enough to show it working, with invented students and a few people. I
 | Browser calls and video | Cloudflare relay, free | It is enough: 50 seats use about ${Math.round(usage.videoGb * 50)} of the 1,000 free GB | The same | ₹0 |
 | WhatsApp, email, SMS | Twilio's test number, Resend | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ${inr(part.msgs)} |
 | WhatsApp and phone calls | Simulated | Not connected | Meta, and Plivo for the few without WhatsApp | ${inr(part.calls)} |
+
+## How the ${inr(ex.totalGst)} is worked out
+One counsellor, one month, in a college of ${N} counsellors. They talk to students for ${V} minutes: ${Math.round(M.free * 100)}% on links the student taps, ${Math.round(M.whatsappOut * 100)}% on WhatsApp calls we place, ${Math.round(M.phone * 100)}% by phone.
+
+| Line | Working | ₹ per seat |
+|---|---|---|
+${work.slice(0, 4).map(w => `| ${w[0]} | ${w[1]} | ${f(w[2])} |`).join('\n')}
+| **Software** | | **${f(ex.softwareGst / g)}** |
+${work.slice(4).map(w => `| ${w[0]} | ${w[1]} | ${f(w[2])} |`).join('\n')}
+| **Calls and messages** | | **${f(before - ex.softwareGst / g)}** |
+| **Before GST** | ${f(ex.softwareGst / g)} + ${f(before - ex.softwareGst / g)} | **${f(before)}** |
+| GST | 18% | ${f(ex.totalGst - before)} |
+| **Per seat a month** | | **${f(ex.totalGst)}** |
+| **Whole office** | ${f(ex.totalGst)} × ${N} seats | **${inr(ex.totalGst * N)}** |
+
+The amounts of use are our assumptions. The prices are published ones, except SMS, which we assumed. Sources are at the end. Totals can differ by a paisa because each line is rounded.
 
 ## Why ${inr(ex.totalGst)} and not more
 **The student taps, so the talk is free.** Nobody needs a landline or a second phone: the counsellor uses a laptop, the student uses their own phone. The counsellor sends a link, and the student taps it to talk.
