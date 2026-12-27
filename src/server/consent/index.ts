@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { DbClient } from '../db.ts';
 import { publicUrl } from '../gateway/adapter.ts';
-import { adapterFor } from '../gateway/channels.ts';
+import { adapterFor, notSent } from '../gateway/channels.ts';
 import { openContact } from '../vault/index.ts';
 import { RATE } from '../gateway/routes.ts';
 import type { Route } from '@contracts/edu-crm.ts';
@@ -11,6 +11,9 @@ export type ConsentTokenPayload = {
   role: 'student' | 'parent';
   exp: number;
 };
+
+/** The provider refused the message. Nothing was saved. */
+export class NotSent extends Error {}
 
 const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -70,7 +73,7 @@ export async function sendConsentLink(
     route: chosen.route, toPlaintext: chosen.route === 'webchat' ? '' : await openContact(tx, chosen.contactId), masked: chosen.masked,
     text: `The admissions office needs your permission before it can reply. Please confirm here: ${publicUrl()}${link}`,
   });
-  if (sent.status === 'failed') throw new Error('the provider did not accept the permission link');
+  if (sent.status === 'failed') throw new NotSent(notSent(chosen.route));
   await tx.query(
     `INSERT INTO timeline_events (lead_id, channel, direction, safe_text, meta, actor_id, route, cost_inr) VALUES ($1, $2, 'out', $3, $4::jsonb, $5, $2, $6)`,
     [

@@ -4,7 +4,7 @@ import { openContact } from '@/server/vault/index.ts';
 import { chooseRoute, kindOf, RATE } from '@/server/gateway/routes.ts';
 import { loadReach } from '@/server/gateway/reach.ts';
 import { publicUrl } from '@/server/gateway/adapter.ts';
-import { adapterFor } from '@/server/gateway/channels.ts';
+import { adapterFor, notSent as whyNotSent } from '@/server/gateway/channels.ts';
 import { systemEvent } from '@/server/gateway/inbound.ts';
 import { offPlatform } from '@/server/gateway/off-platform.ts';
 import { badInput, parseObject, str } from '@/server/gateway/input.ts';
@@ -18,7 +18,7 @@ const channelOf = (route: Route, asked: Channel): Channel =>
 /** Simulated calls have no real length, so they are logged and priced as three minutes and marked simulated. */
 const SIMULATED_CALL_SEC = 180;
 
-const notSent = (r: Route) => badInput(`${{ whatsapp: 'WhatsApp', email: 'The email service', sms: 'The SMS phone' }[r as string] ?? 'The provider'} did not accept this message. Try again, or use another channel.`);
+const notSent = (r: Route) => badInput(whyNotSent(r));
 
 export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], action: 'gateway.dispatch' }, async (ctx) => {
   const b = parseObject(ctx.bodyText) ?? {};

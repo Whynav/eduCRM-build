@@ -10,6 +10,7 @@ A real message goes only to someone who wrote to us first on that channel, so te
 3. Emails, Receiving: copy your address ending in `.resend.app`, for example `admissions@abc.resend.app`. This is `RESEND_INBOX`.
 4. Webhooks: add `SITE/api/webhooks/resend` with the event `email.received`. Its signing secret is `RESEND_WEBHOOK_SECRET`.
 5. Test: email that address.
+6. **To reply to anyone, not only yourself:** use a Gmail account. Turn on 2-Step Verification, make an app password at myaccount.google.com/apppasswords, and set `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (the app password). Students see that Gmail address, and their answers still come to the CRM. A normal Gmail account sends about 500 emails a day.
 
 For a real college: verify its domain, then set `RESEND_FROM`.
 

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 import type { DbClient } from '../db.ts';
 import type { Channel, Route } from '@contracts/edu-crm.ts';
 import { blindIndex } from '../vault/index.ts';
@@ -24,6 +25,24 @@ async function post(name: string, url: string, auth: string, body: object): Prom
   } catch { console.warn(`[${name}] no answer`); }
   return { status: 'failed', simulated: false };
 }
+/** Resend without our own domain can write only to its account's owner. A mailbox, such as Gmail with an app password, can write to anyone. Answers still come back to the CRM. */
+const mailbox = () => Boolean(env('SMTP_USER') && env('SMTP_PASSWORD'));
+const smtp: ChannelAdapter = {
+  async send({ toPlaintext, text }) {
+    try {
+      const host = env('SMTP_HOST') || 'smtp.gmail.com', port = Number(env('SMTP_PORT')) || 465, here = host === '127.0.0.1';
+      const mail = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: !here, ignoreTLS: here, auth: { user: env('SMTP_USER'), pass: env('SMTP_PASSWORD').replace(/\s/g, '') }, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 8000 });
+      await mail.sendMail({ from: { name: 'Admissions', address: env('SMTP_USER') }, to: toPlaintext, ...(env('RESEND_INBOX') ? { replyTo: env('RESEND_INBOX') } : {}), subject: 'Your admission query', text });
+      return { status: 'sent', simulated: false };
+    } catch (e) { console.warn(`[email] mailbox refused: ${(e as { code?: string }).code ?? 'unknown'}`); } // never the address or the text
+    return { status: 'failed', simulated: false };
+  },
+};
+/** Why a message did not go, in words staff can act on. */
+export function notSent(route: Route): string {
+  if (route === 'email' && !mailbox() && !env('RESEND_FROM')) return 'Not sent. This free email account can only reply to its owner’s address. Use another channel, or connect a mailbox.';
+  return `Not sent. ${{ whatsapp: 'WhatsApp', email: 'The email service', sms: 'The SMS service' }[route as string] ?? 'The provider'} did not accept it. Try again, or use another channel.`;
+}
 const email: ChannelAdapter = {
   send: ({ toPlaintext, text }) => post('email', `${RESEND()}/emails`, `Bearer ${env('RESEND_API_KEY')}`, {
     from: env('RESEND_FROM') || 'Admissions <onboarding@resend.dev>', to: [toPlaintext], ...(env('RESEND_INBOX') ? { reply_to: env('RESEND_INBOX') } : {}), subject: 'Your admission query', text,
@@ -41,7 +60,7 @@ const sms: ChannelAdapter = {
  */
 export async function adapterFor(owner: DbClient, route: Route, contactId: string, pretend = false): Promise<ChannelAdapter> {
   if (pretend) return getAdapter(route);
-  const real = route === 'whatsapp' && whatsappReady() ? cloud : route === 'whatsapp' && twilioReady() ? twilio : route === 'email' && emailReady() ? email : route === 'sms' && smsReady() ? sms : route === 'sms' && twilioSmsReady() ? twilio : null;
+  const real = route === 'whatsapp' && whatsappReady() ? cloud : route === 'whatsapp' && twilioReady() ? twilio : route === 'email' && emailReady() ? (mailbox() ? smtp : email) : route === 'sms' && smsReady() ? sms : route === 'sms' && twilioSmsReady() ? twilio : null;
   if (!real) return getAdapter(route);
   const wrote = await owner.query(
     `SELECT 1 AS x FROM timeline_events e JOIN contacts c ON c.lead_id = e.lead_id

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -268,7 +269,8 @@ async function main() {
       e1: { from: 'Esha Mail <esha@student.test>', subject: 'MBA query 9811177711', text: 'What are the MBA fees?\n\nOn Sat, 26 Dec 2026 at 10:00, Admissions wrote:\n> old text', attachments: [{}], authentication: { dmarc: 'pass', dkim: 'pass' } },
       e2: { from: 'Esha Mail <esha@student.test>', subject: 'x', text: 'Send me my file', authentication: { dmarc: 'fail', dkim: 'fail' } },
     };
-    const prov = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (q.method === 'POST') out.push({ url: q.url!, body: JSON.parse(b) }); r.end(JSON.stringify(q.method === 'GET' ? mail[q.url!.split('/').pop()!] : {})); }); });
+    let noMail = false;
+    const prov = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (q.method === 'POST' && noMail) { r.statusCode = 403; r.end('{}'); return; } if (q.method === 'POST') out.push({ url: q.url!, body: JSON.parse(b) }); r.end(JSON.stringify(q.method === 'GET' ? mail[q.url!.split('/').pop()!] : {})); }); });
     await new Promise<void>((ok) => prov.listen(0, ok));
     const at = `http://127.0.0.1:${(prov.address() as { port: number }).port}`, rs = Buffer.from('resend-secret-key');
     await start({ RESEND_API: at, RESEND_API_KEY: 'k', RESEND_WEBHOOK_SECRET: `whsec_${rs.toString('base64')}`, RESEND_INBOX: 'admissions@x.resend.app', SMS_GATE_API: at, SMS_GATE_USER: 'u', SMS_GATE_PASSWORD: 'p', SMS_GATE_SIGNING_KEY: 'sms-key' });
@@ -289,6 +291,11 @@ async function main() {
     await agree(esha, (o) => o.body.text); assert.equal(out.at(-1)!.body.to[0], 'esha@student.test');
     await call('/api/app/dispatch', { leadId: esha, contactId: eo.contacts[0].id, channel: 'email', text: 'Two lakh forty.' }); assert.equal(out.at(-1)!.body.text, 'Two lakh forty.');
     await mailIn('e2'); eo = await call(`/api/app/leads/${esha}`); assert.equal(eo.timeline.at(-1).meta.unverified, true, 'a forged sender is marked');
+    // The free email account refuses anyone but its owner: say so, save nothing.
+    mail.e3 = { from: 'Omkar Mail <omkar@college.test>', subject: 'Advice', text: 'Which course?' }; await mailIn('e3');
+    const om = (await lead('Omkar'))[0].id; noMail = true;
+    const no = await call(`/api/app/consent/${om}`, {}); assert.equal(no.error, 'invalid_input'); assert.match(no.message, /only reply to its owner/); noMail = false;
+    assert.equal((await call(`/api/app/leads/${om}`)).timeline.filter((e: any) => e.direction === 'out').length, 0);
     assert.equal(await smsIn('s1', '9811177712', 'EDU hello', 'bad'), 401);
     const before = (await call('/api/app/control/reports')).funnel[0].count;
     await smsIn('s2', 'VM-HDFCBK', 'Your OTP is 123456'); await smsIn('s3', '9811177713', 'Dinner at 8?');
@@ -322,6 +329,29 @@ async function main() {
     const rec = (await call('/api/app/leads?due=recent')).rows; assert.ok(rec.findIndex((l: any) => l.id === tan) < 3, 'an answered student stays easy to find');
     assert.equal(rec.find((l: any) => l.id === tan).needs, 'none');
     twilio.close(); console.log('PASS  WhatsApp through Twilio: signed only, once only, replies go back');
+    // With a mailbox connected, the same student gets the reply, and their answer comes back to the CRM.
+    const post: string[] = [];
+    const box = net.createServer((c) => {
+      let data = false, buf = '';
+      c.write('220 x\r\n');
+      c.on('error', () => undefined);
+      c.on('data', (d) => {
+        buf += d.toString();
+        if (data) { if (buf.endsWith('\r\n.\r\n')) { post.push(buf); buf = ''; data = false; c.write('250 ok\r\n'); } return; }
+        for (let i = buf.indexOf('\r\n'); i >= 0; i = buf.indexOf('\r\n')) {
+          const l = buf.slice(0, i); buf = buf.slice(i + 2);
+          if (/^RCPT/.test(l)) post.push(l);
+          if (l === 'DATA') { data = true; c.write('354 go\r\n'); } else c.write(/^EHLO/.test(l) ? '250-x\r\n250 AUTH PLAIN\r\n' : /^AUTH/.test(l) ? '235 ok\r\n' : /^QUIT/.test(l) ? '221 bye\r\n' : '250 ok\r\n');
+        }
+      });
+    });
+    await new Promise<void>((ok) => box.listen(0, '127.0.0.1', ok));
+    await start({ RESEND_API: at, RESEND_API_KEY: 'k', RESEND_WEBHOOK_SECRET: `whsec_${rs.toString('base64')}`, RESEND_INBOX: 'admissions@x.resend.app', SMTP_HOST: '127.0.0.1', SMTP_PORT: String((box.address() as net.AddressInfo).port), SMTP_USER: 'college@mail.test', SMTP_PASSWORD: 'app pass word' });
+    noMail = true; assert.equal((await call(`/api/app/consent/${om}`, {})).ok, true);
+    assert.match(post[0], /omkar@college\.test/); assert.match(post[1], /Reply-To: admissions@x\.resend\.app/i); assert.match(post[1], /consent\//);
+    const invented = (await call('/api/app/leads')).rows.find((l: any) => l.consent === 'given' && l.id !== esha), ic = (await call(`/api/app/leads/${invented.id}`)).contacts.find((c: any) => c.kind === 'email');
+    const n = post.length; if (ic) await call('/api/app/dispatch', { leadId: invented.id, contactId: ic.id, channel: 'email', text: 'Hello' }); assert.equal(post.length, n, 'an address that never wrote to us is never emailed');
+    box.close(); console.log('PASS  a connected mailbox replies to any student who wrote; without one the refusal is explained');
     prov.close();
     console.log('PASS  real email and SMS: signed only, replies go to the sender, forged senders marked, bank codes and personal texts dropped');
 
