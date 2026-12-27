@@ -72,7 +72,7 @@ export function Refusal({ error, outsider }: { error: ApiError; /** Shown on pur
   if (trying && !outsider) return <main className="min-h-dvh bg-[var(--surface)]" role="status" aria-label="Checking" />;
   return (
     <main role="alert" className="min-h-dvh grid place-items-center p-6 bg-[var(--surface)]">
-      <div className="max-w-md space-y-3">
+      <div data-tour="refusal" className="max-w-md space-y-3">
         <p className="inline-flex items-center gap-1.5 text-[var(--blocked)] font-semibold text-[14px]">
           <Icon name="lock" className="size-4" />
           Blocked

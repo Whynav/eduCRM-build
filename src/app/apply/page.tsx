@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { OtherSide } from '@/components/tour/OtherSide';
+import { setMyStudent } from '@/components/tour/parts';
 import { btnPrimary, field, panel } from '@/components/ui';
 
 const COURSES = ['BBA', 'BCA', 'B.Tech CS', 'MBA', 'B.Com Hons', 'B.Des'];
@@ -36,6 +38,7 @@ export default function ApplyPage() {
         return;
       }
       setStatus('done');
+      setMyStudent({ name });
       setFeedback(data.message);
       setMessage('');
     } catch {
@@ -115,6 +118,7 @@ export default function ApplyPage() {
             {feedback}
           </div>
         )}
+        {status === 'done' && <div className="[&>button]:w-full"><OtherSide /></div>}
       </div>
     </main>
   );

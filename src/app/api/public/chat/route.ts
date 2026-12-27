@@ -49,11 +49,13 @@ export async function POST(req: Request) {
     if (!phone) return badInput('Please enter a 10-digit mobile number.');
     if (b.consent !== true) return badInput(guest ? 'Please tick the box first.' : 'Please tick the box so we can reply to you.');
     const fresh = randomToken(24);
-    await db.withTransaction(async (tx) => {
+    const leadId = await db.withTransaction(async (tx) => {
       const r = await ingest(tx, { ...now, name, from: { kind: 'phone', value: phone }, meta: { unverified: true } }, { ageBand: guest ? 'adult' : ageBandFrom(str(b.dob, 10)), consentGiven: true });
       if (r.status !== 'duplicate') await tx.query(`INSERT INTO chat_sessions (token_hash, lead_id) VALUES ($1, $2)`, [sha256Hex(fresh), r.leadId]);
+      return r.status === 'duplicate' ? undefined : r.leadId;
     });
-    return reply({ ok: true, token: fresh }, 202);
+    // A guest is always a brand-new invented student, so the id says nothing about anyone else. It only opens for signed-in staff.
+    return reply({ ok: true, token: fresh, ...(guest ? { student: leadId } : {}) }, 202);
   } catch (err) {
     console.error('[chat] failed:', err instanceof Error ? err.message : 'unknown error');
     return reply({ error: 'server_error', message: 'Your message was not sent. Please try again.' }, 500);

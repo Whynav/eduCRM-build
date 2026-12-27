@@ -20,5 +20,6 @@ Choices nobody asked for, and what else was considered. Add a row whenever you m
 | Filter and call type become icon buttons where space is short | Keeps every control without a second row | Hiding them, wrapping to two rows |
 | Masked usernames get a yellow pill too | One rule: sealed is yellow | Plain "[username sealed]" text |
 | Guided tour with driver.js, the one added package | Small, MIT, no dependencies of its own. It dims the page and keeps focus and keyboard right, which is easy to get wrong by hand | React Joyride (many dependencies), Shepherd and Intro.js (AGPL licence) |
+| The tour is one student's story in six parts | The visitor writes as the student, then sees that message as counsellor, team lead and manager. Each card says why it matters | A separate list of features on each page |
 | The tour never starts by itself | It is offered once in a slim row, then waits behind a Tour button | A pop-up on arrival |
 | The public tour uses the real desk components with made-up students | It can't drift from the product, and it calls no server | Screenshots, a video |

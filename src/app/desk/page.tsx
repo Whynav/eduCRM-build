@@ -2,6 +2,7 @@
 
 import { StaffNav } from '@/components/control/ControlNav';
 import { TourOffer, useTour } from '@/components/tour/Tour';
+import { myStudent } from '@/components/tour/parts';
 import { deskSteps } from '@/components/tour/steps';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
@@ -22,6 +23,13 @@ import type { ApiError, DispatchResult, LeadDetail, LeadPage, LeadPatch, LeadRow
 /** These end the session on screen. Anything else is shown beside the action that failed. */
 const FATAL = new Set<ApiError['error']>(['off_network', 'no_session', 'session_expired', 'device_unregistered', 'device_pending', 'device_revoked', 'device_mismatch', 'bad_signature', 'locked']);
 type Toast = { text: string; bad?: boolean; undo?: () => void };
+
+/** The student this visitor wrote as. The form gives only a name, so take the newest with that name. */
+async function findMine(): Promise<string | undefined> {
+  const mine = myStudent();
+  if (mine?.id || !mine?.name) return mine?.id;
+  return (await apiFetch<LeadPage>(`/api/app/leads?due=recent&q=${encodeURIComponent(mine.name)}`).catch(() => null))?.rows[0]?.id;
+}
 
 export default function DeskPage() {
   const [me, setMe] = useState<Me | null>(null);
@@ -78,7 +86,7 @@ export default function DeskPage() {
     if (!me) return;
     const t = window.setTimeout(async () => {
       const got = await loadQueue();
-      const asked = /^#([0-9a-f-]{36})$/.exec(window.location.hash)?.[1]; // opened from the pipeline on Team
+      const asked = window.location.search === '?mine' ? await findMine() : /^#([0-9a-f-]{36})$/.exec(window.location.hash)?.[1]; // opened from the pipeline on Team
       if (first.current && asked) { window.history.replaceState(null, '', '/desk'); void openLead(asked); }
       else if (first.current && got?.[0] && window.matchMedia('(min-width: 900px)').matches) void openLead(got[0].id);
       first.current = false;
@@ -144,17 +152,32 @@ export default function DeskPage() {
   }
   const callEnded = useCallback(() => setRoom((r) => { if (r) setWrapUp(r.leadId); return null; }), []);
 
-  const small = () => window.matchMedia('(max-width: 1023px)').matches;
-  const startTour = useTour(deskSteps({
-    list: () => { setDetailsOpen(false); if (window.matchMedia('(max-width: 767px)').matches) setOpenId(null); },
-    chat: () => { setDetailsOpen(false); setOpenId(current.current); },
-    details: () => { setOpenId(current.current); if (small()) setDetailsOpen(true); },
-  }), () => { setDetailsOpen(false); setOpenId(current.current); });
-  async function tour() {
-    // The tour needs an open conversation to point at. Phones start on the list.
-    if (!current.current && rows?.[0]) { await openLead(rows[0].id); await new Promise((r) => setTimeout(r, 50)); }
-    void startTour();
-  }
+  // The tour needs a student with something to show: the one this visitor wrote as, or one who can be written to.
+  const star = useRef<{ id: string; own: boolean } | null>(null);
+  const child = rows?.find((r) => r.ageBand === 'minor' && r.consent === 'pending')?.id;
+  const phone = () => window.matchMedia('(max-width: 767px)').matches;
+  const back = async () => { if (star.current && current.current !== star.current.id) await openLead(star.current.id); };
+  const tour = useTour(deskSteps({
+    list: async () => { await back(); setDetailsOpen(false); if (phone()) setOpenId(null); },
+    chat: async () => { await back(); setDetailsOpen(false); setOpenId(current.current); },
+    details: async () => { await back(); setOpenId(current.current); if (window.matchMedia('(max-width: 1023px)').matches) setDetailsOpen(true); },
+    child: child ? async () => { setDetailsOpen(false); if (current.current !== child) await openLead(child); } : undefined,
+  }, star.current?.own), {
+    part: 1, ready: Boolean(me && rows),
+    before: async () => {
+      const id = await findMine();
+      if (id) await openLead(id);
+      if (id && current.current === id) { star.current = { id, own: true }; }
+      else {
+        const pick = rows?.find((r) => r.id === current.current && r.consent === 'given') ?? rows?.find((r) => r.consent === 'given' && r.ageBand !== 'minor') ?? rows?.[0];
+        star.current = pick ? { id: pick.id, own: false } : null;
+        await back();
+      }
+      setNow(Date.now()); // draws the page again, so the steps know whose student this is
+      await new Promise((r) => setTimeout(r, 60));
+    },
+    onEnd: () => { setDetailsOpen(false); setOpenId(current.current); },
+  });
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
@@ -183,7 +206,7 @@ export default function DeskPage() {
       <PerimeterStrip me={me} onTour={() => void tour()}>
         <StaffNav role={me.user.role} active="desk" />
       </PerimeterStrip>
-      <TourOffer id="desk" onStart={() => void tour()} />
+      <TourOffer />
 
       <div className="flex-1 min-h-0 px-3 pb-3 grid gap-3 grid-cols-1 md:grid-cols-[264px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]">
         <div className={`min-h-0 ${openId ? 'hidden md:block' : ''}`}>

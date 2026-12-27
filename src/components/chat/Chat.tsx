@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { OpenDesk } from '@/components/front/OpenDesk';
+import { OtherSide } from '@/components/tour/OtherSide';
+import { onFullTour, setFullTour, setMyStudent } from '@/components/tour/parts';
 import { btnPrimary } from '@/components/ui';
 
 type Line = { id: string; mine: boolean; text: string; joinUrl?: string | null };
@@ -17,6 +20,13 @@ export function Chat({ guest = false }: { guest?: boolean }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const [tour, setTour] = useState(false);
+  useEffect(() => {
+    if (!guest || !onFullTour()) return;
+    setTour(true);
+    setForm((f) => ({ ...f, name: f.name || 'Kavya' }));
+    setText((t) => t || 'Hi, what are the BBA fees? Please call my father, his number is nau aath saat 6 five 4 three do ek zero');
+  }, [guest]);
 
   // The token lives only in this tab. Closing the tab ends the chat.
   useEffect(() => {
@@ -56,6 +66,7 @@ export function Chat({ guest = false }: { guest?: boolean }) {
       const data = await res.json();
       if (!res.ok) { setError(data.message); return; }
       if (data.token) setToken(data.token);
+      if (data.student) setMyStudent({ id: data.student });
       setMine([{ id: crypto.randomUUID(), mine: true, text }]);
       setText('');
     } catch {
@@ -81,6 +92,20 @@ export function Chat({ guest = false }: { guest?: boolean }) {
             A counsellor replies here. Keep this page open.
           </p>
         </header>
+
+        {tour && !lines.length && (
+          <div className="shrink-0 mx-4 mt-4 p-4 rounded-[var(--r-block)] bg-[var(--bg)] space-y-1.5">
+            <p className="text-[16px] leading-[24px] font-semibold">First, be a student</p>
+            <p className="text-[14px] leading-[20px] text-[var(--muted)]">We wrote you a message with a phone number hidden in words. Tick the box and press Send. Then we’ll see if the counsellor can read it.</p>
+            <p className="flex justify-between text-[13px] leading-[20px] text-[var(--muted)]">
+              <OpenDesk label="Skip to the counsellor" className="underline underline-offset-2 hover:text-[var(--ink)]" />
+              <button type="button" onClick={() => { setFullTour(false); setTour(false); setText(''); }} className="underline underline-offset-2 hover:text-[var(--ink)]">Close the tour</button>
+            </p>
+          </div>
+        )}
+        {guest && lines.length > 0 && (
+          <div className="shrink-0 px-4 pt-4 empty:hidden [&>button]:w-full"><OtherSide /></div>
+        )}
 
         <div className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-3" aria-live="polite">
           {!token && !lines.length ? (

@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
-import { btnPrimary, panel } from '@/components/ui';
+import { setMyStudent } from '@/components/tour/parts';
+import { btnPrimary, btnSecondary, panel } from '@/components/ui';
 
 const NAMES = ['Ananya Rao', 'Farhan Ali', 'Sneha Kulkarni', 'Rohan Das', 'Zoya Khan', 'Arnav Gupta', 'Tara Menon'];
 const GAP_MS = 2500; // long enough to watch each one land on the Desk
@@ -46,11 +48,11 @@ export function SevenChannels() {
   }
 
   return (
-    <section className={`${panel} w-full max-w-xl p-6 space-y-4`}>
+    <section data-tour="seven" className={`${panel} w-full max-w-xl p-6 space-y-4`}>
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-[18px] leading-[28px] font-semibold">One student, seven channels</h2>
-          <p className="text-[14px] text-[var(--muted)]">Press send, then watch the Desk in another tab. Every message is marked simulated.</p>
+          <p className="text-[14px] text-[var(--muted)]">Press send, then open the student to see one conversation. Every message is marked simulated.</p>
         </div>
         <button type="button" disabled={busy} onClick={() => void run()} className={`${btnPrimary} shrink-0`}>{busy ? 'Sending' : 'Send all seven'}</button>
       </div>
@@ -58,6 +60,7 @@ export function SevenChannels() {
         {steps.map((s, i) => <li key={s.channel} className={i < sent ? 'font-medium' : 'text-[var(--muted)]'}>{s.label}{i < sent && <span className="font-normal">, sent</span>}</li>)}
       </ol>
       <p role="status" className="text-[14px]">{sent > 0 && !error && (sent < steps.length ? `${name} is at the top of the Desk now.` : `All seven are on ${name}’s one timeline.`)}</p>
+      {sent === steps.length && !busy && <Link href="/desk?mine" onClick={() => setMyStudent({ name })} className={btnSecondary}>Open {name}’s conversation</Link>}
       {error && <p role="alert" className="text-[14px] text-[var(--blocked)]">{error}</p>}
     </section>
   );

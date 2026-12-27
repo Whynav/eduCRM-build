@@ -34,7 +34,7 @@ function Desk({ sample }: { sample: Sample }) {
   const count = useRef(0);
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(''), 6000); return () => window.clearTimeout(t); }, [toast]);
 
-  const start = useTour(deskSteps({ list: () => setPane('list'), chat: () => setPane('chat'), details: () => setPane('details') }), (finished) => { setPane('chat'); setRow(finished ? 'end' : null); });
+  const start = useTour(deskSteps({ list: () => setPane('list'), chat: () => setPane('chat'), details: () => setPane('details') }), { onEnd: (finished) => { setPane('chat'); setRow(finished ? 'end' : null); } });
   const tour = () => { setRow(null); if (id !== sample.rows[0].id) open(sample.rows[0].id); window.setTimeout(() => void start(), 60); };
 
   const { lead, contacts, timeline, ai } = sample.detail[id];

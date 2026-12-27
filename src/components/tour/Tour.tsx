@@ -1,66 +1,125 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { btnPrimary, btnSecondary } from '@/components/ui';
+import { onFullTour, PARTS, setFullTour, type Part } from './parts';
 
 export type Step = {
   /** Finds elements marked data-tour="…" or by id. The last match is used. */
-  at: string; title: string; text: string; side?: 'top' | 'right' | 'bottom' | 'left';
-  /** On a phone only one part of the desk shows at a time, so a step can bring its part forward first. */
-  show?: () => void;
+  at: string; title: string; text: string; why: string; side?: 'top' | 'right' | 'bottom' | 'left';
+  /** Gets the page ready: opens the right student, or brings a part forward on a phone. */
+  show?: () => void | Promise<void>;
+  /** Not every student has this. Don't wait long for it; go past it. */
+  maybe?: boolean;
 };
 
-const find = (at: string) => [...document.querySelectorAll<HTMLElement>(at)].at(-1);
+const find = (at: string) => [...document.querySelectorAll<HTMLElement>(at)].filter((e) => e.getClientRects().length).at(-1);
 const settled = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+async function appears(s: Step) {
+  for (let i = 0; i < (s.maybe ? 6 : 40); i++) { if (find(s.at)) return true; await new Promise((r) => setTimeout(r, 75)); }
+  return false;
+}
 
-/** One tour engine for the public page, the Desk and Control. Nothing starts by itself. */
-export function useTour(steps: Step[], onEnd?: (finished: boolean) => void) {
+/**
+ * One engine for every page. The Tour button plays this page's part. On the full tour a page starts its part once it is `ready`,
+ * then moves on to the next page. Nothing starts unless someone asked for it.
+ */
+export function useTour(steps: Step[], { part, ready = false, before, onEnd }: { part?: Part; ready?: boolean; before?: () => Promise<void>; onEnd?: (finished: boolean) => void } = {}) {
+  const router = useRouter();
   const running = useRef<Driver | null>(null);
-  const latest = useRef({ steps, onEnd });
-  useEffect(() => { latest.current = { steps, onEnd }; });
-  useEffect(() => () => running.current?.destroy(), []);
+  const busy = useRef(false);
+  const latest = useRef({ steps, before, onEnd });
+  useEffect(() => { latest.current = { steps, before, onEnd }; });
+  useEffect(() => () => { const d = running.current; running.current = null; d?.destroy(); }, []);
 
-  return useCallback(async () => {
-    if (running.current) return;
-    const { driver } = await import('driver.js');
-    const list = latest.current.steps.filter((s) => find(s.at));
-    if (!list.length) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const show = async (i: number) => { const s = latest.current.steps.find((x) => x.at === list[i].at); if (s?.show) { flushSync(s.show); await settled(); } };
-    let finished = false;
-    const go = async (i: number) => {
-      if (i >= list.length) { finished = true; d.destroy(); return; }
-      if (i < 0) return;
-      await show(i); d.moveTo(i);
-    };
-    const d: Driver = driver({
-      animate: !still, duration: 200, smoothScroll: false, overlayColor: '#0a0a0a', overlayOpacity: 0.26, stagePadding: 10, stageRadius: 24,
-      popoverOffset: 12, popoverClass: 'tour', overlayClickBehavior: 'none', disableActiveInteraction: true, showProgress: true,
-      progressText: '{{current}} of {{total}}', nextBtnText: 'Next', prevBtnText: 'Back', doneBtnText: 'Done', closeBtnLabel: 'Close the tour',
-      steps: list.map((s) => ({ element: () => find(s.at)!, popover: { title: s.title, description: s.text, side: s.side, align: 'start' } })),
-      onNextClick: () => void go((d.getActiveIndex() ?? 0) + 1),
-      onPrevClick: () => void go((d.getActiveIndex() ?? 0) - 1),
-      onDestroyed: () => { running.current = null; latest.current.onEnd?.(finished); },
-    });
-    running.current = d;
-    await show(0);
-    d.drive();
-  }, []);
+  const start = useCallback(async () => {
+    if (running.current || busy.current) return;
+    busy.current = true;
+    try {
+      const { driver } = await import('driver.js');
+      await latest.current.before?.();
+      const list = latest.current.steps, full = part !== undefined && onFullTour(), next = full ? PARTS[part + 1] : undefined;
+      let finished = false, moving = false;
+      const show = async (i: number) => { let p: void | Promise<void> = undefined; const f = latest.current.steps[i]?.show ?? list[i].show; if (f) { flushSync(() => { p = f(); }); await p; await settled(); } return appears(list[i]); };
+      const onward = () => { moving = true; d.destroy(); router.push(next!.path); };
+      const go = async (i: number, way: 1 | -1) => {
+        if (moving) return;
+        moving = true;
+        try {
+          while (i >= 0 && i < list.length && !(await show(i))) i += way;
+          if (running.current !== d) return; // closed while a student was opening
+        } finally { moving = false; }
+        if (i < 0) return;
+        if (i < list.length) { d.moveTo(i); return; }
+        if (next) return onward();
+        finished = true; d.destroy();
+      };
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const watch = new ResizeObserver(() => { if (!moving) d.refresh(); });
+      const d: Driver = driver({
+        animate: !still, duration: 200, smoothScroll: false, overlayColor: '#0a0a0a', overlayOpacity: 0.26, stagePadding: 10, stageRadius: 24,
+        popoverOffset: 12, popoverClass: 'tour', overlayClickBehavior: 'none', disableActiveInteraction: true, showProgress: true,
+        nextBtnText: 'Next', prevBtnText: 'Back', closeBtnLabel: 'Close the tour', doneBtnText: next ? 'Next page' : full ? 'Finish' : 'Done',
+        steps: list.map((s, i) => ({
+          element: () => find(s.at) ?? document.body,
+          popover: {
+            title: s.title, description: `${s.text}<span class="tour-why">${s.why}</span>`, side: s.side, align: 'start' as const,
+            progressText: `${full ? `${PARTS[part].name}, ` : ''}${i + 1} of ${list.length}`,
+            onPopoverRender: (p: { wrapper: HTMLElement }) => {
+              if (!next || i === list.length - 1) return;
+              const b = document.createElement('button');
+              b.type = 'button'; b.className = 'tour-skip'; b.textContent = `Skip to ${next.name.toLowerCase()}`; b.onclick = onward;
+              p.wrapper.append(b);
+            },
+          },
+        })),
+        onNextClick: () => void go((d.getActiveIndex() ?? 0) + 1, 1),
+        onPrevClick: () => void go((d.getActiveIndex() ?? 0) - 1, -1),
+        onDestroyed: () => {
+          watch.disconnect();
+          const mine = running.current === d;
+          running.current = null;
+          if (!mine || moving) return; // going to another page, not leaving the tour
+          if (full) setFullTour(false);
+          latest.current.onEnd?.(finished);
+        },
+      });
+      running.current = d;
+      let first = 0;
+      while (first < list.length && !(await show(first))) first++;
+      if (first === list.length || running.current !== d) { running.current = null; watch.disconnect(); return; }
+      d.drive(first);
+      watch.observe(document.body);
+    } finally { busy.current = false; }
+  }, [part, router]);
+
+  useEffect(() => { if (ready && part !== undefined && onFullTour()) void start(); }, [ready, part, start]);
+  return start;
+}
+
+const OFFERED = 'educrm_tour_offered';
+const offered = () => { try { window.localStorage.setItem(OFFERED, '1'); } catch { /* offered again next time */ } };
+
+/** Starts the full tour from its first page. */
+export function useFullTour() {
+  const router = useRouter();
+  return () => { offered(); setFullTour(true); router.push(PARTS[0].path); };
 }
 
 /** A slim row that offers the tour once. It takes its own space, so it never covers anything. */
-export function TourOffer({ id, onStart }: { id: string; onStart: () => void }) {
-  const key = `educrm_tour_${id}`;
+export function TourOffer() {
   const [open, setOpen] = useState(false);
-  useEffect(() => { try { setOpen(!window.localStorage.getItem(key)); } catch { setOpen(true); } }, [key]);
+  const begin = useFullTour();
+  useEffect(() => { try { setOpen(!window.localStorage.getItem(OFFERED) && !onFullTour()); } catch { setOpen(true); } }, []);
   if (!open) return null;
-  const done = () => { try { window.localStorage.setItem(key, '1'); } catch { /* offered again next time */ } setOpen(false); };
+  const done = () => { offered(); setOpen(false); };
   return (
-    <TourRow text="New here? See how it works in one minute.">
-      <button type="button" onClick={() => { flushSync(done); onStart(); }} className={btnPrimary}>Start tour</button>
+    <TourRow text="New here? Follow one student through every page. It takes about three minutes.">
+      <button type="button" onClick={begin} className={btnPrimary}>Start the tour</button>
       <button type="button" onClick={done} className={`${btnSecondary} bg-transparent`}>Not now</button>
     </TourRow>
   );

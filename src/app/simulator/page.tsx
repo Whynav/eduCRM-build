@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { SimulatedPhones } from '@/components/consent/SimulatedPhones';
 import { SevenChannels } from '@/components/SevenChannels';
-import { btnPrimary, btnSecondary, field, panel } from '@/components/ui';
-import type { Channel } from '@contracts/edu-crm';
+import { btnPrimary, field, panel } from '@/components/ui';
+import { StaffNav } from '@/components/control/ControlNav';
+import { PerimeterStrip, Refusal, type Me } from '@/components/desk/Frame';
+import { useTour } from '@/components/tour/Tour';
+import { simulatorSteps } from '@/components/tour/steps';
+import type { ApiError, Channel } from '@contracts/edu-crm';
 
 const CHANNELS: Exclude<Channel, 'system'>[] = [
   'whatsapp', 'sms', 'call', 'email', 'webchat', 'video', 'walkin',
@@ -22,6 +25,13 @@ export default function SimulatorPage() {
   const [text, setText] = useState('Hi, call papa on nau aath saat che paanch char teen do ek zero');
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
   const [result, setResult] = useState('');
+  const [me, setMe] = useState<Me | null>(null);
+  const [fatal, setFatal] = useState<ApiError | null>(null);
+  useEffect(() => {
+    apiFetch<Me>('/api/app/me').then((m) => (m.user.role === 'manager' ? setMe(m) : setFatal({ error: 'role_denied', message: 'Only managers can open the simulator.' })))
+      .catch((e) => setFatal(e instanceof ApiRequestError ? e.payload : { error: 'server_error', message: 'No connection. Check your network and try again.' }));
+  }, []);
+  const startTour = useTour(simulatorSteps, { part: 2, ready: Boolean(me) });
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,20 +64,22 @@ export default function SimulatorPage() {
     }
   }
 
+  if (fatal) return <Refusal error={fatal} />;
+  if (!me) return <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--muted)]" role="status">Checking network, device and sign-in</main>;
+
   return (
-    <main className="min-h-dvh p-4 sm:p-6 bg-[var(--bg)] flex flex-col items-center gap-4">
+    <div className="min-h-dvh flex flex-col bg-[var(--bg)]">
+    <PerimeterStrip me={me} onTour={() => void startTour()}><StaffNav role={me.user.role} active="simulator" /></PerimeterStrip>
+    <main className="flex-1 p-4 sm:p-6 flex flex-col items-center gap-4">
       <SevenChannels />
-      <div className={`${panel} w-full max-w-xl p-6 space-y-5`}>
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
+      <div data-tour="one" className={`${panel} w-full max-w-xl p-6 space-y-5`}>
+        <div className="border-b border-[var(--line)] pb-4">
           <div className="space-y-1">
             <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">Channel simulator</h1>
             <p className="text-[14px] text-[var(--muted)]">
               Send a test message as a student. It goes through the same door as a real one.
             </p>
           </div>
-          <Link href="/desk" className={`${btnSecondary} shrink-0`}>
-            Back to desk
-          </Link>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -153,5 +165,6 @@ export default function SimulatorPage() {
       </div>
       <SimulatedPhones />
     </main>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/F
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { DemoLock } from '@/components/control/DemoLock';
-import { TourOffer, useTour } from '@/components/tour/Tour';
+import { useTour } from '@/components/tour/Tour';
 import { controlSteps } from '@/components/tour/steps';
 import { ReportsAndCost, type CostMeterView, type CounsellorReportRow, type FunnelRow } from '@/components/control/ReportsAndCost';
 import { ErasureSection } from '@/components/consent/ErasureSection';
@@ -200,7 +200,7 @@ export default function ControlPage() {
     });
   }
 
-  const startTour = useTour(controlSteps);
+  const startTour = useTour(controlSteps, { part: 4, ready: Boolean(me && cost && auditRows.length) });
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
@@ -218,7 +218,6 @@ export default function ControlPage() {
       <PerimeterStrip me={me} onTour={() => void startTour()}>
         <StaffNav role={me.user.role} active="control" />
       </PerimeterStrip>
-      <TourOffer id="control" onStart={() => void startTour()} />
 
       <div className="relative flex-1 max-w-[1280px] w-full mx-auto px-4 lg:px-6 py-4 flex flex-col lg:flex-row gap-6 items-start">
         <Watermark me={me} />

@@ -7,6 +7,8 @@ import { alertText, alertTitle } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { STAGE, STAGES, day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
+import { useTour } from '@/components/tour/Tour';
+import { teamSteps } from '@/components/tour/steps';
 import { Icon } from '@/components/icons';
 import { field, panel } from '@/components/ui';
 import type { Alert, ApiError, Stage } from '@contracts/edu-crm';
@@ -106,6 +108,8 @@ export default function TeamPage() {
     }
   }
 
+  const startTour = useTour(teamSteps, { part: 3, ready: Boolean(me && pipeline.length) });
+
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
     return (
@@ -117,7 +121,7 @@ export default function TeamPage() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg)]">
-      <PerimeterStrip me={me}>
+      <PerimeterStrip me={me} onTour={() => void startTour()}>
         <StaffNav role={me.user.role} active="team" />
       </PerimeterStrip>
 
@@ -141,7 +145,7 @@ export default function TeamPage() {
           )}
         </div>
 
-        <section className={`${panel} p-6 space-y-4`} aria-labelledby="pipeline">
+        <section data-tour="pipeline" className={`${panel} p-6 space-y-4`} aria-labelledby="pipeline">
           <h2 id="pipeline" className="text-[18px] leading-[28px] font-semibold">Pipeline</h2>
           <ol className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-x-4 gap-y-6">
             {STAGES.map((s) => {
@@ -170,7 +174,7 @@ export default function TeamPage() {
         </section>
 
         {/* Overdue students */}
-        <section className={`${panel} p-6 space-y-4`}>
+        <section data-tour="overdue" className={`${panel} p-6 space-y-4`}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[18px] leading-[28px] font-semibold">Overdue students</h2>
             <span className="text-[13px] tabular-nums text-[var(--muted)]">{overdue.length} shown</span>
@@ -252,7 +256,7 @@ export default function TeamPage() {
 
         <div className="grid lg:grid-cols-2 gap-4">
           {/* Load per counsellor */}
-          <section className={`${panel} p-6 space-y-4`}>
+          <section data-tour="load" className={`${panel} p-6 space-y-4`}>
             <h2 className="text-[18px] leading-[28px] font-semibold">Load per counsellor</h2>
             {counsellors.length === 0 ? (
               <p className="text-[14px] text-[var(--muted)]">No active counsellors in this team.</p>
