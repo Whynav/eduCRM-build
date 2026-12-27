@@ -169,7 +169,9 @@ export default function DeskPage() {
       if (id) await openLead(id);
       if (id && current.current === id) { star.current = { id, own: true }; }
       else {
-        const pick = rows?.find((r) => r.id === current.current && r.consent === 'given') ?? rows?.find((r) => r.consent === 'given' && r.ageBand !== 'minor') ?? rows?.[0];
+        // WhatsApp students are the likeliest to have typed a number, which is the best thing to show.
+        const able = rows?.filter((r) => r.consent === 'given' && r.ageBand !== 'minor') ?? [];
+        const pick = able.find((r) => r.lastChannel === 'whatsapp') ?? able[0] ?? rows?.[0];
         star.current = pick ? { id: pick.id, own: false } : null;
         await back();
       }
