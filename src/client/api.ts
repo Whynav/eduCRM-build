@@ -164,20 +164,28 @@ export async function apiFetch<T>(
 /** Is the demo open to visitors? The server decides; this only picks what to show. */
 export const demoOpen = (): Promise<boolean> => fetch('/api/auth/open', { cache: 'no-store' }).then((r) => r.json()).then((d) => d.open === true).catch(() => false);
 
-/** Walks in while the demo is open. An office computer is left exactly as it is. */
-export async function enterDemo(): Promise<void> {
+/** Walks in while the demo is open. An office computer stays one; only its network is let in. */
+export async function enterDemo(): Promise<'office' | 'visitor'> {
   const { publicKeyJwk } = await ensureDeviceKeyPair();
   const res = await fetch('/api/auth/open', { method: 'POST', body: JSON.stringify({ publicKeyJwk }), cache: 'no-store' });
   const data = await res.json();
   if (!res.ok) throw new ApiRequestError(res.status, data as ApiError);
-  if (data.deviceId) setStoredDeviceId(data.deviceId);
+  if (data.office) return 'office';
+  setStoredDeviceId(data.deviceId);
+  return 'visitor';
 }
 
 /** Signs in with this device's key. With no key the request goes unsigned: the server must refuse it and log the attempt. */
 export async function signIn(email: string, password: string): Promise<string> {
   const body = { email, password };
   if (getStoredDeviceId() && (await getStoredKeyPair())) {
-    return (await apiFetch<{ user: { role: string } }>('/api/auth/login', { method: 'POST', body })).user.role;
+    const go = async () => (await apiFetch<{ user: { role: string } }>('/api/auth/login', { method: 'POST', body })).user.role;
+    try { return await go(); } catch (e) {
+      // A hotspot that changed address, while the demo is open: let this network in, then try once more.
+      if (!(e instanceof ApiRequestError) || e.payload.error !== 'off_network' || !(await demoOpen())) throw e;
+      await enterDemo();
+      return go();
+    }
   }
   const res = await fetch('/api/auth/login', { method: 'POST', body: JSON.stringify(body), cache: 'no-store' });
   const data = (await res.json()) as ApiError;

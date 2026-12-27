@@ -37,7 +37,13 @@ export async function POST(req: Request) {
     if (!link) return 'locked' as const;
     const known = (await tx.query<{ id: string; status: string; review_link_id: string | null; review_user_id: string | null }>(
       `SELECT id, status, review_link_id, review_user_id FROM devices WHERE public_key_jwk->>'x' = $1 AND public_key_jwk->>'y' = $2 ORDER BY created_at DESC LIMIT 1`, [jwk.x, jwk.y])).rows[0];
-    if (known && !known.review_link_id && known.status !== 'revoked') return 'office' as const;
+    // While the demo is open any network may come in, so an office laptop whose hotspot changed address may too. It still needs its key and password.
+    const addNetwork = async () => {
+      const there = await tx.query(`SELECT 1 AS x FROM office_sites WHERE active AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr`, [ip]);
+      if (!there.rows[0]) await tx.query(`INSERT INTO office_sites (label, cidr, expires_at, review_link_id) VALUES ('Visitor network', $1::inet, $2, $3)`,
+        [`${ip}/${isIP(ip) === 6 ? 128 : 32}`, new Date(link.expires_at).toISOString(), link.id]);
+    };
+    if (known && !known.review_link_id && known.status !== 'revoked') { await addNetwork(); return 'office' as const; }
 
     let deviceId = known?.review_link_id === link.id && known.status === 'active' ? known.id : '', userId = deviceId ? known!.review_user_id! : '';
     if (!deviceId) {
@@ -51,9 +57,7 @@ export async function POST(req: Request) {
         [`Visitor ${used + 1}`, JSON.stringify(jwk), new Date(link.expires_at).toISOString(), link.id, userId])).rows[0].id;
     }
     // Coming back from another network adds that network.
-    const there = await tx.query(`SELECT 1 AS x FROM office_sites WHERE active AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr`, [ip]);
-    if (!there.rows[0]) await tx.query(`INSERT INTO office_sites (label, cidr, expires_at, review_link_id) VALUES ('Visitor network', $1::inet, $2, $3)`,
-      [`${ip}/${isIP(ip) === 6 ? 128 : 32}`, new Date(link.expires_at).toISOString(), link.id]);
+    await addNetwork();
     await tx.query(`INSERT INTO sessions (id_hash, user_id, device_id, expires_at) VALUES ($1, $2, $3, least(now() + interval '${SESSION_TTL_HOURS} hours', $4::timestamptz))`,
       [sha256Hex(token), userId, deviceId, new Date(link.expires_at).toISOString()]);
     await appendAudit(tx, { actorId: userId, deviceId, ip, action: ACTION, outcome: 'allowed', detail: { review: true } });

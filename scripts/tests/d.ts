@@ -425,6 +425,17 @@ async function main() {
     await start(visitorsAt);
     assert.equal((await enter()).status, 403);
     assert.equal((await asVisitor('/api/app/leads')).json.error, 'off_network');
+    // The office laptop's hotspot changes address while the demo is open. It gets back in, and locking keeps it in.
+    await start();
+    await officeCall('/api/app/control/review', { action: 'open' });
+    await start({ DEV_CLIENT_IP: '198.51.100.9', DATA_MODE: 'synthetic' });
+    assert.equal((await officeCall('/api/app/me')).error, 'off_network');
+    assert.equal(JSON.parse((await enter(kp)).text).office, true);
+    assert.equal((await officeCall('/api/app/me')).review, false);
+    assert.equal((await officeCall('/api/app/control/review', { action: 'lock' })).ok, true);
+    assert.equal((await officeCall('/api/app/leads')).rows.length > 0, true, 'whoever locks it stays in');
+    assert.equal((await enter()).status, 403);
+    console.log('PASS  an office laptop on a changed address gets back in while open, and stays in after locking');
     console.log('PASS  open demo: anyone can look, only safe changes, nothing real is sent; one switch puts everyone out and the office computer stays in');
 
     // 4. Judge access from outside IP (203.0.113.99)

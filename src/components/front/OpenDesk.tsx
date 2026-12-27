@@ -12,20 +12,21 @@ export function useDemoOpen(): boolean | null {
 }
 
 /** Goes to the real desk. If the demo is locked, the desk itself shows the refusal. */
-export function OpenDesk({ label = 'Open the desk', className = `${btnPrimary} h-11 px-5` }: { label?: string; className?: string }) {
+export function OpenDesk({ label = 'Open the desk', officeTo = '/desk' }: { label?: string; /** Where an office computer goes: its own sign-in, if that is what is missing. */ officeTo?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function go() {
     setBusy(true); setError('');
-    try { await enterDemo(); } catch (e) {
+    let to = '/desk';
+    try { if ((await enterDemo()) === 'office') to = officeTo; } catch (e) {
       if (!(e instanceof ApiRequestError) || e.payload.error === 'invalid_input') {
         setError(e instanceof ApiRequestError ? e.message : 'No connection. Check your network and try again.'); setBusy(false); return;
       }
     }
-    window.location.assign('/desk');
+    window.location.assign(to);
   }
   return <>
-    <button type="button" disabled={busy} onClick={() => void go()} className={className}>{busy ? 'Opening' : label}</button>
+    <button type="button" disabled={busy} onClick={() => void go()} className={`${btnPrimary} h-11 px-5`}>{busy ? 'Opening' : label}</button>
     {error && <p role="alert" className="w-full text-[14px] text-[var(--blocked)]">{error}</p>}
   </>;
 }

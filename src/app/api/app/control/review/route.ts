@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { randomToken, sha256Hex, type DbClient } from '@/server/db.ts';
 import { badInput, parseObject } from '@/server/gateway/input.ts';
 import { guarded } from '@/server/guard/index.ts';
@@ -24,6 +25,14 @@ export const POST = guarded({ roles: ['manager'], action: 'control.review.update
   ctx.detail = { change: action };
   return ctx.asOwner(async (tx) => {
     const out = await lock(tx);
+    // Whoever turns the key must not lock themselves out: the network they are on now becomes the office network.
+    const covered = await tx.query(`SELECT 1 AS x FROM office_sites WHERE active AND (expires_at IS NULL OR expires_at > now()) AND $1::inet <<= cidr`, [ctx.ip]);
+    if (!covered.rows[0]) {
+      const here = `${ctx.ip}/${isIP(ctx.ip) === 6 ? 128 : 32}`;
+      const moved = await tx.query(`UPDATE office_sites SET cidr = $1::cidr, active = true WHERE label = 'Main Office' RETURNING id`, [here]);
+      if (!moved.rows[0]) await tx.query(`INSERT INTO office_sites (label, cidr) VALUES ('Main Office', $1::cidr)`, [here]);
+      ctx.detail.officeMoved = true;
+    }
     // It closes by itself after a week, in case nobody remembers.
     if (action === 'open') await tx.query(`INSERT INTO review_links (code_hash, created_by, max_uses, expires_at) VALUES ($1, $2, 500, now() + interval '7 days')`, [sha256Hex(randomToken(32)), ctx.userId]);
     return { ok: true, out };

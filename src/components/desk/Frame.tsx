@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { enterDemo, getStoredDeviceId } from '@/client/api';
 import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
@@ -55,8 +56,20 @@ export function Refusal({ error, outsider }: { error: ApiError; /** Shown on pur
     session_expired: ['Please sign in again', 'You were signed out to keep student data safe.', '/login', 'Sign in'],
     view_quota: ['You have reached the hourly limit', 'You opened the most students allowed in an hour. Your manager has been told and can help.'],
   };
+  const signIn = error.error === 'no_session' || error.error === 'session_expired';
+  // While the demo is open, nobody should meet this screen by accident: walk in once, and show it only if that didn't help.
+  const [trying, setTrying] = useState(true);
+  useEffect(() => {
+    if (open === null) return;
+    const key = 'educrm_walked_in', may = open && !outsider && (['off_network', 'device_unregistered', 'device_revoked'].includes(error.error) || (signIn && !getStoredDeviceId()));
+    let recent = true;
+    try { recent = Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 20_000; if (may && !recent) sessionStorage.setItem(key, String(Date.now())); } catch { /* then show the screen */ }
+    if (!may || recent) { setTrying(false); return; }
+    enterDemo().then(() => window.location.reload()).catch(() => setTrying(false));
+  }, [open, outsider, error.error, signIn]);
   const door = open && ['off_network', 'device_unregistered', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
   const [title, body, href, action] = fix[error.error] ?? ['This was blocked', error.message];
+  if (trying && !outsider) return <main className="min-h-dvh bg-[var(--surface)]" role="status" aria-label="Checking" />;
   return (
     <main role="alert" className="min-h-dvh grid place-items-center p-6 bg-[var(--surface)]">
       <div className="max-w-md space-y-3">
@@ -67,7 +80,7 @@ export function Refusal({ error, outsider }: { error: ApiError; /** Shown on pur
         <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">{title}</h1>
         <p className="text-[16px] leading-[24px] text-[var(--muted)]">{body}</p>
         <div className="pt-3 flex flex-wrap gap-3">
-          {door && <OpenDesk label={outsider ? 'Back to the open demo' : 'Enter the open demo'} />}
+          {door && <OpenDesk label={outsider ? 'Back to the open demo' : 'Enter the open demo'} officeTo={signIn ? '/login' : '/desk'} />}
           {href && !outsider && <Link href={href} className={`${door ? btnSecondary : btnPrimary} h-11 px-5`}>{action}</Link>}
           <button type="button" onClick={() => location.reload()} className={`${btnSecondary} h-11 px-5`}>Try again</button>
         </div>
