@@ -108,7 +108,7 @@ export default function TeamPage() {
     }
   }
 
-  const startTour = useTour(teamSteps, { part: 3, ready: Boolean(me && pipeline.length) });
+  const startTour = useTour(teamSteps, { part: 4, ready: Boolean(me && pipeline.length) });
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {

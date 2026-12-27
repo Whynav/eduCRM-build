@@ -12,7 +12,7 @@
     "office": "node --experimental-strip-types scripts/setup-live.ts --office",
     "lend": "node --experimental-strip-types scripts/setup-live.ts --lend",
     "fresh": "node --experimental-strip-types scripts/setup-live.ts --fresh",
-    "test": "node --test --experimental-strip-types contracts/redact.test.ts contracts/sheet.test.ts src/server/guard/*.test.ts",
+    "test": "node --test --experimental-strip-types contracts/redact.test.ts contracts/sheet.test.ts src/components/chat/tricks.test.ts src/server/guard/*.test.ts",
     "test:gate": "node --experimental-strip-types scripts/test-gate.ts && node --experimental-strip-types scripts/tests/a.ts && node --experimental-strip-types scripts/tests/c.ts && node --experimental-strip-types scripts/tests/d.ts"
   },
   "dependencies": {

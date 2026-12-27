@@ -22,7 +22,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
   }, []);
   const byId = new Map(contacts.map((c) => [c.id, c]));
   const text = (t: string) => t.split(/(\{\{contact:[^}]+\}\}|\[username sealed\])/g).map((part, i) => {
-    if (part === '[username sealed]') return <span key={i} className="inline-flex items-center gap-1.5 h-[30px] px-2.5 align-middle rounded-full bg-[var(--seal)] text-[var(--ink)] text-[14px]"><Icon name="lock" className="size-3.5" />Username</span>;
+    if (part === '[username sealed]') return <span key={i} data-tour="sealed" className="inline-flex items-center gap-1.5 h-[30px] px-2.5 align-middle rounded-full bg-[var(--seal)] text-[var(--ink)] text-[14px]"><Icon name="lock" className="size-3.5" />Username</span>;
     const id = /^\{\{contact:([^}]+)\}\}$/.exec(part)?.[1];
     const c = id ? byId.get(id) : undefined;
     return id ? (

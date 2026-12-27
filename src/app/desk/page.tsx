@@ -1,9 +1,9 @@
 'use client';
 
 import { StaffNav } from '@/components/control/ControlNav';
-import { TourOffer, useTour } from '@/components/tour/Tour';
-import { myStudent } from '@/components/tour/parts';
-import { deskSteps } from '@/components/tour/steps';
+import { TourOffer, until, useTour } from '@/components/tour/Tour';
+import { myStudent, sevenName, setTried, tourPart } from '@/components/tour/parts';
+import { deskSteps, landedSteps } from '@/components/tour/steps';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { CallRoom } from '@/components/call/CallRoom';
@@ -22,12 +22,13 @@ import type { ApiError, DispatchResult, LeadDetail, LeadPage, LeadPatch, LeadRow
 
 /** These end the session on screen. Anything else is shown beside the action that failed. */
 const FATAL = new Set<ApiError['error']>(['off_network', 'no_session', 'session_expired', 'device_unregistered', 'device_pending', 'device_revoked', 'device_mismatch', 'bad_signature', 'locked']);
-type Toast = { text: string; bad?: boolean; undo?: () => void };
+type Toast = { text: string; bad?: boolean; undo?: () => void; /** Stays until the tour moves on. */ keep?: boolean };
 
 /** The student this visitor wrote as. The form gives only a name, so take the newest with that name. */
-async function findMine(): Promise<string | undefined> {
-  const mine = myStudent();
-  if (mine?.id || !mine?.name) return mine?.id;
+async function findMine(seven = false): Promise<string | undefined> {
+  const mine = seven ? { name: sevenName() } : myStudent();
+  if (mine && 'id' in mine && mine.id) return mine.id;
+  if (!mine?.name) return undefined;
   return (await apiFetch<LeadPage>(`/api/app/leads?due=recent&q=${encodeURIComponent(mine.name)}`).catch(() => null))?.rows[0]?.id;
 }
 
@@ -86,7 +87,7 @@ export default function DeskPage() {
     if (!me) return;
     const t = window.setTimeout(async () => {
       const got = await loadQueue();
-      const asked = window.location.search === '?mine' ? await findMine() : /^#([0-9a-f-]{36})$/.exec(window.location.hash)?.[1]; // opened from the pipeline on Team
+      const asked = /^\?(mine|seven)$/.test(window.location.search) ? await findMine(window.location.search === '?seven') : /^#([0-9a-f-]{36})$/.exec(window.location.hash)?.[1]; // opened from the pipeline on Team
       if (first.current && asked) { window.history.replaceState(null, '', '/desk'); void openLead(asked); }
       else if (first.current && got?.[0] && window.matchMedia('(min-width: 900px)').matches) void openLead(got[0].id);
       first.current = false;
@@ -128,7 +129,7 @@ export default function DeskPage() {
     return () => { live = false; };
   }, [ready, fail]);
 
-  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 10_000); return () => window.clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast || toast.keep) return; const t = window.setTimeout(() => setToast(null), 10_000); return () => window.clearTimeout(t); }, [toast]);
 
   async function act(fn: () => Promise<void>): Promise<boolean> {
     setBusy(true);
@@ -154,18 +155,64 @@ export default function DeskPage() {
 
   // The tour needs a student with something to show: the one this visitor wrote as, or one who can be written to.
   const star = useRef<{ id: string; own: boolean } | null>(null);
-  const child = rows?.find((r) => r.ageBand === 'minor' && r.consent === 'pending')?.id;
+  const child = useRef<string | null>(null);
+  const [part, setPart] = useState<1 | 3>(1); // the desk is on the tour twice: once for the job, once to see seven channels land
+  const [here, setHere] = useState(false);
+  useEffect(() => { setPart(tourPart() === 3 ? 3 : 1); setHere(true); }, []);
   const phone = () => window.matchMedia('(max-width: 767px)').matches;
+  const typed = (text: string) => {
+    const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+    if (!el) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, text);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   const back = async () => { if (star.current && current.current !== star.current.id) await openLead(star.current.id); };
-  const tour = useTour(deskSteps({
+  const tidy = () => { setDetailsOpen(false); setOpenId(current.current); };
+  const chat = async () => { await back(); tidy(); };
+  // A new invented 16-year-old each time, so one visitor's yes doesn't use up the example for the next.
+  const openChild = async () => {
+    setToast(null); setDetailsOpen(false);
+    if (!child.current) {
+      const name = ['Ishita', 'Rohan', 'Sneha', 'Arnav', 'Tara', 'Vihaan'][Math.floor(Math.random() * 6)], digits = String(Math.floor(100_000 + Math.random() * 900_000));
+      const made = await fetch('/api/public/chat', { method: 'POST', body: JSON.stringify({ guest: true, name, consent: true, dob: `${new Date().getFullYear() - 16}-01-15`, text: `I am in class 11 and want to know about the BBA hostel. Papa ka number 7000${digits} hai` }) }).then((r) => r.json()).catch(() => null);
+      child.current = (made?.student as string | undefined) ?? rows?.find((r) => r.ageBand === 'minor' && r.consent === 'pending')?.id ?? null;
+    }
+    if (child.current && current.current !== child.current) await openLead(child.current);
+    tidy();
+  };
+  const tour = useTour(part === 3 ? landedSteps(chat) : deskSteps({
     list: async () => { await back(); setDetailsOpen(false); if (phone()) setOpenId(null); },
-    chat: async () => { await back(); setDetailsOpen(false); setOpenId(current.current); },
-    details: async () => { await back(); setOpenId(current.current); if (window.matchMedia('(max-width: 1023px)').matches) setDetailsOpen(true); },
-    child: child ? async () => { setDetailsOpen(false); if (current.current !== child) await openLead(child); } : undefined,
-  }, star.current?.own), {
-    part: 1, ready: Boolean(me && rows),
+    chat,
+    details: async () => { setToast(null); await back(); setOpenId(current.current); if (window.matchMedia('(max-width: 1023px)').matches) setDetailsOpen(true); },
+  }, star.current?.own, {
+    share: async () => {
+      typed('Message me on my own number 91234 56780');
+      const route = options?.find((o) => o.allowed && o.unit === 'message')?.route;
+      if (!open || !to || !route) { typed(''); return; }
+      try { await apiFetch('/api/app/dispatch', { method: 'POST', body: { leadId: open.lead.id, contactId: to.id, channel: route, route, text: 'Message me on my own number 91234 56780' } }); }
+      catch (e) { if (e instanceof ApiRequestError && e.payload.error === 'off_platform_contact') { setTried(); setToast({ bad: true, keep: true, text: `${e.payload.message}${e.payload.auditSeq ? ` (entry ${e.payload.auditSeq})` : ''}` }); } else fail(e); }
+      typed('');
+    },
+    summarise: async () => {
+      const button = () => document.querySelector<HTMLButtonElement>('[data-tour="ai"] button');
+      if (!document.querySelector('[data-tour="ai-note"]')) button()?.click();
+      await until(() => document.querySelector('[data-tour="ai-note"]') && !button()?.disabled);
+      [...document.querySelectorAll<HTMLButtonElement>('[data-tour="ai-note"] button')].find((b) => b.textContent?.startsWith('What the AI'))?.click();
+    },
+    child: openChild,
+    ask: async () => {
+      const id = child.current;
+      if (!id) return;
+      await apiFetch(`/api/app/consent/${id}`, { method: 'POST' });
+      const { links } = await apiFetch<{ links: { url: string; who: string }[] }>(`/api/app/dispatch/simulate?lead=${id}`);
+      const link = links.find((l) => l.who === 'parent');
+      if (link) await fetch(`/api/public${link.url}`, { method: 'POST', body: JSON.stringify({ agree: true }) });
+      await openLead(id);
+    },
+  }), {
+    part, ready: Boolean(here && me && rows), count: part === 3 ? [1, 2] : undefined,
     before: async () => {
-      const id = await findMine();
+      const id = await findMine(part === 3);
       if (id) await openLead(id);
       if (id && current.current === id) { star.current = { id, own: true }; }
       else {
@@ -178,7 +225,7 @@ export default function DeskPage() {
       setNow(Date.now()); // draws the page again, so the steps know whose student this is
       await new Promise((r) => setTimeout(r, 60));
     },
-    onEnd: () => { setDetailsOpen(false); setOpenId(current.current); },
+    onEnd: () => { setToast(null); tidy(); },
   });
 
   if (fatal) return <Refusal error={fatal} />;
@@ -363,6 +410,7 @@ export default function DeskPage() {
       <div aria-live="polite" className="fixed left-1/2 -translate-x-1/2 top-16 z-30 w-max max-w-[calc(100vw-2rem)]">
         {toast && (
           <div
+            data-tour="toast"
             className={`appear flex items-center gap-3 pl-5 pr-2 min-h-12 rounded-full text-[var(--on-action)] shadow-[var(--shadow-float)] ${
               toast.bad ? 'bg-[var(--blocked)]' : 'bg-[var(--ink)]'
             }`}

@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     if (b.consent !== true) return badInput(guest ? 'Please tick the box first.' : 'Please tick the box so we can reply to you.');
     const fresh = randomToken(24);
     const leadId = await db.withTransaction(async (tx) => {
-      const r = await ingest(tx, { ...now, name, from: { kind: 'phone', value: phone }, meta: { unverified: true } }, { ageBand: guest ? 'adult' : ageBandFrom(str(b.dob, 10)), consentGiven: true });
+      const r = await ingest(tx, { ...now, name, from: { kind: 'phone', value: phone }, meta: { unverified: true } }, { ageBand: guest && !b.dob ? 'adult' : ageBandFrom(str(b.dob, 10)), consentGiven: true, language: guest ? str(b.language, 30) : undefined });
       if (r.status !== 'duplicate') await tx.query(`INSERT INTO chat_sessions (token_hash, lead_id) VALUES ($1, $2)`, [sha256Hex(fresh), r.leadId]);
       return r.status === 'duplicate' ? undefined : r.leadId;
     });

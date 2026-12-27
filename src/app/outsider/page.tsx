@@ -15,6 +15,6 @@ export default function OutsiderPage() {
       .catch(() => { if (live) setError({ error: 'server_error', message: 'No connection. Check your network and try again.' }); });
     return () => { live = false; };
   }, []);
-  useTour(outsiderSteps, { part: 5, ready: Boolean(error) });
+  useTour(outsiderSteps, { part: 6, ready: Boolean(error) });
   return error ? <Refusal error={error} outsider /> : <div className="min-h-dvh bg-[var(--surface)]" role="status" aria-label="Trying the door" />;
 }

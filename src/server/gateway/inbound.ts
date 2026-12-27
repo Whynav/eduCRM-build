@@ -64,6 +64,8 @@ const UNKNOWN = 'New student';
 function relationIn(text: string): string {
   if (/(?:\b(?:papa|father|dad|daddy|pitaji)\b)|पिता|पापा/iu.test(text)) return 'father';
   if (/(?:\b(?:mummy|mother|mom|mum|maa)\b)|माँ|मम्मी/iu.test(text)) return 'mother';
+  // “My number is…”, in the languages we read. “My uncle’s number” stays someone else’s.
+  if (/(?:\b(?:my|mera|meri)\s+(?:number|no\.?|phone|mobile|whats\s?app|email|e-mail)\b)|मेरा\s+(?:नंबर|नम्बर|फोन|मोबाइल)|माझा\s+नंबर|আমার\s+(?:নম্বর|নাম্বার)|મારો\s+નંબર|என்\s+(?:எண்|நம்பர்)|నా\s+నంబర్|ನನ್ನ\s+ನಂಬರ್|ਮੇਰਾ\s+ਨੰਬਰ/iu.test(text)) return 'student';
   return 'mentioned';
 }
 

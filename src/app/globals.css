@@ -55,6 +55,10 @@ h1, h2 { text-wrap: balance; }
 .driver-popover.tour .driver-popover-navigation-btns button { white-space: nowrap; margin: 0; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 14px/40px var(--font); background: var(--bg); color: var(--ink); }
 .driver-popover.tour .driver-popover-navigation-btns .driver-popover-next-btn { background: var(--action); color: var(--on-action); }
 .driver-popover.tour .driver-popover-navigation-btns .driver-popover-btn-disabled { display: none; }
+.driver-popover.tour-act .driver-popover-footer { flex-wrap: wrap; row-gap: 10px; }
+.driver-popover.tour-act .driver-popover-navigation-btns { flex: 1 0 100%; }
+.driver-popover.tour-act .driver-popover-navigation-btns .driver-popover-next-btn { flex: 1; text-align: center; }
+.driver-popover.tour .driver-popover-navigation-btns button:disabled { opacity: 0.6; }
 .driver-popover.tour .driver-popover-close-btn { top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; color: var(--muted); font-size: 20px; }
 .driver-popover.tour .driver-popover-close-btn:hover { background: var(--bg); color: var(--ink); }
 .driver-popover.tour button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

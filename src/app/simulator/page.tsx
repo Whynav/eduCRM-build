@@ -7,7 +7,7 @@ import { SevenChannels } from '@/components/SevenChannels';
 import { btnPrimary, field, panel } from '@/components/ui';
 import { StaffNav } from '@/components/control/ControlNav';
 import { lastMe, PageOutline, PerimeterStrip, Refusal, rememberMe, type Me } from '@/components/desk/Frame';
-import { useTour } from '@/components/tour/Tour';
+import { until, useTour } from '@/components/tour/Tour';
 import { simulatorSteps } from '@/components/tour/steps';
 import type { ApiError, Channel } from '@contracts/edu-crm';
 
@@ -31,7 +31,10 @@ export default function SimulatorPage() {
     apiFetch<Me>('/api/app/me').then((m) => (m.user.role === 'manager' ? (rememberMe(m), setMe(m)) : setFatal({ error: 'role_denied', message: 'Only managers can open the simulator.' })))
       .catch((e) => setFatal(e instanceof ApiRequestError ? e.payload : { error: 'server_error', message: 'No connection. Check your network and try again.' }));
   }, []);
-  const startTour = useTour(simulatorSteps, { part: 2, ready: Boolean(me) });
+  const startTour = useTour(simulatorSteps(async () => {
+    document.querySelector<HTMLButtonElement>('[data-tour="seven"] button')?.click();
+    await until(() => document.querySelector('[data-tour="all-sent"]'), 40_000);
+  }), { part: 2, ready: Boolean(me), count: [0, 2] });
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

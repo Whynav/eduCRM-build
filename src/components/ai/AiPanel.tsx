@@ -57,7 +57,7 @@ export function AiPanel({
           Click Summarise for a short summary and suggested reply. Runs only when asked.
         </p>
       ) : (
-        <div className="space-y-3 text-[14px] leading-[20px]">
+        <div data-tour="ai-note" className="space-y-3 text-[14px] leading-[20px]">
           <p className="whitespace-pre-line text-[var(--ink)]">{note.summary}</p>
           <p className="text-[13px] text-[var(--muted)]">
             Next step: <span className="text-[var(--ink)]">{note.nextAction}</span>

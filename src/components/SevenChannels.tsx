@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
-import { setMyStudent } from '@/components/tour/parts';
+import { setSeven, tourPart } from '@/components/tour/parts';
 import { btnPrimary, btnSecondary, panel } from '@/components/ui';
 
 const NAMES = ['Ananya Rao', 'Farhan Ali', 'Sneha Kulkarni', 'Rohan Das', 'Zoya Khan', 'Arnav Gupta', 'Tara Menon'];
@@ -36,7 +36,7 @@ export function SevenChannels() {
     setName(who); setSent(0); setError(''); setBusy(true);
     try {
       for (const [i, s] of story(email).entries()) {
-        if (i) await new Promise((r) => setTimeout(r, GAP_MS));
+        if (i) await new Promise((r) => setTimeout(r, tourPart() === null ? GAP_MS : 150));
         if (!live.current) return;
         await apiFetch('/api/app/dispatch/simulate', {
           method: 'POST',
@@ -44,6 +44,7 @@ export function SevenChannels() {
         });
         setSent(i + 1);
       }
+      setSeven(who);
     } catch (e) { setError(e instanceof ApiRequestError ? e.payload.message : 'The connection dropped. Try again.'); } finally { setBusy(false); }
   }
 
@@ -60,7 +61,7 @@ export function SevenChannels() {
         {steps.map((s, i) => <li key={s.channel} className={i < sent ? 'font-medium' : 'text-[var(--muted)]'}>{s.label}{i < sent && <span className="font-normal">, sent</span>}</li>)}
       </ol>
       <p role="status" className="text-[14px]">{sent > 0 && !error && (sent < steps.length ? `${name} is at the top of the Desk now.` : `All seven are on ${name}’s one timeline.`)}</p>
-      {sent === steps.length && !busy && <Link href="/desk?mine" onClick={() => setMyStudent({ name })} className={btnSecondary}>Open {name}’s conversation</Link>}
+      {sent === steps.length && !busy && <Link data-tour="all-sent" href="/desk?seven" className={btnSecondary}>Open {name}’s conversation</Link>}
       {error && <p role="alert" className="text-[14px] text-[var(--blocked)]">{error}</p>}
     </section>
   );

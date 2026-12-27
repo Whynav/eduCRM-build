@@ -10,7 +10,8 @@ import { lastMe, PageOutline, rememberMe, PerimeterStrip, Refusal, Watermark, ty
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
 import { DemoLock } from '@/components/control/DemoLock';
-import { useTour } from '@/components/tour/Tour';
+import { until, useTour } from '@/components/tour/Tour';
+import { hasTried } from '@/components/tour/parts';
 import { controlSteps } from '@/components/tour/steps';
 import { ReportsAndCost, type CostMeterView, type CounsellorReportRow, type FunnelRow } from '@/components/control/ReportsAndCost';
 import { ErasureSection } from '@/components/consent/ErasureSection';
@@ -200,7 +201,15 @@ export default function ControlPage() {
     });
   }
 
-  const startTour = useTour(controlSteps, { part: 4, ready: Boolean(me && cost && auditRows.length) });
+  const startTour = useTour(controlSteps(hasTried(), {
+    // Presses the real buttons on this page, so the tour can only show what the page really does.
+    report: async () => {
+      const shown = [...document.querySelectorAll<HTMLButtonElement>('[data-opened]')].filter((b) => b.getClientRects().length);
+      shown.reverse().sort((a, b) => Number(b.dataset.opened) - Number(a.dataset.opened))[0]?.click();
+      await until(() => document.querySelector('[data-tour="report"]'));
+    },
+    check: async () => { [...document.querySelectorAll<HTMLButtonElement>('#log button')].find((b) => b.textContent?.includes('Check'))?.click(); await until(() => document.querySelector('[data-tour="chain"]')); },
+  }), { part: 5, ready: Boolean(me && cost && auditRows.length) });
 
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
@@ -330,6 +339,7 @@ export default function ControlPage() {
 
             {chain && (
               <div
+                data-tour="chain"
                 className={`px-4 py-3 rounded-[var(--r-block)] text-[14px] ${
                   chain.ok ? 'bg-[var(--bg)] text-[var(--ink)]' : 'bg-[var(--blocked-bg)] text-[var(--blocked)]'
                 }`}

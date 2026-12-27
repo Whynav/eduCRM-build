@@ -13,6 +13,8 @@ export interface GuardedContext {
   teamId: string | null;
   deviceId: string;
   deviceLabel: string;
+  /** The address asked for, with its query. */
+  url: string;
   /** A visitor while the demo is open. Nothing they send leaves the system. */
   review: boolean;
   ip: string;
@@ -318,6 +320,7 @@ export function guarded(
           teamId: sess.team_id,
           deviceId: device.id,
           deviceLabel: device.label,
+          url: req.url,
           review: device.review,
           ip,
           siteLabel: site.siteLabel,

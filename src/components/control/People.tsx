@@ -105,7 +105,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
                   <td className="text-right tabular-nums">{p.opened}</td>
                   <td className="text-right tabular-nums">{p.contacted}</td>
                   <td className="text-right whitespace-nowrap space-x-2">
-                    <button type="button" disabled={busy} onClick={() => void see(p.id, 7)} className={btnSecondary}>
+                    <button type="button" disabled={busy} data-opened={p.opened} onClick={() => void see(p.id, 7)} className={btnSecondary}>
                       What did they see?
                     </button>
                     {!p.isYou && (p.active ? (
@@ -138,7 +138,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
                 <div><dt className="text-[var(--muted)]">Contacted</dt><dd className="tabular-nums font-medium">{p.contacted}</dd></div>
               </dl>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void see(p.id, 7)} className={`${btnSecondary} min-h-[44px]`}>
+                <button type="button" disabled={busy} data-opened={p.opened} onClick={() => void see(p.id, 7)} className={`${btnSecondary} min-h-[44px]`}>
                   What did they see?
                 </button>
                 {!p.isYou && (p.active ? (
@@ -177,7 +177,7 @@ export function People({ onChanged }: { onChanged: () => void }) {
       </section>
 
       {report && (
-        <section key={report.id} ref={(el) => { if (el && shown.current !== report.id) { shown.current = report.id; el.scrollIntoView({ block: 'center' }); } }} className={`${panel} appear p-6 space-y-5`} aria-live="polite">
+        <section key={report.id} ref={(el) => { if (el && shown.current !== report.id) { shown.current = report.id; el.scrollIntoView({ block: 'center' }); } }} data-tour="report" className={`${panel} appear p-6 space-y-5`} aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-[18px] leading-[28px] font-semibold">What {report.name} saw</h3>
             <div className="flex flex-wrap items-center gap-1">

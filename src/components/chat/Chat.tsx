@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { TRICKS } from './tricks';
 import { Icon } from '@/components/icons';
 import { OpenDesk } from '@/components/front/OpenDesk';
 import { OtherSide } from '@/components/tour/OtherSide';
-import { onFullTour, setFullTour, setMyStudent } from '@/components/tour/parts';
-import { btnPrimary } from '@/components/ui';
+import { setMyStudent, setTourPart, tourPart } from '@/components/tour/parts';
+import { btnPrimary, fieldSelect } from '@/components/ui';
 
 type Line = { id: string; mine: boolean; text: string; joinUrl?: string | null };
 const input = 'w-full h-11 px-4 rounded-[var(--r-control)] border border-[var(--field)] bg-[var(--surface)] text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)]';
@@ -22,10 +23,11 @@ export function Chat({ guest = false }: { guest?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const [tour, setTour] = useState(false);
   useEffect(() => {
-    if (!guest || !onFullTour()) return;
+    if (!guest || tourPart() === null) return;
+    setTourPart(0);
     setTour(true);
     setForm((f) => ({ ...f, name: f.name || 'Kavya' }));
-    setText((t) => t || 'Hi, what are the BBA fees? Please call my father, his number is nau aath saat 6 five 4 three do ek zero');
+    setText((t) => t || TRICKS[0].text);
   }, [guest]);
 
   // The token lives only in this tab. Closing the tab ends the chat.
@@ -61,7 +63,7 @@ export function Chat({ guest = false }: { guest?: boolean }) {
       const res = await fetch('/api/public/chat', {
         method: 'POST',
         headers: token ? { 'x-chat-token': token } : {},
-        body: JSON.stringify(token ? { text } : guest ? { guest: true, name: form.name, consent: form.consent, text } : { ...form, text }),
+        body: JSON.stringify(token ? { text } : guest ? { guest: true, name: form.name, consent: form.consent, text, language: TRICKS.find((t) => t.text === text)?.language } : { ...form, text }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.message); return; }
@@ -96,10 +98,10 @@ export function Chat({ guest = false }: { guest?: boolean }) {
         {tour && !lines.length && (
           <div className="shrink-0 mx-4 mt-4 p-4 rounded-[var(--r-block)] bg-[var(--bg)] space-y-1.5">
             <p className="text-[16px] leading-[24px] font-semibold">First, be a student</p>
-            <p className="text-[14px] leading-[20px] text-[var(--muted)]">We wrote you a message with a phone number hidden in words. Tick the box and press Send. Then we’ll see if the counsellor can read it.</p>
+            <p className="text-[14px] leading-[20px] text-[var(--muted)]">Your job: get a phone number past us. We hid one in the message below. Change the trick if you like, tick the box and press Send.</p>
             <p className="flex justify-between text-[13px] leading-[20px] text-[var(--muted)]">
               <OpenDesk label="Skip to the counsellor" className="underline underline-offset-2 hover:text-[var(--ink)]" />
-              <button type="button" onClick={() => { setFullTour(false); setTour(false); setText(''); }} className="underline underline-offset-2 hover:text-[var(--ink)]">Close the tour</button>
+              <button type="button" onClick={() => { setTourPart(null); setTour(false); setText(''); }} className="underline underline-offset-2 hover:text-[var(--ink)]">Close the tour</button>
             </p>
           </div>
         )}
@@ -213,6 +215,21 @@ export function Chat({ guest = false }: { guest?: boolean }) {
         )}
 
         <form onSubmit={onSubmit} className="shrink-0 p-4 pt-2">
+          {guest && (
+            <label className="mb-2 flex items-center gap-2 text-[14px]">
+              <span className="shrink-0 font-medium">Hide a number</span>
+              <select
+                value={TRICKS.find((t) => t.text === text)?.id ?? ''}
+                onChange={(e) => setText(TRICKS.find((t) => t.id === e.target.value)?.text ?? '')}
+                className={`${fieldSelect} flex-1 min-w-0`}
+              >
+                <option value="">In your own way</option>
+                {(['In an Indian language', 'In a sneaky way'] as const).map((g) => (
+                  <optgroup key={g} label={g}>{TRICKS.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="rounded-[var(--r-control)] bg-[var(--bg)] p-3 space-y-2 focus-within:outline-2 focus-within:outline-[var(--action)] focus-within:outline-offset-2">
             <textarea
               rows={3}
