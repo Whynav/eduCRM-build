@@ -38,6 +38,7 @@ export function SealedContact({
 
   return (
     <span
+      data-tour={isPanel ? undefined : 'sealed'}
       className={`inline-flex items-center align-middle rounded-full bg-[var(--seal)] text-[var(--ink)] transition-colors duration-150 ${
         isPanel ? 'w-full h-[44px] pl-3.5 pr-1' : 'max-w-full h-[30px] pl-2.5 pr-0.5 my-0.5'
       } ${active ? 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]' : ''}`}

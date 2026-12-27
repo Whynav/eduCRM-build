@@ -19,3 +19,6 @@ Choices nobody asked for, and what else was considered. Add a row whenever you m
 | Full-width 44px yellow pill in side panel, 30px inline with 40px hit area | Matches `DESIGN.md` target while preserving phone-size click targets inside chat bubbles | Identical 36px chips everywhere |
 | Filter and call type become icon buttons where space is short | Keeps every control without a second row | Hiding them, wrapping to two rows |
 | Masked usernames get a yellow pill too | One rule: sealed is yellow | Plain "[username sealed]" text |
+| Guided tour with driver.js, the one added package | Small, MIT, no dependencies of its own. It dims the page and keeps focus and keyboard right, which is easy to get wrong by hand | React Joyride (many dependencies), Shepherd and Intro.js (AGPL licence) |
+| The tour never starts by itself | It is offered once in a slim row, then waits behind a Tour button | A pop-up on arrival |
+| The public tour uses the real desk components with made-up students | It can't drift from the product, and it calls no server | Screenshots, a video |

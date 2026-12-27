@@ -87,6 +87,8 @@ async function main() {
   await start();
   let visitorCode = '';
   let deviceCode = '';
+  let reviewCode = '';
+  let office: { cookie: string; device: Device };
   try {
     const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const enrol = await send('/api/auth/enrol', {
@@ -361,6 +363,59 @@ async function main() {
     const spare = JSON.parse((await send('/api/app/control/codes', { method: 'POST', cookie, device, body: JSON.stringify({ kind: 'visitor' }) })).text).code;
     assert.ok(visitorCode.startsWith('VISIT-'));
     assert.ok(deviceCode.startsWith('DEV-'));
+
+    reviewCode = (await call('/api/app/control/review', { action: 'new' })).path.split('/').pop();
+    office = { cookie, device };
+
+    // Reviewer link, from an address nobody knows
+    await start({ DEV_CLIENT_IP: '198.51.100.7', DATA_MODE: 'synthetic' });
+    const rk = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const enter = (code: string, key = rk) => send('/api/auth/review', { method: 'POST', body: JSON.stringify({ code, publicKeyJwk: key.publicKey.export({ format: 'jwk' }) }) });
+    assert.equal(JSON.parse((await send('/api/auth/login', { method: 'POST', device, body: JSON.stringify({ email: 'manager@educrm.local', password: PASSWORD }) })).text).error, 'off_network');
+    assert.equal((await enter('not-the-code')).status, 403);
+    assert.equal((await enter(reviewCode, kp)).status, 400, 'an office computer must not turn into a reviewer');
+    const inn = await enter(reviewCode);
+    assert.equal(inn.status, 201, inn.text);
+    const rd: Device = { id: JSON.parse(inn.text).deviceId, key: rk.privateKey };
+    const asReviewer = async (p: string, method = 'GET', body?: object) => { const r = await send(p, { method, cookie: inn.cookie, device: rd, body: body && JSON.stringify(body) }); return { status: r.status, json: JSON.parse(r.text) }; };
+    const mine = await asReviewer('/api/app/me');
+    assert.equal(mine.json.review, true, JSON.stringify(mine.json));
+    const seen = (await asReviewer('/api/app/leads')).json.rows as { id: string; consent: string; ageBand: string }[];
+    assert.ok(seen.length > 0);
+    assert.ok(!JSON.stringify((await asReviewer('/api/app/control/sites')).json.sites).match(/\d+\.\d+\.\d+\.\d+/), 'office addresses stay hidden');
+    assert.ok((await asReviewer('/api/app/control/audit')).json.rows.every((r: { ip: string | null }) => r.ip === null));
+    assert.ok(!(await asReviewer('/api/app/control/people')).json.people.some((x: { name: string }) => x.name === 'Reviewer'));
+    // Every write that is not on the short list is refused, whatever is sent.
+    for (const p of ['control/people', 'control/sites', 'control/devices', 'control/codes', 'control/import', 'control/erasure', 'control/alerts', 'control/channels', 'control/review', 'team/assign']) {
+      assert.equal((await asReviewer(`/api/app/${p}`, 'POST', { action: 'off', kind: 'device' })).json.error, 'review_only', p);
+    }
+    let wrote = 0;
+    for (const l of seen.filter((x) => x.consent === 'given')) {
+      const d = (await asReviewer(`/api/app/leads/${l.id}`)).json, c = d.contacts?.find((x: { kind: string }) => x.kind === 'phone');
+      if (!c) continue;
+      const sent = await asReviewer('/api/app/dispatch', 'POST', { leadId: l.id, contactId: c.id, channel: 'whatsapp', route: 'whatsapp', text: 'Hello from a reviewer' });
+      assert.equal(sent.status, 200, JSON.stringify(sent.json));
+      assert.equal((await asReviewer(`/api/app/leads/${l.id}`)).json.timeline.find((e: { safeText: string }) => e.safeText === 'Hello from a reviewer').meta.simulated, true);
+      wrote++; break;
+    }
+    assert.equal(wrote, 1);
+    // A staff password typed on a reviewer's browser gets nowhere, and the link itself is not a way in without the browser's key.
+    assert.equal(JSON.parse((await send('/api/auth/login', { method: 'POST', device: rd, body: JSON.stringify({ email: 'manager@educrm.local', password: PASSWORD }) })).text).error, 'review_only');
+    assert.equal((await send('/api/app/leads', { cookie: inn.cookie })).status, 403);
+    // The same browser coming back does not use another place. A second browser does.
+    assert.equal((await enter(reviewCode)).status, 201);
+    assert.equal((await enter(reviewCode, crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }))).status, 201);
+    await start({ DEV_CLIENT_IP: '198.51.100.7', DATA_MODE: 'live' });
+    assert.equal((await enter(reviewCode)).status, 403);
+    assert.equal((await asReviewer('/api/app/leads')).status, 403);
+    await start();
+    const officeCall = async (p: string, body?: object) => JSON.parse((await send(p, { method: body ? 'POST' : 'GET', ...office, body: body && JSON.stringify(body) })).text);
+    assert.equal((await officeCall('/api/app/control/review')).link.used, 2);
+    assert.equal((await officeCall('/api/app/control/review', { action: 'off' })).ok, true);
+    await start({ DEV_CLIENT_IP: '198.51.100.7', DATA_MODE: 'synthetic' });
+    assert.equal((await enter(reviewCode)).status, 403);
+    assert.equal((await asReviewer('/api/app/leads')).json.error, 'off_network');
+    console.log('PASS  a reviewer link opens the desk, changes only what it should, sends nothing real and switches off at once');
 
     // 4. Judge access from outside IP (203.0.113.99)
     await start({ DEV_CLIENT_IP: '203.0.113.99', DATA_MODE: 'synthetic' });

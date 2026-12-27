@@ -62,11 +62,11 @@ export function verifyConsentToken(token: string): ConsentTokenPayload | null {
  * so a counsellor who could open it could approve a child themselves.
  */
 export async function sendConsentLink(
-  tx: DbClient, leadId: string, actorId: string | null, to: 'student' | 'parent', chosen: { route: Route; chatId?: string | null; masked: string; contactId: string }
+  tx: DbClient, leadId: string, actorId: string | null, to: 'student' | 'parent', chosen: { route: Route; chatId?: string | null; masked: string; contactId: string; pretend?: boolean }
 ): Promise<number> {
   const link = `/consent/${createConsentToken(leadId, to)}`;
   const costInr = RATE[chosen.route];
-  const sent = await (await adapterFor(tx, chosen.route, chosen.contactId)).send({
+  const sent = await (await adapterFor(tx, chosen.route, chosen.contactId, chosen.pretend)).send({
     route: chosen.route, toPlaintext: chosen.route === 'webchat' ? '' : await openContact(tx, chosen.contactId), masked: chosen.masked,
     text: `The admissions office needs your permission before it can reply. Please confirm here: ${publicUrl()}${link}`,
   });

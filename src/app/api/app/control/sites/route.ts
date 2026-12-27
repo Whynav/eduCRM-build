@@ -27,7 +27,7 @@ export const GET = guarded(
       sites: res.rows.map((r) => ({
         id: r.id,
         label: r.label,
-        cidr: r.cidr,
+        cidr: ctx.review ? 'Address hidden from reviewers' : r.cidr,
         expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
         active: r.active,
         isCurrent: r.is_current,

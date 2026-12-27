@@ -41,7 +41,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
   });
 
   return (
-    <div ref={box} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4" role="log" aria-label="Conversation">
+    <div ref={box} data-tour="chat" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4" role="log" aria-label="Conversation">
       <div className="space-y-4">
         {events.length === 0 && (
           <p className="py-12 text-center text-[14px] text-[var(--muted)]">Nothing here yet. Say hello below.</p>

@@ -7,13 +7,13 @@ export const REASON: Record<DenyReason, string> = {
   device_mismatch: 'Sign-in copied to another device', bad_signature: 'Device key did not match', stale_request: 'Old request sent again',
   replayed_request: 'Copied request sent again', role_denied: 'Not allowed for this role', not_in_scope: 'Not their student',
   view_quota: 'Opened too many students', export_blocked: 'Tried to export', off_platform_contact: 'Tried to share a private contact',
-  consent_required: 'No consent to contact', locked: 'Too many wrong passwords',
+  consent_required: 'No consent to contact', locked: 'Too many wrong passwords', review_only: 'Switched off for reviewers',
 };
 const ACTION: Record<string, string> = {
   'auth.login': 'Sign in', 'device.enrol': 'Register a device', 'perimeter.check': 'Open EduCRM', 'leads.list': 'See the student list', 'leads.read': 'Open a student',
   'leads.update': 'Update a student', 'leads.export': 'Export students', 'gateway.dispatch': 'Message or call', 'simulator.send': 'Send a test event',
   'room.poll': 'Join a call', 'room.signal': 'Join a call', 'routes.list': 'See ways to contact', 'leads.pulse': 'Check for updates',
-  'control.leads.import': 'Import a spreadsheet', 'control.people.update': 'Change who can sign in', 'control.people.report': 'See what someone opened', 'control.channels.connect': 'Connect the SMS number', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
+  'review.enter': 'Open the reviewer link', 'control.review.view': 'Check the reviewer link', 'control.review.update': 'Change the reviewer link', 'control.leads.import': 'Import a spreadsheet', 'control.people.update': 'Change who can sign in', 'control.people.report': 'See what someone opened', 'control.channels.connect': 'Connect the SMS number', 'simulator.inbox': 'Open the simulated phones', 'ai.summarise': 'Summarise a student', 'consent.request': 'Ask for permission', 'control.erasure.run': 'Erase a student',
   'team.view': 'Open team page', 'team.assign': 'Reassign a student', 'control.audit.verify': 'Check the log', 'control.codes.create': 'Create a device code',
   'control.devices.update': 'Change a device', 'control.sites.update': 'Change office networks', 'control.alerts.resolve': 'Dismiss an alert',
 };

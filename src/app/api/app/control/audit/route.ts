@@ -33,7 +33,7 @@ export const GET = guarded(
       at: new Date(r.at).toISOString(),
       actorName: r.actor_name,
       deviceLabel: r.device_label,
-      ip: r.ip,
+      ip: ctx.review ? null : r.ip,
       action: r.action,
       outcome: r.outcome,
       reason: r.reason,

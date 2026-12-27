@@ -41,7 +41,7 @@ export const POST = guarded({ roles: ['counsellor', 'team_lead', 'manager'], act
   ctx.leadIds.push(lead.id);
 
   return ctx.asOwner(async (tx): Promise<DispatchResult | Response> => {
-    const deliver = async (route: Route, body: string) => (await adapterFor(tx, route, contact.id)).send({
+    const deliver = async (route: Route, body: string) => (await adapterFor(tx, route, contact.id, ctx.review)).send({
       route, masked: contact.masked, text: body, toPlaintext: route === 'webchat' ? '' : await openContact(tx, contact.id),
     });
     const add = (route: Route, safeText: string, cost: number, meta: Record<string, unknown>) => addEvent(tx, lead.id, ctx.userId, channelOf(route, asked), route, safeText, cost, meta);

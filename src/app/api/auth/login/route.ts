@@ -18,6 +18,7 @@ export async function POST(req: Request) {
   const bodyText = await req.text();
   const device = await checkDevice(req, db, bodyText, { action: ACTION, ip });
   if (device instanceof NextResponse) return device;
+  if (device.review) return deny('review_only', { deviceId: device.id, ip, action: ACTION, message: 'Reviewers don’t need a password. Open your reviewer link again.' });
 
   let email = '', password = '';
   try {

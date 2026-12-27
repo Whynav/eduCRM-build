@@ -12,13 +12,19 @@ create table users (
   team_id uuid references teams(id), languages text[] not null default '{}', courses text[] not null default '{}',
   max_open_leads int not null default 40, active boolean not null default true, locked_until timestamptz);
 -- PERIMETER
+-- One temporary link for the people reviewing this demo. It only works with invented students. Uses are counted from devices.
+create table review_links (
+  id uuid primary key default gen_random_uuid(), code_hash text not null unique, created_by uuid references users(id),
+  max_uses int not null default 20, active boolean not null default true, expires_at timestamptz not null, created_at timestamptz not null default now());
 create table office_sites (
   id uuid primary key default gen_random_uuid(), label text not null, cidr cidr not null,
-  expires_at timestamptz, active boolean not null default true);          -- expires_at set = visitor pass
+  expires_at timestamptz, active boolean not null default true,           -- expires_at set = visitor pass
+  review_link_id uuid references review_links(id));
 create table devices (
   id uuid primary key default gen_random_uuid(), label text not null, public_key_jwk jsonb not null,
   status text not null default 'pending' check (status in ('pending','active','revoked')),
-  approved_by uuid references users(id), expires_at timestamptz, created_at timestamptz not null default now());
+  approved_by uuid references users(id), expires_at timestamptz, created_at timestamptz not null default now(),
+  review_link_id uuid references review_links(id), review_user_id uuid references users(id));  -- set = a reviewer's browser, so the gate limits it
 -- A device is an office PC, so staff can share it. The session binds one user to one device.
 create table sessions (
   id_hash text primary key, user_id uuid not null references users(id), device_id uuid not null references devices(id),

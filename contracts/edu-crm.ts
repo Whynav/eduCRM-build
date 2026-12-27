@@ -16,7 +16,7 @@ export type SignedParts = [method: string, pathAndQuery: string, bodySha256: str
 export type DenyReason =
   | 'off_network' | 'no_session' | 'session_expired' | 'device_unregistered' | 'device_pending' | 'device_revoked'
   | 'device_mismatch' | 'bad_signature' | 'stale_request' | 'replayed_request' | 'role_denied' | 'not_in_scope'
-  | 'view_quota' | 'export_blocked' | 'off_platform_contact' | 'consent_required' | 'locked';
+  | 'view_quota' | 'export_blocked' | 'off_platform_contact' | 'consent_required' | 'locked' | 'review_only';
 export type ApiError = { error: DenyReason | 'invalid_input' | 'not_found' | 'server_error'; message: string; auditSeq?: number };
 
 /** The only shape in which a contact may reach a browser. */

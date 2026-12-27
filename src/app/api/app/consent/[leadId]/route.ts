@@ -26,7 +26,7 @@ export async function POST(req: Request, context: { params: Promise<{ leadId: st
     const contact = reach.contacts.find((c) => c.id === parentId) ?? reach.contacts.find((c) => c.kind === (lastChannel === 'email' ? 'email' : 'phone')) ?? reach.contacts[0];
     const route: Route = to === 'student' && chatOpen ? 'webchat' : contact?.kind === 'email' ? 'email' : to === 'student' && lastChannel === 'sms' ? 'sms' : 'whatsapp';
     if (!contact) return { ok: false, message: 'There is no contact to ask yet.' };
-    const costInr = await ctx.asOwner((tx) => sendConsentLink(tx, leadId, ctx.userId, to, { route, masked: contact.masked, contactId: contact.id, chatId: route === 'webchat' ? reach.chatId : null }));
+    const costInr = await ctx.asOwner((tx) => sendConsentLink(tx, leadId, ctx.userId, to, { route, masked: contact.masked, contactId: contact.id, chatId: route === 'webchat' ? reach.chatId : null, pretend: ctx.review }));
     ctx.detail = { route, to };
     return { ok: true, message: to === 'parent' ? 'Asked the parent for permission.' : 'Asked the student for their age and permission.', costInr };
   })(req);

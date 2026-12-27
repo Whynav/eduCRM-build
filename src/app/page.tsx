@@ -20,8 +20,9 @@ export default function HomePage() {
             One admissions desk for calls, WhatsApp, SMS, email, web chat, video and walk-ins. Student data opens only on the college’s own computers, on its own network.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/try" className={`${btnPrimary} h-11 px-5`}>Write as a student</Link>
-            <Link href="/apply" className={`${btnSecondary} h-11 px-5 bg-[var(--surface)] border border-[var(--line)]`}>Send an inquiry</Link>
+            <Link href="/tour" className={`${btnPrimary} h-11 px-5`}>Take the tour</Link>
+            <Link href="/try" className={`${btnSecondary} h-11 px-5 bg-[var(--surface)] border border-[var(--line)]`}>Write as a student</Link>
+            <Link href="/apply" className={`${tabIdle} h-11`}>Send an inquiry</Link>
           </div>
           <p className="text-[13px] text-[var(--muted)]">
             Staff: <Link href="/desk" className="underline underline-offset-2 text-[var(--ink)]">try to open the desk</Link> from here. Outside the office, it refuses and logs you.

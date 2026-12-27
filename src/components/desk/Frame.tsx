@@ -3,16 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
+import { isReviewer } from '@/client/api';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
 import { btnPrimary, btnSecondary, tabIdle } from '@/components/ui';
 
-export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus };
+export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean };
 
 /** Light top bar on the grey page. Shows the real office network, device and signed-in name from the server. */
-export function PerimeterStrip({ me, children }: { me: Me; children?: React.ReactNode }) {
+export function PerimeterStrip({ me, onTour, children }: { me: Me; onTour?: () => void; children?: React.ReactNode }) {
   const router = useRouter();
-  const facts = [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
+  const facts = me.review ? 'Reviewer access, made-up students' : [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
   return (
     <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3 md:gap-5 bg-[var(--bg)] text-[var(--ink)]">
       <Link href="/desk" className="font-semibold text-[16px] tracking-[-0.02em] shrink-0">EduCRM</Link>
@@ -22,13 +23,15 @@ export function PerimeterStrip({ me, children }: { me: Me; children?: React.Reac
           <Icon name="shield" className="size-4 text-[var(--muted)]" />
           <span className="truncate">{facts}</span>
         </span>
-        <button
+        {onTour && <button type="button" onClick={onTour} className={`${tabIdle} shrink-0`}>Tour</button>}
+        {/* A reviewer has no password to come back with. Their link closes by itself. */}
+        {!me.review && <button
           type="button"
           onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }}
           className={`${tabIdle} shrink-0`}
         >
           Sign out
-        </button>
+        </button>}
       </div>
     </header>
   );
@@ -46,7 +49,10 @@ export function Refusal({ error }: { error: ApiError }) {
     session_expired: ['Please sign in again', 'You were signed out to keep student data safe.', '/login', 'Sign in'],
     view_quota: ['You have reached the hourly limit', 'You opened the most students allowed in an hour. Your manager has been told and can help.'],
   };
-  const [title, body, href, action] = fix[error.error] ?? ['This was blocked', error.message];
+  const reopen = isReviewer() && ['off_network', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
+  const [title, body, href, action] = reopen
+    ? ['Open your reviewer link again', 'Your network changed or your time ran out. The same link lets you back in.']
+    : fix[error.error] ?? ['This was blocked', error.message];
   return (
     <main role="alert" className="min-h-dvh grid place-items-center p-6 bg-[var(--surface)]">
       <div className="max-w-md space-y-3">

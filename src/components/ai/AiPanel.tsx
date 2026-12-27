@@ -11,11 +11,14 @@ export function AiPanel({
   initial,
   onUseDraft,
   onError,
+  sample,
 }: {
   leadId: string;
   initial: AiNote | null;
   onUseDraft: (text: string) => void;
   onError: (err: unknown) => void;
+  /** The public tour has a ready summary and no server behind it. */
+  sample?: boolean;
 }) {
   const [note, setNote] = useState<AiNote | null>(initial);
   const [busy, setBusy] = useState(false);
@@ -34,19 +37,19 @@ export function AiPanel({
   }
 
   return (
-    <section className="space-y-3 border-t border-[var(--line)] pt-5">
+    <section data-tour="ai" className="space-y-3 border-t border-[var(--line)] pt-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[14px] font-semibold">
           {note ? (note.model === 'rules' ? 'Summary (without AI)' : 'Summary') : 'Summary'}
         </h2>
-        <button
+        {!sample && <button
           type="button"
           disabled={busy}
           onClick={() => void summarise()}
           className="text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)] disabled:opacity-45"
         >
           {busy ? 'Summarising...' : note ? 'Refresh' : 'Summarise'}
-        </button>
+        </button>}
       </div>
 
       {!note ? (

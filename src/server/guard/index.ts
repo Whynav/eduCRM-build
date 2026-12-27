@@ -13,6 +13,8 @@ export interface GuardedContext {
   teamId: string | null;
   deviceId: string;
   deviceLabel: string;
+  /** A reviewer with a temporary link. Nothing they send leaves the system. */
+  review: boolean;
   ip: string;
   siteLabel: string;
   bodyText: string;
@@ -56,6 +58,9 @@ const VIEW_WARN = Math.floor((VIEW_LIMIT * 2) / 3);
 /** After this many refusals from one address in a minute, count them on the alert instead of adding audit rows. */
 const REFUSAL_ROWS_PER_MINUTE = 60;
 
+/** Everything a reviewer may change. Any other write is refused, including ones added later and forgotten here. */
+const REVIEWER_MAY = new Set(['gateway.dispatch', 'simulator.send', 'leads.update', 'consent.request', 'ai.summarise', 'room.signal', 'control.audit.verify']);
+
 const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   off_network: { status: 403, message: 'Access refused: you are not on a registered office network.' },
   no_session: { status: 401, message: 'Sign in required. Your session is missing.' },
@@ -73,6 +78,7 @@ const DENY_MESSAGES: Record<DenyReason, { status: number; message: string }> = {
   export_blocked: { status: 403, message: 'Exports are disabled in EduCRM.' },
   off_platform_contact: { status: 400, message: 'Personal contact details are blocked in replies.' },
   consent_required: { status: 403, message: 'Parental consent is required before contacting a minor.' },
+  review_only: { status: 403, message: 'Switched off for reviewers, so the next person sees the same demo.' },
   locked: { status: 423, message: 'Account is temporarily locked.' },
 };
 
@@ -159,7 +165,7 @@ export async function checkDevice(
   db: DbPool,
   bodyText: string,
   meta: { action: string; ip: string; actorId?: string; sessionDeviceId?: string }
-): Promise<NextResponse | { id: string; label: string }> {
+): Promise<NextResponse | { id: string; label: string; review: boolean }> {
   const deviceId = req.headers.get(SIG_HEADERS.device)?.trim() ?? '';
   const ts = req.headers.get(SIG_HEADERS.ts)?.trim() ?? '';
   const nonce = req.headers.get(SIG_HEADERS.nonce)?.trim() ?? '';
@@ -178,11 +184,13 @@ export async function checkDevice(
     public_key_jwk: JsonWebKey;
     status: 'pending' | 'active' | 'revoked';
     expires_at: Date | string | null;
-  }>(`SELECT id, label, public_key_jwk, status, expires_at FROM devices WHERE id = $1 LIMIT 1`, [deviceId]);
+    review_link_id: string | null;
+  }>(`SELECT id, label, public_key_jwk, status, expires_at, review_link_id FROM devices WHERE id = $1 LIMIT 1`, [deviceId]);
   const device = res.rows[0];
   if (!device) return deny('device_unregistered', { ...who, critical: true });
   const seen = { ...who, deviceId: device.id };
   if (device.status === 'pending') return deny('device_pending', seen);
+  if (device.review_link_id && process.env.DATA_MODE !== 'synthetic') return deny('device_revoked', seen); // never near real students
   if (device.status !== 'active' || (device.expires_at && new Date(device.expires_at).getTime() <= Date.now())) {
     return deny('device_revoked', seen);
   }
@@ -200,7 +208,7 @@ export async function checkDevice(
   if (!fresh.rows[0]) return deny('replayed_request', seen);
   // Older nonces can no longer pass the 60-second check, so they are safe to drop.
   if (Math.random() < 0.02) await db.query(`DELETE FROM used_nonces WHERE seen_at < now() - interval '10 minutes'`);
-  return { id: device.id, label: device.label };
+  return { id: device.id, label: device.label, review: device.review_link_id !== null };
 }
 
 /**
@@ -267,6 +275,10 @@ export function guarded(
       return deny('role_denied', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action });
     }
 
+    if (device.review && req.method !== 'GET' && !REVIEWER_MAY.has(options.action)) {
+      return deny('review_only', { actorId: sess.user_id, deviceId: device.id, ip, action: options.action, alert: false });
+    }
+
     // 6. One transaction: set local session vars, SET LOCAL ROLE app_user, run handler, RESET ROLE, append audit row, commit.
     try {
       const result = await db.withTransaction(async (tx) => {
@@ -294,6 +306,7 @@ export function guarded(
           teamId: sess.team_id,
           deviceId: device.id,
           deviceLabel: device.label,
+          review: device.review,
           ip,
           siteLabel: site.siteLabel,
           bodyText,

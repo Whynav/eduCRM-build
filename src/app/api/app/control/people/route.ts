@@ -13,7 +13,7 @@ export const GET = guarded({ roles: ['manager'], action: 'control.people.list', 
        (SELECT count(*)::int FROM leads l WHERE l.owner_id = u.id AND l.stage NOT IN ('enrolled','dropped') AND l.erasure_requested_at IS NULL) AS open_students,
        (SELECT count(DISTINCT x)::int FROM audit_log a, unnest(a.lead_ids) x WHERE a.actor_id = u.id AND a.outcome = 'allowed' AND a.detail->>'view' = 'true' AND a.at > now() - interval '24 hours') AS opened,
        (SELECT count(DISTINCT e.lead_id)::int FROM timeline_events e WHERE e.actor_id = u.id AND e.direction = 'out' AND e.occurred_at > now() - interval '24 hours') AS contacted
-     FROM users u ORDER BY u.active DESC, array_position(ARRAY['counsellor','team_lead','manager'], u.role), u.name`));
+     FROM users u WHERE u.email NOT LIKE '%@review.invalid' ORDER BY u.active DESC, array_position(ARRAY['counsellor','team_lead','manager'], u.role), u.name`));
   const teams = (await ctx.asOwner((tx) => tx.query<{ id: string; name: string }>(`SELECT id, name FROM teams ORDER BY name`))).rows;
   return { teams, people: rows.map((r) => ({ id: r.id, name: r.name, role: r.role, active: r.active, signedIn: r.signed_in, openStudents: r.open_students, opened: r.opened, contacted: r.contacted, isYou: r.id === ctx.userId })) };
 });

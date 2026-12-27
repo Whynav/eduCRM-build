@@ -9,6 +9,9 @@ import { actionText, alertText, alertTitle, REASON } from '@/components/words';
 import { PerimeterStrip, Refusal, Watermark, type Me } from '@/components/desk/Frame';
 import { day, time } from '@/components/desk/format';
 import { StaffNav } from '@/components/control/ControlNav';
+import { ReviewLink } from '@/components/control/ReviewLink';
+import { TourOffer, useTour } from '@/components/tour/Tour';
+import { controlSteps } from '@/components/tour/steps';
 import { ReportsAndCost, type CostMeterView, type CounsellorReportRow, type FunnelRow } from '@/components/control/ReportsAndCost';
 import { ErasureSection } from '@/components/consent/ErasureSection';
 import { Icon } from '@/components/icons';
@@ -197,6 +200,8 @@ export default function ControlPage() {
     });
   }
 
+  const startTour = useTour(controlSteps);
+
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
     return (
@@ -210,9 +215,10 @@ export default function ControlPage() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg)]">
-      <PerimeterStrip me={me}>
+      <PerimeterStrip me={me} onTour={() => void startTour()}>
         <StaffNav role={me.user.role} active="control" />
       </PerimeterStrip>
+      <TourOffer id="control" onStart={() => void startTour()} />
 
       <div className="relative flex-1 max-w-[1280px] w-full mx-auto px-4 lg:px-6 py-4 flex flex-col lg:flex-row gap-6 items-start">
         <Watermark me={me} />
@@ -379,6 +385,8 @@ export default function ControlPage() {
           <Channels />
 
           {/* 5. Devices & Office networks */}
+          {!me.review && <ReviewLink busy={busy} act={act} />}
+
           <div id="devices" className="grid lg:grid-cols-2 gap-4 scroll-mt-20">
             <section className={`${panel} p-6 space-y-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2">

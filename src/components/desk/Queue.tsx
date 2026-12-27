@@ -22,7 +22,7 @@ export function Queue({ rows, filters, setFilters, openId, onOpen, more, loading
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <nav aria-label="Students" className={`${panel} flex flex-col min-h-0 h-full overflow-hidden`}>
+    <nav data-tour="queue" aria-label="Students" className={`${panel} flex flex-col min-h-0 h-full overflow-hidden`}>
       <div className="p-3 space-y-2.5 shrink-0">
         <div className="flex items-center gap-1">
         <label className="relative block flex-1 min-w-0">

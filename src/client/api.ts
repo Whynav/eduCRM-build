@@ -116,11 +116,11 @@ export async function apiFetch<T>(
   const deviceId = getStoredDeviceId();
   const keyPair = await getStoredKeyPair();
 
+  // With no key there is nothing to sign with. The request still goes, so the server refuses it and logs the attempt.
   if (!deviceId || !keyPair) {
-    throw new ApiRequestError(403, {
-      error: 'device_unregistered',
-      message: 'This device is not registered. Enrol it on the office network.',
-    });
+    const res = await fetch(pathAndQuery, { method, body: bodyText || undefined, credentials: 'include', cache: 'no-store' });
+    const refused = (await res.json().catch(() => null)) as ApiError | null;
+    throw new ApiRequestError(res.ok ? 403 : res.status, res.ok || !refused ? { error: 'device_unregistered', message: 'This device is not registered. Enrol it on the office network.' } : refused);
   }
 
   const ts = String(Date.now());
@@ -159,6 +159,20 @@ export async function apiFetch<T>(
     throw new ApiRequestError(res.status, data as ApiError);
   }
   return data as T;
+}
+
+const REVIEWER = 'educrm_reviewer';
+/** Only changes the wording of a refusal. What a reviewer may do is decided on the server. */
+export const isReviewer = (): boolean => { try { return window.localStorage.getItem(REVIEWER) === '1'; } catch { return false; } };
+
+/** Swaps a reviewer link for a registered browser and a session. */
+export async function enterReview(code: string): Promise<void> {
+  const { publicKeyJwk } = await ensureDeviceKeyPair();
+  const res = await fetch('/api/auth/review', { method: 'POST', body: JSON.stringify({ code, publicKeyJwk }), cache: 'no-store' });
+  const data = await res.json();
+  if (!res.ok) throw new ApiRequestError(res.status, data as ApiError);
+  setStoredDeviceId(data.deviceId);
+  try { window.localStorage.setItem(REVIEWER, '1'); } catch { /* wording only */ }
 }
 
 /** Signs in with this device's key. With no key the request goes unsigned: the server must refuse it and log the attempt. */

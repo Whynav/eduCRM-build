@@ -40,3 +40,19 @@ h1, h2 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 /* Phones: iPhones zoom in on fields smaller than 16px, and thumbs need taller targets. */
 @media (max-width: 640px) { input:not([type="checkbox"]), select, textarea { font-size: 16px !important; min-height: 44px; } }
+
+/* The guided tour. driver.js does the dimming; this makes its card look like ours. */
+.driver-popover.tour { font-family: var(--font); color: var(--ink); background: var(--surface); border-radius: var(--r-panel); box-shadow: var(--shadow-float); padding: 20px; width: 320px; max-width: 320px; }
+.driver-popover.tour .driver-popover-title { font: 600 18px/24px var(--font); padding-right: 32px; }
+.driver-popover.tour .driver-popover-description { margin-top: 6px; font: 400 14px/22px var(--font); color: var(--muted); }
+.driver-popover.tour .driver-popover-footer { margin-top: 16px; }
+.driver-popover.tour .driver-popover-progress-text { font: 400 13px/20px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+.driver-popover.tour .driver-popover-navigation-btns { gap: 8px; }
+.driver-popover.tour .driver-popover-navigation-btns button { margin: 0; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 14px/40px var(--font); background: var(--bg); color: var(--ink); }
+.driver-popover.tour .driver-popover-navigation-btns .driver-popover-next-btn { background: var(--action); color: var(--on-action); }
+.driver-popover.tour .driver-popover-navigation-btns .driver-popover-btn-disabled { display: none; }
+.driver-popover.tour .driver-popover-close-btn { top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; color: var(--muted); font-size: 20px; }
+.driver-popover.tour .driver-popover-close-btn:hover { background: var(--bg); color: var(--ink); }
+.driver-popover.tour button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.driver-popover.tour .driver-popover-arrow { display: none; }
+@media (max-width: 640px) { .driver-popover.tour .driver-popover-navigation-btns button { height: 44px; line-height: 44px; } }

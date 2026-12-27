@@ -39,7 +39,8 @@ const sms: ChannelAdapter = {
  * A text may also go to a number that wrote to us on WhatsApp: it is the same proven number.
  * It also means an invented student's number or address can never be messaged by accident.
  */
-export async function adapterFor(owner: DbClient, route: Route, contactId: string): Promise<ChannelAdapter> {
+export async function adapterFor(owner: DbClient, route: Route, contactId: string, pretend = false): Promise<ChannelAdapter> {
+  if (pretend) return getAdapter(route);
   const real = route === 'whatsapp' && whatsappReady() ? cloud : route === 'whatsapp' && twilioReady() ? twilio : route === 'email' && emailReady() ? email : route === 'sms' && smsReady() ? sms : route === 'sms' && twilioSmsReady() ? twilio : null;
   if (!real) return getAdapter(route);
   const wrote = await owner.query(

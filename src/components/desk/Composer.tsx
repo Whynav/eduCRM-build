@@ -52,7 +52,7 @@ export function Composer({ to, options, busy, onSend, onCall, onNote, ask }: {
 
   return (
     <div className="shrink-0 px-4 pb-4 pt-2">
-      <div className={`rounded-[var(--r-control)] p-3 space-y-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-[var(--action)] ${note ? 'bg-[var(--note)] border border-[var(--line)]' : 'bg-[var(--bg)]'}`}>
+      <div data-tour="composer" className={`rounded-[var(--r-control)] p-3 space-y-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-[var(--action)] ${note ? 'bg-[var(--note)] border border-[var(--line)]' : 'bg-[var(--bg)]'}`}>
         {blocked && !note && (
           <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-block)] bg-[var(--surface)] text-[14px] text-[var(--ink)]">
             <p>{blocked}</p>

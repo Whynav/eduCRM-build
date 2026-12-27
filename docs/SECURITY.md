@@ -20,6 +20,9 @@ If any check fails, nothing is returned and the attempt is logged. The manager i
 - There is no export. Asking for one is refused and logged. Old spreadsheets go in, sealed on arrival, and never come out.
 - Staff messages that share a contact or move a student to a private chat are blocked.
 
+## Reviewers of this demo
+A manager can make one reviewer link. It works only with made-up data, in up to 20 browsers, and closes by itself within three days or the moment the manager presses Switch off. It registers that browser and network; it does not skip a check. Reviewers can read everything and try messages, but their messages never leave the system, and every other change is refused.
+
 ## The log
 If the log entry can't be written, no data is returned. Each entry is locked to the one before it, so the manager's check names any edited entry. Deleting the newest entries is only visible if the manager keeps a copy of the latest seal.
 

@@ -1,6 +1,8 @@
 'use client';
 
 import { StaffNav } from '@/components/control/ControlNav';
+import { TourOffer, useTour } from '@/components/tour/Tour';
+import { deskSteps } from '@/components/tour/steps';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiRequestError } from '@/client/api';
 import { CallRoom } from '@/components/call/CallRoom';
@@ -142,6 +144,18 @@ export default function DeskPage() {
   }
   const callEnded = useCallback(() => setRoom((r) => { if (r) setWrapUp(r.leadId); return null; }), []);
 
+  const small = () => window.matchMedia('(max-width: 1023px)').matches;
+  const startTour = useTour(deskSteps({
+    list: () => { setDetailsOpen(false); if (window.matchMedia('(max-width: 767px)').matches) setOpenId(null); },
+    chat: () => { setDetailsOpen(false); setOpenId(current.current); },
+    details: () => { setOpenId(current.current); if (small()) setDetailsOpen(true); },
+  }), () => { setDetailsOpen(false); setOpenId(current.current); });
+  async function tour() {
+    // The tour needs an open conversation to point at. Phones start on the list.
+    if (!current.current && rows?.[0]) { await openLead(rows[0].id); await new Promise((r) => setTimeout(r, 50)); }
+    void startTour();
+  }
+
   if (fatal) return <Refusal error={fatal} />;
   if (!me) {
     return (
@@ -166,9 +180,10 @@ export default function DeskPage() {
 
   return (
     <div className="relative h-dvh flex flex-col overflow-hidden bg-[var(--bg)]">
-      <PerimeterStrip me={me}>
+      <PerimeterStrip me={me} onTour={() => void tour()}>
         <StaffNav role={me.user.role} active="desk" />
       </PerimeterStrip>
+      <TourOffer id="desk" onStart={() => void tour()} />
 
       <div className="flex-1 min-h-0 px-3 pb-3 grid gap-3 grid-cols-1 md:grid-cols-[264px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)_256px] xl:grid-cols-[304px_minmax(0,1fr)_296px]">
         <div className={`min-h-0 ${openId ? 'hidden md:block' : ''}`}>
@@ -271,7 +286,7 @@ export default function DeskPage() {
           )}
           {open && (
             <div className={`${room || wrapUp ? 'hidden lg:block' : ''} space-y-5`}>
-              <section className="space-y-3">
+              <section data-tour="contacts" className="space-y-3">
                 <h2 className="text-[14px] font-semibold">Sealed contacts</h2>
                 <div className="flex flex-col gap-2">
                   {open.contacts.map((c) => (
