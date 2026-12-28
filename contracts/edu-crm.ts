@@ -1,4 +1,4 @@
-// Shared contract. Read-only during parallel work: change it only in a single-agent session.
+// Types shared by the server and the screens.
 export type Role = 'counsellor' | 'team_lead' | 'manager';
 export type Channel = 'call' | 'whatsapp' | 'sms' | 'email' | 'webchat' | 'video' | 'walkin' | 'system';
 export type Direction = 'in' | 'out' | 'internal';

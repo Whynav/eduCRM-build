@@ -118,4 +118,5 @@ We also filled a database with 20,000 students and 400,000 messages. A counsello
 | `src/server/gateway` | Every channel, in and out |
 | `src/server/consent`, `ai`, `allocation` | Permission, summaries, who gets which student |
 | `contracts` | Database schema, sealing rules, price list |
+| `docs` | Security, features, hosting, channels and [design](docs/DESIGN.md) |
 | `scripts/seed.ts` | Makes the sample students |

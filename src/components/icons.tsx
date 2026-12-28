@@ -23,7 +23,7 @@ export type IconName = keyof typeof PATHS;
 export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {
   return <svg viewBox="0 0 20 20" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}><path d={PATHS[name]} /></svg>;
 }
-/** Kept for compatibility; sealed contacts now use the lock icon per DESIGN.md. */
+/** Kept for compatibility. Sealed contacts use the lock icon. */
 export function Seal({ className = 'size-4' }: { className?: string }) {
   return <Icon name="lock" className={className} />;
 }
