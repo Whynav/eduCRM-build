@@ -70,7 +70,7 @@ export function PerimeterStrip({ me, onTour, children, reading }: { me: Me; onTo
           <span className="truncate">{facts}</span>
         </span>}
         {/* A tool for showing the channels, not one of the CRM's pages. On a phone it stays with the pages, where there is room. */}
-        {me.user.role === 'manager' && <Link href="/simulator" className={`${path === '/simulator' ? tabActive : tabIdle} max-md:hidden shrink-0`}>Simulator</Link>}
+        {me.user.role === 'manager' && <Link href="/simulator" className={`${path === '/simulator' ? tabActive : tabIdle} max-md:hidden shrink-0`}>Try channels</Link>}
         {onTour && <button type="button" onClick={onTour} className={`${tabIdle} shrink-0`}>Tour</button>}
         {/* A visitor has no password to come back with. */}
         {!me.review && <button

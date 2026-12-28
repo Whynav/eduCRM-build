@@ -53,7 +53,7 @@ function Desk({ sample }: { sample: Sample }) {
     <div className="relative h-dvh flex flex-col overflow-clip bg-[var(--bg)] text-[var(--ink)]">
       <header className="h-14 shrink-0 px-4 lg:px-6 flex items-center gap-3">
         <Link href="/" className="font-semibold text-[16px] tracking-[-0.02em]">EduCRM</Link>
-        <span className="text-[13px] text-[var(--muted)] truncate">Sample desk, made-up students</span>
+        <span className="text-[13px] text-[var(--muted)] truncate">Sample desk and students</span>
         <div className="ml-auto flex items-center gap-1 shrink-0">
           <button type="button" onClick={tour} className={tabIdle}>Tour</button>
           <Link href="/" className={`${tabIdle} max-sm:hidden`}>Close</Link>

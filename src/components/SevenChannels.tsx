@@ -53,7 +53,7 @@ export function SevenChannels() {
       <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-[18px] leading-[28px] font-semibold">One student, seven channels</h2>
-          <p className="text-[14px] text-[var(--muted)]">Press send, then open the student to see one conversation. Every message is marked simulated.</p>
+          <p className="text-[14px] text-[var(--muted)]">Press send, then open the student to see one conversation. Every message is marked demo.</p>
         </div>
         <button type="button" disabled={busy} onClick={() => void run()} className={`${btnPrimary} shrink-0`}>{busy ? 'Sending' : 'Send all seven'}</button>
       </div>

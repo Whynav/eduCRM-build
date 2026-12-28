@@ -43,7 +43,7 @@ export function Channels() {
           <li key={r.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="w-28 font-semibold">{r.name}</span>
             <span className={`w-32 text-[13px] ${r.real ? 'text-[var(--ink)] font-medium' : 'text-[var(--muted)]'}`}>
-              {r.real ? 'Connected' : r.id === 'relay' || r.id === 'ai' ? 'Not connected' : 'Simulated'}
+              {r.real ? 'Connected' : r.id === 'relay' || r.id === 'ai' ? 'Not connected' : 'Demo'}
             </span>
             <span className="flex-1 min-w-48 text-[13px] text-[var(--muted)]">
               {r.real

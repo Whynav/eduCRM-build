@@ -1,6 +1,6 @@
 # EduCRM: rules for every agent
 
-Read `docs/notes/SPEC.md` for what to build and `docs/notes/STATE.md` for where we are. Do only the tasks you were given.
+Read `docs/PRODUCT.md` for what the product does. Do only the tasks you were given.
 
 ## Stack
 Next.js 16.5.3 or later (App Router), TypeScript strict, Tailwind, Postgres. Local database is PGlite in `.data/pg`, no keys needed.
@@ -28,7 +28,7 @@ Ask before adding any other dependency.
 6. Role comes from the database on every request. Never trust a role, user id or IP sent by the client.
 7. No bypass flags, no fake 403s, no "demo mode" that skips a check.
 8. Search never matches part of a phone or email. Lists never return a total count.
-9. Synthetic data only. Mark simulated channels as simulated in the UI.
+9. Synthetic data only. Mark anything that is not really sent as "demo" in the UI.
 
 ## Cost rules
 - Prices come only from `contracts/rates.json`. Never hard-code a rate or a cost claim.
@@ -42,4 +42,4 @@ Use tabular numbers for times and counts. Click targets at least 40px. Every scr
 
 ## Finishing a task
 Run `npx tsc --noEmit`, `npm run build` and the tests that cover your change. Fix build errors with the smallest change; no refactoring.
-Tick the task in `docs/notes/SPEC.md`, update `docs/notes/STATE.md` (12 lines at most), then commit and push to `origin` after every commit (never force push). If two fixes fail, stop, commit to a `stuck/<name>` branch and report the exact error.
+Commit and push to `origin` after every commit (never force push). If two fixes fail, stop, commit to a `stuck/<name>` branch and report the exact error.

@@ -33,7 +33,7 @@ export default function ExplorePage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16 space-y-10">
         <div className="space-y-2 max-w-[38rem]">
           <h1 className="text-[34px] leading-[1.1] tracking-[-0.03em] font-semibold">Now try to break it</h1>
-          <p className="text-[16px] leading-[24px] text-[var(--muted)]">Six things to try by hand. Every student here is made up, so go as far as you like.</p>
+          <p className="text-[16px] leading-[24px] text-[var(--muted)]">Six things to try by hand. Every student here is a sample, so go as far as you like.</p>
         </div>
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {TRY.map((t) => (

@@ -20,7 +20,7 @@ export function HomeActions() {
       </div>
       <p className="text-[13px] leading-[20px] text-[var(--muted)] max-w-[34rem]">
         {open
-          ? <>Open for judging, with made-up students. You can also <Link href="/try" className={link}>write as a student</Link>, <Link href="/apply" className={link}>send an inquiry</Link> or <Link href="/explore" className={link}>try to break it</Link>.</>
+          ? <>Open for judging, with sample students. You can also <Link href="/try" className={link}>write as a student</Link>, <Link href="/apply" className={link}>send an inquiry</Link> or <Link href="/explore" className={link}>try to break it</Link>.</>
           : <>Staff: <Link href="/desk" className={link}>try to open the desk</Link> from here. Outside the office, it refuses and logs you.</>}
       </p>
     </div>

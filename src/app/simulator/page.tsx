@@ -28,7 +28,7 @@ export default function SimulatorPage() {
   const [me, setMe] = useState<Me | null>(lastMe);
   const [fatal, setFatal] = useState<ApiError | null>(null);
   useEffect(() => {
-    loadMe().then((m) => (m.user.role === 'manager' ? (rememberMe(m), setMe(m)) : setFatal({ error: 'role_denied', message: 'Only managers can open the simulator.' })))
+    loadMe().then((m) => (m.user.role === 'manager' ? (rememberMe(m), setMe(m)) : setFatal({ error: 'role_denied', message: 'Only managers can open this page.' })))
       .catch((e) => setFatal(e instanceof ApiRequestError ? e.payload : { error: 'server_error', message: 'No connection. Check your network and try again.' }));
   }, []);
   const startTour = useTour(simulatorSteps(async () => {
@@ -52,7 +52,7 @@ export default function SimulatorPage() {
       });
       if (!res.ok) {
         setStatus('error');
-        setResult(res.message || 'Simulated event rejected.');
+        setResult(res.message || 'That message was refused.');
         return;
       }
       setStatus('ok');
@@ -62,7 +62,7 @@ export default function SimulatorPage() {
       if (err instanceof ApiRequestError) {
         setResult(`${err.payload.message}${err.payload.auditSeq ? ` (entry ${err.payload.auditSeq})` : ''}`);
       } else {
-        setResult('Could not send simulated event.');
+        setResult('Could not send that message. Try again.');
       }
     }
   }
@@ -78,7 +78,7 @@ export default function SimulatorPage() {
       <div data-tour="one" className={`${panel} w-full max-w-xl p-6 space-y-5`}>
         <div className="border-b border-[var(--line)] pb-4">
           <div className="space-y-1">
-            <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">Channel simulator</h1>
+            <h1 className="text-[24px] leading-[30px] tracking-[-0.6px] font-semibold">Try any channel</h1>
             <p className="text-[14px] text-[var(--muted)]">
               Send a test message as a student. It goes through the same door as a real one.
             </p>
@@ -117,7 +117,7 @@ export default function SimulatorPage() {
           </div>
 
           <label className="block space-y-2 text-[14px]">
-            <span className="font-medium">Made-up number or email</span>
+            <span className="font-medium">Sample number or email</span>
             <input
               type="text"
               required

@@ -57,7 +57,7 @@ export function Timeline({ events, contacts, actions }: { events: TimelineEvent[
             time(e.occurredAt),
             isCall && Boolean(e.meta.durationSec) ? length(e.meta.durationSec!) : null,
             paid && e.costInr > 0 ? rupees(e.costInr) : null,
-            e.meta.simulated ? 'simulated' : null,
+            e.meta.simulated ? 'demo' : null,
             e.meta.unverified ? 'not verified' : null,
           ].filter(Boolean);
 

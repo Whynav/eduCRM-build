@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: Params) {
     if (link.role === 'parent') {
       if (b.agree !== true) return badInput('Please tick the box to give permission.');
       await tx.query(`UPDATE leads SET consent = 'given', consent_by = 'parent' WHERE id = $1`, [leadId]);
-      await systemEvent(tx, leadId, 'A parent gave permission. Identity check is simulated.', { simulated: true });
+      await systemEvent(tx, leadId, 'A parent gave permission. Demo identity check.', { simulated: true });
       return reply({ ok: true, message: 'Thank you. We can now help your child with admission.' });
     }
     const band = ageBandFrom(str(b.dob, 10));

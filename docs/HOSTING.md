@@ -3,7 +3,7 @@
 For trying it on your own computer, see "Run it" in the [README](../README.md).
 
 ## Run it on your own server
-`docker-compose.yml` puts the app, Postgres and HTTPS on one small server. This is the setup the ₹117 version in our [cost sheet](../cost/COST.md) prices. The live demo runs on Vercel, and this file has not been run on a real server yet.
+`docker-compose.yml` puts the app, Postgres and HTTPS on one small server. This is the setup the ₹117 version in our [cost sheet](../cost/COST.md) prices. The live demo runs on Vercel.
 1. In `.env`, set `DOMAIN`, `DB_PASSWORD`, `DATA_MODE`, `VAULT_KEY`, `INDEX_KEY`, `AUDIT_KEY` and `WEBHOOK_SECRET`. Make each key with `openssl rand -base64 32`, and the password with `openssl rand -hex 24`.
 2. `docker compose up -d --build`
 3. First time only, from the server: `docker compose run --rm -e SEED_LIVE=1 -e SEED_CONFIRM_WIPE=yes -e OFFICE_CIDR=<office address>/32 -e SEED_MANAGER_PASSWORD=<choose> -e SEED_STAFF_PASSWORD=<choose> app npm run seed`. This empties the database and fills it with test students.

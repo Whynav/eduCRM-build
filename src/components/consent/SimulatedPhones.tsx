@@ -17,7 +17,7 @@ export function SimulatedPhones() {
   return (
     <section className={`${panel} w-full max-w-xl p-6 space-y-3`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[18px] leading-[28px] font-semibold">Permission links on simulated phones</h2>
+        <h2 className="text-[18px] leading-[28px] font-semibold">Permission links on demo phones</h2>
         <button type="button" onClick={load} className={btnSecondary}>Refresh</button>
       </div>
       <p className="text-[13px] text-[var(--muted)]">With a real WhatsApp number, only the student or parent would get these.</p>

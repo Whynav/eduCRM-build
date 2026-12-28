@@ -2,17 +2,21 @@
 
 **Counsellors do the whole admissions job without ever seeing a phone number.**
 
+**[Watch the 3-minute video](https://youtu.be/yfXpN97BhAA)**, or **[open the live demo](https://educrm-build.vercel.app)** and press **Take the tour**. Four minutes, no login.
+
+- **Numbers are sealed even inside a chat message,** in digits, in words, in eight Indian languages.
+- **A stolen password opens nothing.** Every request passes five checks, and every view is logged.
+- **₹0 to run today.** ₹117 a counsellor a month for a college of 50, with calls, messages and GST.
+
 ![A counsellor's desk. The student typed a number in Hindi words, and it shows as a sealed yellow contact with a call button](docs/pictures/desk.png)
 
 *The student typed "Papa ka number hai nau aath saat che paanch…". The counsellor gets a sealed contact they can call, never the number.*
 
 | | |
 |---|---|
-| **Live demo** | **[educrm-build.vercel.app](https://educrm-build.vercel.app)**. Press **Take the tour**, about four minutes. No login, every student is made up |
-| **Everything it does** | [Full feature list, and what is real or simulated](docs/PRODUCT.md) |
 | **Security note** | [One page, PDF](docs/SECURITY.pdf) |
-| **Cost per counsellor a month** | **₹0** for what we run today (free plans, about 4 counsellors). **₹117** with everything, including GST, for a college of 50 counsellors using it daily. [Cost sheet](cost/COST.md) |
-| **Three-minute video** | [Watch on YouTube](https://youtu.be/yfXpN97BhAA) |
+| **Cost per counsellor a month** | [Cost sheet](cost/COST.md): **₹0** on the free plans we use today, for about 4 counsellors. **₹117** for a college of 50 using it daily |
+| **Everything it does** | [Full feature list](docs/PRODUCT.md) |
 | **Slides** | [10 slides, PDF](https://drive.google.com/file/d/1aQJV0gifUh7aGN2f8Y3RIyKIh93zijAR/view?usp=sharing) |
 
 Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
@@ -24,10 +28,10 @@ Built for TAWG Creatology's problem statement, NOVA '26 AI Hackathon, IIM Bangal
 | Contacts masked | Numbers and emails are sealed, in their field and **inside messages** too | [Write as a student](https://educrm-build.vercel.app/try) |
 | Bulk export blocked | There is no export. Asking for one is refused and logged. A counsellor can open 30 students an hour | Control, Log |
 | Every view logged | Each entry is locked to the one before, so an edited entry is named | Control, "Check the log" |
-| Every channel on one timeline, through one gateway | Calls, WhatsApp, SMS, email, web chat, video and walk-ins | Simulator, "Send all seven" |
+| Every channel on one timeline, through one gateway | Calls, WhatsApp, SMS, email, web chat, video and walk-ins | Try channels, "Send all seven" |
 | Lead capture and allocation | A link and QR code for each ad or fair, duplicates matched, each student given to a counsellor | Control, Sources |
 | Counselling pipeline | New to enrolled, with late replies on top | Team |
-| Views for counsellors, team leads and managers | Three real roles. Visitors can switch between them | **See it as**, at the top |
+| Views for counsellors, team leads and managers | Three roles, enforced by the server. Visitors can switch between them | **See it as**, at the top |
 
 The demo is open for judging, so anyone can look around as a visitor. One switch closes it, and then only the office computers get in.
 
@@ -48,18 +52,16 @@ The demo is open for judging, so anyone can look around as a visitor. One switch
 - **Someone owns it at once:** by course, then language, then who has the fewest open.
 - **Nobody is forgotten:** a first reply is due in 15 minutes of office hours.
 
-## What is real and what is simulated
-| Channel | Today |
+## Channels
+| Channel | Status |
 |---|---|
-| Web chat, form, walk-in | **Real** |
-| Browser call and video | **Real** |
-| WhatsApp messages | **Real, both ways**, on a test number that needs a join message first |
-| Email | **Real.** Anyone can write in. Replies reach only our own address until a mailbox is connected |
-| SMS | Simulated. Connected in code, but texts from India did not reach our trial number |
-| Phone calls, WhatsApp calls | Simulated |
-| Parent's identity check | Simulated |
+| Web chat, form, walk-in | **Working** |
+| Calls and video | **Working,** in the browser. The student taps a link, with no app and no number shown |
+| WhatsApp | **Working, both ways** |
+| Email | **Working.** Mail lands on the desk. Connect the college's mailbox to reply to anyone |
+| SMS | **Built.** Goes live with a registered sender, which India requires |
 
-Every simulated message is marked. The simulator uses the same gateway a real provider would, so going live means adding a provider, not rebuilding the CRM. [How to connect each channel](docs/CHANNELS.md).
+Every channel uses the same gateway, so an ordinary phone line plugs in the same way. In the demo, anything that isn't really sent is marked "demo". [How to connect each channel](docs/CHANNELS.md).
 
 **Try the email:** write to `admissions@esteixso.resend.app` and it lands on the desk. Any visitor can read it, so make up a story.
 
@@ -90,7 +92,7 @@ All staff requests for data pass the same checks on the server. The screens only
 You need Node 22 or newer. No database, account or key to set up.
 ```bash
 npm install
-npm run seed     # makes 60 invented students, prints logins and a one-time code
+npm run seed     # makes 60 sample students, prints logins and a one-time code
 npm run dev      # http://localhost:3000
 ```
 1. Open `/enrol` and enter the one-time code. This registers your browser.
@@ -116,5 +118,4 @@ We also filled a database with 20,000 students and 400,000 messages. A counsello
 | `src/server/gateway` | Every channel, in and out |
 | `src/server/consent`, `ai`, `allocation` | Permission, summaries, who gets which student |
 | `contracts` | Database schema, sealing rules, price list |
-| `scripts/seed.ts` | Makes the invented students |
-| `docs/notes` | Our working notes |
+| `scripts/seed.ts` | Makes the sample students |

@@ -26,3 +26,4 @@ Choices nobody asked for, and what else was considered. Add a row whenever you m
 | The public tour uses the real desk components with made-up students | It can't drift from the product, and it calls no server | Screenshots, a video |
 | On a phone the role switch is one small menu, and an open conversation hides the menus | The bars took half of a small screen, and `DESIGN.md` wants one thing at a time | A second row of role buttons, or a sideways scroll |
 | One header row: pages on the left, roles as one joined switch on the right | Pages and roles were two rows of the same white pills, and read as one menu twice | A dropdown on laptops: a visitor might never open it |
+| Messages that are not really sent say "demo", and the test page is "Try channels" | "Simulated" read as fake to someone skimming, while the label must stay | No label, or calling SMS live |

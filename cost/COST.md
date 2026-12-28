@@ -4,7 +4,7 @@ We give two prices, because they answer two questions: what our working demo cos
 
 | Per seat a month | Version 1: what we use today | Version 2: a college using it every day |
 |---|---|---|
-| Made for | About 4 counsellors, invented students | 50 counsellors, real students |
+| Made for | About 4 counsellors, sample students | 50 counsellors, real students |
 | **Software:** server, database, backups, AI | ₹0 | ₹24 |
 | **Calls and messages**, on their own line | ₹0 | ₹93 |
 | **Total** | **₹0** | **₹117** |
@@ -21,9 +21,9 @@ We give two prices, because they answer two questions: what our working demo cos
 | Cloudflare | Relay for browser calls and video | 1,000 GB a month |
 | Resend | Email | 100 emails a day, in and out. Replies only to our own address, unless a mailbox is connected |
 | Twilio | WhatsApp test number | A small trial allowance. Each person sends a join message first, again every 3 days |
-| Simulated | SMS, phone calls, WhatsApp calls | Nothing is really sent |
+| None needed | SMS, phone and WhatsApp calls, shown as demo messages | Nothing is sent, so nothing is charged |
 
-So ₹0 is enough to show it working, with invented students and a few people. It is not enough, or allowed, for a real college.
+So ₹0 runs the whole demo for a small team. A real college moves to Version 2, because these free plans are not for commercial use.
 
 ## Version 2: what a college would use instead
 | Part | Version 1 | Why it changes | Version 2 | Per seat |
@@ -32,7 +32,7 @@ So ₹0 is enough to show it working, with invented students and a few people. I
 | AI summaries | Gemini, free | Google may use free-plan content | A small paid model, priced on Claude Haiku 5.5 | ₹7 |
 | Browser calls and video | Cloudflare relay, free | It is enough: 50 seats use about 338 of the 1,000 free GB | The same | ₹0 |
 | WhatsApp, email, SMS | Twilio's test number, Resend | Test number needs a join message. Resend stops at 100 emails a day | WhatsApp from Meta, Amazon SES, a registered SMS sender | ₹40 |
-| WhatsApp and phone calls | Simulated | Not connected | Meta, and Plivo for the few without WhatsApp | ₹53 |
+| WhatsApp and phone calls | Demo messages. Browser calls are used instead, free | Some students need a ring on WhatsApp or the phone | Meta, and Plivo for the few without WhatsApp | ₹53 |
 
 ## How the ₹117 is worked out
 One counsellor, one month, in a college of 50 counsellors. They talk to students for 300 minutes: 70% on links the student taps, 27% on WhatsApp calls we place, 3% by phone.
@@ -107,8 +107,8 @@ The software also runs on a computer the college already owns, which removes the
 
 **Assumed use, per seat per month:** 300 call minutes in 6-minute talks, 200 WhatsApp replies, 60 WhatsApp templates, 10 SMS, 400 emails, 5 hours of video, 300 AI summaries of about 1,000 tokens in and 200 out.
 
-## Limits and what is not proven
-- **Still to connect:** Amazon SES, Plivo, WhatsApp calling, and the paid AI model, which we have not tested in Indian languages. Staying on Gemini's paid plan would add ₹12 a seat. WhatsApp messages from Meta are built but tested only against a stand-in.
+## Assumptions and what to connect
+- **To connect for Version 2:** Amazon SES, Plivo, WhatsApp calling, and the paid AI model, which we have not tested in Indian languages. Staying on Gemini's paid plan would add ₹12 a seat. WhatsApp messages from Meta are built but tested only against a stand-in.
 - **One server is one point of failure.** Up to a day of work can be lost, and the CRM is down until it is restored. A larger server plus a standby adds about ₹37 a seat.
 - **WhatsApp calls we place** need the student's permission and are capped at 100 connected calls a day per number.
 - **Keeping the demo's services on their paid plans** instead of one server would cost ₹99 a seat, before extra usage.

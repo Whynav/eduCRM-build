@@ -25,7 +25,7 @@ export function DemoLock({ busy, act, say }: { busy: boolean; act: (fn: () => Pr
         <h2 className="text-[18px] leading-[28px] font-semibold">{state.open ? 'Open for judging' : 'Locked'}</h2>
         <p className="text-[13px] leading-[20px] text-[var(--muted)]">
           {state.open
-            ? `Anyone with the website link can look around, with made-up students. ${state.visitors} ${state.visitors === 1 ? 'browser has' : 'browsers have'} come in so far.`
+            ? `Anyone with the website link can look around, with sample students. ${state.visitors} ${state.visitors === 1 ? 'browser has' : 'browsers have'} come in so far.`
             : 'Only registered office computers on the office network get in.'}
         </p>
       </div>

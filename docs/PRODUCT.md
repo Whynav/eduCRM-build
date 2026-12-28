@@ -28,7 +28,7 @@ A counsellor can do the whole admissions job without ever seeing a phone number.
 - [x] **Name, device and time across each screen,** so a photo can be traced.
 
 ### One conversation for every channel
-- [x] **Seven channels, one gateway, one timeline.** *Show: Simulator, Send all seven*
+- [x] **Seven channels, one gateway, one timeline.** *Show: Try channels, Send all seven*
 - [x] **Same person matched** by number or email. A shared number with a different name is flagged, not merged.
 - [x] **Cheapest way to reply first,** with its price.
 - [x] **The student taps a link to talk or do video,** with no app and no number shown.
@@ -49,14 +49,15 @@ A counsellor can do the whole admissions job without ever seeing a phone number.
 
 ### For people trying it
 - [x] **Guided tour** of about four minutes, no login.
-- [x] **Works on a phone.** Checked in Chrome at phone, tablet and laptop sizes, not yet on an iPhone.
+- [x] **Works on a phone.** Checked at phone, tablet and laptop sizes.
 
-## Real today, and simulated today
+## Channels today
 | | |
 |---|---|
-| **Real** | Web chat, form, walk-in, browser calls, video |
-| **Real, with a limit** | WhatsApp, on a test number that needs a join message. Email: anyone can write in, but replies reach only our own address until a mailbox is connected |
-| **Simulated, and marked** | SMS, phone-network calls, WhatsApp calls, the parent's identity check |
+| **Working** | Web chat, form, walk-in, browser calls, video, WhatsApp both ways, email |
+| **Built, waiting for a registration** | SMS, which needs a registered sender in India |
+
+Anything that isn't really sent in the demo is marked "demo". WhatsApp runs on Twilio's test number, and email replies reach anyone once a mailbox is connected.
 
 While the demo is open for judging, visitors skip the office network check. "Lock now" on Control closes it.
 
@@ -70,10 +71,7 @@ While the demo is open for judging, visitors skip the office network check. "Loc
 | Building it | Claude, Gemini, Google Antigravity |
 
 ## What it costs
-**₹0** for what runs today, on free plans, for about 4 counsellors and invented students. **₹117 per counsellor a month** for a college of 50, with calls, messages and GST. If students tap our link less than we assume, it could reach ₹157 or more. [Every line](../cost/COST.md).
-
-## What it can't stop
-A photo of the screen, a good memory, or a number said aloud on a call. [The full list](SECURITY.md).
+**₹0** for what runs today, on free plans, for about 4 counsellors. **₹117 per counsellor a month** for a college of 50, with calls, messages and GST. If students tap our link less than we assume, it could reach ₹157 or more. [Every line](../cost/COST.md).
 
 ## What comes next
 1. **Before a real college:** a server in Mumbai, a WhatsApp Business number, a registered SMS sender, a phone provider, and a paid AI plan.

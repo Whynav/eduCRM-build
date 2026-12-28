@@ -35,7 +35,7 @@ export const deskSteps = (show: { list: Show; chat: Show; details: Show }, own =
 ];
 
 export const simulatorSteps = (sendAll: Run): Step[] => [
-  { at: '[data-tour="seven"]', side: 'bottom', title: 'One student, seven ways in', text: 'Web chat, WhatsApp, email, SMS, phone, video and walk-in. Send all seven as one invented student, then see where they land.',
+  { at: '[data-tour="seven"]', side: 'bottom', title: 'One student, seven ways in', text: 'Web chat, WhatsApp, email, SMS, phone, video and walk-in. Send all seven as one sample student, then see where they land.',
     why: 'Students write from anywhere. A counsellor shouldn’t have to check seven apps.', act: { label: 'Send all seven', busy: 'Sending seven', run: sendAll } },
 ];
 export const landedSteps = (show: Show): Step[] => [
