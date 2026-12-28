@@ -6,7 +6,7 @@
 
 - **Numbers are sealed even inside a chat message,** in digits, in words, in eight Indian languages.
 - **A stolen password opens nothing.** Every request passes five checks, and every view is logged.
-- **₹0 to run today.** ₹117 a counsellor a month for a college of 50, with calls, messages and GST.
+- **₹0 to run today. ₹24 a seat** for a college of 50. Calls and messages are pay-as-you-use, about ₹93.
 
 ![A counsellor's desk. The student typed a number in Hindi words, and it shows as a sealed yellow contact with a call button](docs/pictures/desk.png)
 
@@ -15,7 +15,7 @@
 | | |
 |---|---|
 | **Security note** | [One page, PDF](docs/SECURITY.pdf) |
-| **Cost per counsellor a month** | [Cost sheet](cost/COST.md): **₹0** on the free plans we use today, for about 4 counsellors. **₹117** for a college of 50 using it daily |
+| **Cost per counsellor a month** | [Cost sheet](cost/COST.md): **₹0** today, on free plans, for about 4 counsellors. **₹24** for the software in a college of 50, plus about ₹93 for calls and messages. ₹117 in all, with GST |
 | **Everything it does** | [Full feature list](docs/PRODUCT.md) |
 | **Slides** | [10 slides, PDF](https://drive.google.com/file/d/1aQJV0gifUh7aGN2f8Y3RIyKIh93zijAR/view?usp=sharing) |
 

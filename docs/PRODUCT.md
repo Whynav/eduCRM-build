@@ -71,7 +71,7 @@ While the demo is open for judging, visitors skip the office network check. "Loc
 | Building it | Claude, Gemini, Google Antigravity |
 
 ## What it costs
-**₹0** for what runs today, on free plans, for about 4 counsellors. **₹117 per counsellor a month** for a college of 50, with calls, messages and GST. If students tap our link less than we assume, it could reach ₹157 or more. [Every line](../cost/COST.md).
+**₹0** for what runs today, on free plans, for about 4 counsellors. **₹24 per counsellor a month** for the software in a college of 50. Calls and messages are pay-as-you-use, about ₹93, so ₹117 in all with GST. It could reach ₹157 if students tap our link less than we assume. [Every line](../cost/COST.md).
 
 ## What comes next
 1. **Before a real college:** a server in Mumbai, a WhatsApp Business number, a registered SMS sender, a phone provider, and a paid AI plan.

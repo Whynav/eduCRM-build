@@ -1,6 +1,10 @@
 # Cost per counsellor seat per month
 
-We give two prices, because they answer two questions: what our working demo costs, and what a college should budget. GST of 18% is included.
+- **₹0** to run what is live today, on free plans, for about 4 counsellors.
+- **₹24 a seat** for the software, in a college of 50 counsellors.
+- **Calls and messages are pay-as-you-use,** about ₹93 a seat if they are used every day. With them, the total is ₹117.
+
+GST of 18% is included everywhere.
 
 | Per seat a month | Version 1: what we use today | Version 2: a college using it every day |
 |---|---|---|
@@ -11,6 +15,15 @@ We give two prices, because they answer two questions: what our working demo cos
 | Whole office | ₹0 | ₹5,867 |
 
 **Version 1 is real and running:** it is our [live demo](https://educrm-build.vercel.app), on free plans, with their limits below. **Version 2 is what we would tell a college to budget.** Figures are rounded to the rupee.
+
+## Next to a CRM a college might buy
+| | A user a month |
+|---|---|
+| Zoho CRM's paid plans, billed yearly, before GST | ₹800 to ₹2,600 |
+| EduCRM for 50 seats, software only, with GST | ₹24 |
+| EduCRM for 50 seats, with calls and messages, with GST | ₹117 |
+
+Zoho's price is what a customer pays, with support and more features. Ours is the running cost. [Zoho's price list](https://www.zoho.com/crm/crm-for-everyone/pricing.html), read 27 December 2026.
 
 ## Version 1: what we use, and where it stops
 | Service | What it does | Free limit |
