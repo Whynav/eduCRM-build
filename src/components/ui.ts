@@ -24,6 +24,16 @@ export const tabActive =
 export const tabIdle =
   'h-9 px-4 inline-flex items-center justify-center rounded-full text-[var(--muted)] text-[14px] font-medium hover:text-[var(--ink)] hover:bg-[var(--tint)] transition-colors duration-150 whitespace-nowrap';
 
+/** A setting with a few choices, joined in one track so it can't be mistaken for page tabs. */
+export const segments =
+  'inline-flex items-center rounded-full bg-[var(--tint)] p-0.5';
+
+export const segmentActive =
+  'h-9 px-3.5 inline-flex items-center justify-center rounded-full bg-[var(--ink)] text-[var(--on-action)] text-[13px] font-medium whitespace-nowrap';
+
+export const segmentIdle =
+  'h-9 px-3.5 inline-flex items-center justify-center rounded-full text-[var(--muted)] text-[13px] font-medium hover:text-[var(--ink)] transition-colors duration-150 whitespace-nowrap';
+
 export const tabDarkActive =
   'h-9 px-2.5 xl:px-3.5 inline-flex items-center justify-center rounded-full bg-[var(--ink)] text-[var(--on-action)] text-[13px] font-medium whitespace-nowrap';
 

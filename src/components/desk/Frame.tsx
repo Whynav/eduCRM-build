@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { apiFetch, enterDemo, getStoredDeviceId } from '@/client/api';
+import { apiFetch, enterDemo } from '@/client/api';
 import { tourPart } from '@/components/tour/parts';
 import { OpenDesk, useDemoOpen } from '@/components/front/OpenDesk';
 import type { ApiError, PerimeterStatus, Role } from '@contracts/edu-crm';
 import { Icon } from '@/components/icons';
-import { btnPrimary, btnSecondary, fieldSelect, panel, tabActive, tabIdle } from '@/components/ui';
+import { btnPrimary, btnSecondary, fieldSelect, panel, segmentActive, segmentIdle, segments, tabActive, tabIdle } from '@/components/ui';
 
 export type Me = { user: { id: string; name: string; role: Role }; perimeter: PerimeterStatus; review?: boolean; /** Whose limits a visitor is working under. */ viewAs?: string | null };
 
@@ -24,7 +24,7 @@ export async function loadMe(): Promise<Me> {
 }
 
 /** For visitors: the same CRM from each chair. The server changes what they may open, not only what is shown. */
-function RoleSwitch({ me, small }: { me: Me; /** On a phone: one small menu in the top bar instead of a row. */ small?: boolean }) {
+function RoleSwitch({ me, small }: { me: Me; /** Phones and narrow windows: one small menu instead of the three-way switch. */ small?: boolean }) {
   const [busy, setBusy] = useState(false);
   async function pick(role: Role, to: string) {
     if (busy || role === me.user.role) return;
@@ -32,7 +32,7 @@ function RoleSwitch({ me, small }: { me: Me; /** On a phone: one small menu in t
     try { await viewAs(role); rememberMe(null); window.location.assign(to); } catch { setBusy(false); }
   }
   if (small) return (
-    <label data-tour="roles" className="md:hidden">
+    <label data-tour="roles" className="lg:hidden">
       <span className="sr-only">See it as</span>
       <select value={me.user.role} disabled={busy} onChange={(e) => { const r = ROLES.find(([x]) => x === e.target.value)!; void pick(r[0], r[2]); }} className={`${fieldSelect} max-md:h-11`}>
         {ROLES.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
@@ -40,34 +40,37 @@ function RoleSwitch({ me, small }: { me: Me; /** On a phone: one small menu in t
     </label>
   );
   return (
-    <div data-tour="roles" role="group" aria-label="See it as" className="flex items-center gap-1">
-      <span className="hidden sm:inline text-[13px] text-[var(--muted)] mr-1.5 whitespace-nowrap">See it as</span>
-      {ROLES.map(([role, label, to]) => (
-        <button key={role} type="button" disabled={busy} aria-pressed={me.user.role === role} onClick={() => void pick(role, to)} className={me.user.role === role ? tabActive : tabIdle}>{label}</button>
-      ))}
+    <div data-tour="roles" className="hidden lg:flex items-center gap-2.5">
+      <span id="see-it-as" className="text-[13px] text-[var(--muted)] whitespace-nowrap">See it as</span>
+      <div role="group" aria-labelledby="see-it-as" className={segments}>
+        {ROLES.map(([role, label, to]) => (
+          <button key={role} type="button" disabled={busy} aria-pressed={me.user.role === role} onClick={() => void pick(role, to)} className={me.user.role === role ? segmentActive : segmentIdle}>{label}</button>
+        ))}
+      </div>
     </div>
   );
 }
-const CHAIR: Record<Role, (name: string) => string> = {
-  counsellor: (n) => `${n}’s students only. No team page, no control page.`,
-  team_lead: (n) => `${n}’s team only. No control page.`,
-  manager: () => 'Everything, for the whole office.',
-};
+/** Said beside the pages when a visitor's view is narrower than the whole office. */
+const CHAIR: Partial<Record<Role, (name: string) => string>> = { counsellor: (n) => `${n}’s students only`, team_lead: (n) => `${n}’s team only` };
 
-/** Light top bar on the grey page. Shows the real office network, device and signed-in name from the server. */
+/** One top bar. Left: the CRM's own pages. Right: for staff, the real network, device and name from the server; for a visitor, the demo's controls. */
 export function PerimeterStrip({ me, onTour, children, reading }: { me: Me; onTour?: () => void; children?: React.ReactNode; /** One conversation is open. On a phone it gets the whole screen; its own back button leads out. */ reading?: boolean }) {
-  const router = useRouter();
-  const facts = me.review ? 'Visitor, made-up students' : [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
-  return (<>
+  const router = useRouter(), path = usePathname();
+  const chair = me.review && me.viewAs ? CHAIR[me.user.role]?.(me.viewAs) : undefined;
+  const facts = [me.perimeter.siteLabel, me.perimeter.deviceLabel, me.user.name].filter(Boolean).join(', ');
+  return (
     <header className={`${reading ? 'hidden md:flex' : 'flex'} shrink-0 px-4 lg:px-6 flex-wrap md:flex-nowrap md:h-14 items-center gap-x-3 md:gap-5 pt-1.5 md:pt-0 bg-[var(--bg)] text-[var(--ink)]`}>
       <Link href="/desk" className="font-semibold text-[16px] tracking-[-0.02em] shrink-0">EduCRM</Link>
       <nav className="order-last md:order-none w-full md:w-auto flex items-center gap-1 min-w-0 py-1.5 md:py-1 md:-my-1 md:px-0.5 [&>a]:flex-1 md:[&>a]:flex-none [&>a]:h-10 md:[&>a]:h-9 [&>a]:px-2 md:[&>a]:px-4">{children}</nav>
+      {chair && <p className="hidden xl:block text-[13px] text-[var(--muted)] truncate min-w-0">{chair}</p>}
       <div className="ml-auto flex items-center gap-1 md:gap-3 shrink-0">
-        {me.review && <RoleSwitch me={me} small />}
-        <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] truncate max-w-[360px]" title={facts}>
+        {me.review && <><RoleSwitch me={me} small /><RoleSwitch me={me} /></>}
+        {!me.review && <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] truncate max-w-[360px]" title={facts}>
           <Icon name="shield" className="size-4 text-[var(--muted)]" />
           <span className="truncate">{facts}</span>
-        </span>
+        </span>}
+        {/* A tool for showing the channels, not one of the CRM's pages. On a phone it stays with the pages, where there is room. */}
+        {me.user.role === 'manager' && <Link href="/simulator" className={`${path === '/simulator' ? tabActive : tabIdle} max-md:hidden shrink-0`}>Simulator</Link>}
         {onTour && <button type="button" onClick={onTour} className={`${tabIdle} shrink-0`}>Tour</button>}
         {/* A visitor has no password to come back with. */}
         {!me.review && <button
@@ -79,14 +82,7 @@ export function PerimeterStrip({ me, onTour, children, reading }: { me: Me; onTo
         </button>}
       </div>
     </header>
-    {me.review && (
-      <div className="shrink-0 px-4 lg:px-6 pb-2.5 hidden md:flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-[20px] text-[var(--muted)]">
-        <RoleSwitch me={me} />
-        <p>{CHAIR[me.user.role](me.viewAs ?? '')}</p>
-        <p className="lg:ml-auto">Open for judging. <Link href="/outsider" className="underline underline-offset-2 text-[var(--ink)]">See what an outsider gets</Link></p>
-      </div>
-    )}
-  </>);
+  );
 }
 
 // The top bar's facts from the last page, so moving between pages doesn't start from blank. Every page still asks the server again.
@@ -124,17 +120,23 @@ export function Refusal({ error, outsider }: { error: ApiError; /** Shown on pur
     view_quota: ['You have reached the hourly limit', 'You opened the most students allowed in an hour. Your manager has been told and can help.'],
   };
   const signIn = error.error === 'no_session' || error.error === 'session_expired';
-  // While the demo is open, nobody should meet this screen by accident: walk in once, and show it only if that didn't help.
+  // While the demo is open, nobody should meet this screen by accident: walk in once, and show it only if that didn't help. An office computer is not let in this way; it needs its own sign-in.
   const [trying, setTrying] = useState(true);
+  const [office, setOffice] = useState(false);
   useEffect(() => {
     if (open === null) return;
-    const key = 'educrm_walked_in', may = open && !outsider && (['off_network', 'device_unregistered', 'device_revoked'].includes(error.error) || (signIn && !getStoredDeviceId()));
+    const key = 'educrm_walked_in', may = open && !outsider && (['off_network', 'device_unregistered', 'device_revoked'].includes(error.error) || signIn);
     let recent = true;
-    try { recent = Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 20_000; if (may && !recent) sessionStorage.setItem(key, String(Date.now())); } catch { /* then show the screen */ }
-    if (!may || recent) { setTrying(false); return; }
-    enterDemo().then(() => window.location.reload()).catch(() => setTrying(false));
+    try { recent = Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 20_000; } catch { /* then show the screen */ }
+    if (!may || (recent && !signIn)) { setTrying(false); return; }
+    enterDemo().then((who) => {
+      if (who === 'office' && signIn) { setOffice(true); setTrying(false); return; }
+      if (recent) { setTrying(false); return; }
+      try { sessionStorage.setItem(key, String(Date.now())); } catch { /* shown once more at worst */ }
+      window.location.reload();
+    }).catch(() => setTrying(false));
   }, [open, outsider, error.error, signIn]);
-  const door = open && ['off_network', 'device_unregistered', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
+  const door = open && !office && ['off_network', 'device_unregistered', 'device_revoked', 'no_session', 'session_expired', 'device_mismatch'].includes(error.error);
   const [title, body, href, action] = fix[error.error] ?? ['This was blocked', error.message];
   if (trying && !outsider) return <main className="min-h-dvh bg-[var(--surface)]" role="status" aria-label="Checking" />;
   return (

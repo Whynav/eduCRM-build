@@ -41,7 +41,7 @@ A yellow pill: lock icon, who it is, masked value, and for phones a black round 
 - The message box is one grey block with everything for sending inside it. Send is the only black button.
 - Must work at **1152 x 720**, which is a laptop at 125% zoom on a Teams call: list 264, details 256, and message, Send and sealed contacts all visible without scrolling the page.
 
-**Top bar, all staff pages.** On the grey page, no dark strip. EduCRM, page tabs, then the real office network, device and name. The three facts must still come from the server.
+**Top bar, all staff pages.** One row on the grey page, no dark strip. Left: EduCRM and the page tabs. Right: for staff, the real office network, device and name, which must come from the server. For a visitor, the demo controls: the role switch, Simulator, Tour. The role switch is one joined track with a black choice, so it reads as a setting and not as more pages. Under 1024px it is a menu.
 
 **Control.** Section links stay on the left while the page scrolls. A new blocked attempt is a pale red block with a red lock; once a minute old it turns plain. "Sealed contacts revealed" leads the staff report, in yellow.
 

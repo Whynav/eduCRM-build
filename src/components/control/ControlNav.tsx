@@ -16,7 +16,8 @@ export function StaffNav({ role, active }: { role: Role; active: 'desk' | 'team'
       {role === 'manager' && (
         <>
           <Link href="/control" className={cls('control')}>Control</Link>
-          <Link href="/simulator" className={cls('simulator')}>Simulator</Link>
+          {/* In the bar's right side on anything wider than a phone. */}
+          <Link href="/simulator" className={`${cls('simulator')} md:hidden`}>Simulator</Link>
         </>
       )}
     </>
