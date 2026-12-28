@@ -31,20 +31,22 @@ export const GET = guarded(
       const usageInr = usageExGst * (1 + rates.gst);
       const hasSimulated = routeRes.rows.some((r) => r.simulated > 0);
 
-      const result: CostMeter & { hasSimulated: boolean; gstRate: number } = {
+      const result: CostMeter & { hasSimulated: boolean; onFreePlans: boolean; gstRate: number } = {
         month,
         seats,
         softwareInr: Number(softwareInr.toFixed(2)),
         usageInr: Number(usageInr.toFixed(2)),
         perSeatInr: Number(((softwareInr + usageInr) / seats).toFixed(2)),
-        // The server is shared, so the price per seat falls as a college grows. Usage per seat stays the same.
-        perSeatAt50Inr: Number((softwareInr / 50 + usageInr / seats).toFixed(2)),
+        // Same sum as "Software" at 50 seats in cost/COST.md: one server, backups and AI summaries.
+        softwareAt50Inr: Number((((rates.usd.server_small * rates.usdInr + rates.fixedInr.backup_and_domain) / 50
+          + (rates.aiPerSeat.in_m * rates.usd.ai_in_per_m + rates.aiPerSeat.out_m * rates.usd.ai_out_per_m) * rates.usdInr) * (1 + rates.gst)).toFixed(2)),
         byRoute: routeRes.rows.filter((r) => r.route !== 'internal').map((r) => ({
           route: r.route,
           count: r.count,
           costInr: Number(Number(r.cost_inr).toFixed(4)),
         })),
         hasSimulated,
+        onFreePlans: process.env.DATA_MODE === 'synthetic',
         gstRate: rates.gst,
       };
       return result;

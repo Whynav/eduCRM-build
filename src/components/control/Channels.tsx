@@ -7,6 +7,9 @@ import { btnSecondary, panel } from '@/components/ui';
 
 type Row = { id: string; name: string; real: boolean; last: string | null; missing: string[]; connect?: boolean };
 
+/** SMS has its settings, but India needs a registered sender before texts arrive. A first real text proves it works. */
+const waiting = (r: Row) => r.id === 'sms' && r.real && !r.last;
+
 /** What is truly connected, so nobody has to guess which messages are real. */
 export function Channels() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -35,7 +38,7 @@ export function Channels() {
       <div>
         <h2 className="text-[18px] leading-[28px] font-semibold">Channels</h2>
         <p className="text-[13px] text-[var(--muted)]">
-          Web chat, website form, walk-in and browser calls are always real.
+          Web chat, website form, walk-in and browser calls always work.
         </p>
       </div>
       <ul className="divide-y divide-[var(--line)] text-[14px]">
@@ -43,10 +46,10 @@ export function Channels() {
           <li key={r.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="w-28 font-semibold">{r.name}</span>
             <span className={`w-32 text-[13px] ${r.real ? 'text-[var(--ink)] font-medium' : 'text-[var(--muted)]'}`}>
-              {r.real ? 'Connected' : r.id === 'relay' || r.id === 'ai' ? 'Not connected' : 'Demo'}
+              {waiting(r) ? 'Built' : r.real ? 'Connected' : r.id === 'relay' || r.id === 'ai' ? 'Not connected' : 'Demo'}
             </span>
             <span className="flex-1 min-w-48 text-[13px] text-[var(--muted)]">
-              {r.real
+              {waiting(r) ? 'Goes live with a registered sender' : r.real
                 ? (r.last ? `Last real message ${day(r.last)}, ${time(r.last)}` : r.id === 'relay' ? 'Calls work across networks' : r.id === 'ai' ? 'Summaries and drafts' : 'No message yet')
                 : <>Missing <span className="tabular-nums text-[var(--ink)]">{r.missing.join(', ')}</span></>}
             </span>

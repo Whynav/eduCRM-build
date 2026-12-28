@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 const r = JSON.parse(fs.readFileSync(new URL('../contracts/rates.json', import.meta.url)));
 export const usage = { voiceMin: 300, mix: { free: 0.70, whatsappOut: 0.27, phone: 0.03 }, talkMin: 6, replies: 200, utility: 60, sms: 10,
-  email: 400, videoGb: 6.75, aiIn: 0.3, aiOut: 0.06 };
+  email: 400, videoGb: 6.75, aiIn: r.aiPerSeat.in_m, aiOut: r.aiPerSeat.out_m };
 export function seat(n, u = usage) {
   const p = r.perUnitInr, fx = r.usdInr;
   const software = {

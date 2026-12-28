@@ -7,6 +7,7 @@
   },
   "free": { "whatsapp_reply_per_number": 1000, "turn_gb": 1000 },
   "usd": { "server_small": 7, "server_large": 12, "vercel_pro": 20, "supabase_pro": 25, "turn_gb": 0.05, "ai_in_per_m": 0.10, "ai_out_per_m": 0.50, "gemini_in_per_m": 0.25, "gemini_out_per_m": 1.50 },
+  "aiPerSeat": { "in_m": 0.3, "out_m": 0.06 },
   "fixedInr": { "phone_number": 200, "backup_and_domain": 93 },
   "notes": {
     "call_phone_min": "Plivo: 0.38 phone leg + 0.25 browser leg",

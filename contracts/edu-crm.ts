@@ -37,7 +37,7 @@ export type TimelineEvent = {
 /** How a message or call actually travelled. Prices live in contracts/rates.json. */
 export type Route = 'internal' | 'browser' | 'whatsapp_in' | 'whatsapp_out' | 'phone' | 'whatsapp' | 'sms' | 'email' | 'webchat' | 'walkin';
 export type RouteOption = { route: Route; label: string; costInr: number; unit: 'minute' | 'message'; allowed: boolean; why: string };
-export type CostMeter = { month: string; seats: number; softwareInr: number; usageInr: number; perSeatInr: number; perSeatAt50Inr: number; byRoute: { route: Route; count: number; costInr: number }[] };
+export type CostMeter = { month: string; seats: number; softwareInr: number; usageInr: number; perSeatInr: number; softwareAt50Inr: number; byRoute: { route: Route; count: number; costInr: number }[] };
 export type AiNote = { summary: string; nextAction: string; draftReply: string | null; model: string; inputSeen: string; createdAt: string };
 export type LeadDetail = { lead: LeadRow; contacts: SealedContact[]; timeline: TimelineEvent[]; ai: AiNote | null; viewsLeftThisHour: number };
 

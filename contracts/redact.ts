@@ -5,7 +5,7 @@ export type Span = { start: number; end: number; contact: FoundContact | null };
 
 const WORDS: Record<string, string> = {};
 const add = (list: string) => list.trim().split(/\s*\|\s*/).forEach((words, d) => words.split(/\s+/).forEach((w) => { WORDS[w.normalize('NFKC')] = String(d); }));
-add('zero oh shunya shoonya sunya jiro ziro | one ek won | two do doh | three teen tin | four char chaar | five paanch panch pach paach fiv | six chhe che chhah chah chhai chhe siks | seven saat sat saath | eight aath aat ath eit | nine nau naw nav nao nain');
+add('zero oh shunya shoonya sunya shuniya suniya shunye jiro ziro jero zeero | one ek won aik eak | two do doh doo dho | three teen tin tien | four char chaar chaur chaer | five paanch panch pach paach fiv panj paunch paanc paanchh panchh pnach | six chhe che chhah chah chhai chhe siks chha chhey chey cheh chhay chay chheh | seven saat sat saath sath satt saatt | eight aath aat ath eit aatth aathh aanth aht | nine nau naw nav nao nain nou noh nauh');
 add('शून्य ज़ीरो जीरो सिफर | एक वन | दो दोन टू | तीन थ्री | चार फोर | पांच पाँच पाच फाइव | छह छः छ: छे छ सहा सिक्स | सात सेवन | आठ एट | नौ नऊ नाइन');
 add('শূন্য | এক | দুই | তিন | চার | পাঁচ | ছয় | সাত | আট | নয়');
 add('શૂન્ય | એક | બે | ત્રણ | ચાર | પાંચ | છ | સાત | આઠ | નવ');
@@ -15,6 +15,10 @@ add('ಸೊನ್ನೆ | ಒಂದು | ಎರಡು | ಮೂರು | ನಾಲ
 add('ਸਿਫ਼ਰ | ਇੱਕ | ਦੋ | ਤਿੰਨ | ਚਾਰ | ਪੰਜ | ਛੇ | ਸੱਤ | ਅੱਠ | ਨੌਂ');
 const TENS: Record<string, string> = { twenty: '2', thirty: '3', forty: '4', fourty: '4', fifty: '5', sixty: '6', seventy: '7', eighty: '8', ninety: '9' };
 const TEENS: Record<string, string> = { ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19' };
+/** Ordinary words that are digits only in the middle of a number: "saat chai panch". */
+const INSIDE: Record<string, string> = { chai: '6', cha: '6', now: '9', o: '0' };
+/** "mere sath", "papa ke saath": after these, sath means "with" and not seven. */
+const WITH = /(?:^|[^\p{L}])(?:mere|meri|mera|tere|uske|unke|iske|inke|apne|apke|aapke|hamare|humare|tumhare|sabke|sab|ke|k)\s+$/iu;
 const TIMES: Record<string, number> = { double: 2, dabal: 2, triple: 3, tripple: 3, 'डबल': 2, 'ट्रिपल': 3 };
 /** Words people put between the two halves of a number. Anything else ends the number. */
 const JOIN = new Set('and aur then phir fir uske baad ke comma dash hyphen space dot point next first second half part pehla dusra doosra plus star slash और फिर उसके बाद के'.split(' ').map((w) => w.normalize('NFKC')));
@@ -34,11 +38,13 @@ type Token = { start: number; end: number; digits: string; times?: number; stop?
 function tokens(t: string): Token[] {
   const out: Token[] = [];
   for (const m of t.matchAll(/\{\{contact:[^}]+\}\}|\d{1,3}(?:,\d{2,3})*,\d{3}(?![\d,])|[\p{L}\p{M}\u200c\u200d\d]+(?::(?=\s|$))?/gu)) {
-    const s = m[0], start = m.index, end = start + s.length, w = s.toLowerCase().replace(/[\u200c\u200d]/g, '');
+    const s = m[0], start = m.index, end = start + s.length, raw = s.toLowerCase().replace(/[\u200c\u200d]/g, ''), w = raw.replace(/([a-z])\1{2,}/g, (_, c) => (WORDS[raw.replace(/([a-z])\1{2,}/g, '$1$1')] ? c + c : c)); // paaanch is paanch
     const push = (digits: string, more: Partial<Token> = {}) => out.push({ start, end, digits, ...more });
     if (s.startsWith('{{') || /^[\d,]*,\d{3}$/.test(s)) push('', { stop: true }); // already sealed, or an amount like 1,45,000
     else if (/^\d+$/.test(w)) push(w, { round: /\d{2,}00$/.test(w) });
+    else if (/^sa+t+h$/.test(w) && WITH.test(t.slice(Math.max(0, start - 12), start))) push('', { stop: true });
     else if (WORDS[w]) push(WORDS[w]);
+    else if (INSIDE[w] && out.at(-1)?.digits) push(INSIDE[w]);
     else if (TENS[w]) push(TENS[w], { word: true });
     else if (TEENS[w]) push(TEENS[w]);
     else if (TIMES[w]) push('', { times: TIMES[w] });

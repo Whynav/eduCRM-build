@@ -34,3 +34,14 @@ for (const [lang, t] of Object.entries({
   Gujarati: 'નવ આઠ સાત છ પાંચ ચાર ત્રણ બે એક શૂન્ય', Tamil: 'ஒன்பது எட்டு ஏழு ஆறு ஐந்து நான்கு மூன்று இரண்டு ஒன்று பூஜ்யம்', Telugu: 'తొమ్మిది ఎనిమిది ఏడు ఆరు ఐదు నాలుగు మూడు రెండు ఒకటి సున్నా',
   Kannada: 'ಒಂಬತ್ತು ಎಂಟು ಏಳು ಆರು ಐದು ನಾಲ್ಕು ಮೂರು ಎರಡು ಒಂದು ಸೊನ್ನೆ', Punjabi: 'ਨੌਂ ਅੱਠ ਸੱਤ ਛੇ ਪੰਜ ਚਾਰ ਤਿੰਨ ਦੋ ਇੱਕ ਸਿਫ਼ਰ',
 })) test(`hides a number in ${lang}`, () => assert.deepEqual(run(t), { out: '{{contact:1}}', f: [{ kind: 'phone', value: P }] }));
+
+// How people really type Hindi numbers in English letters. "sath" is both seven and "with", so the words around it decide.
+for (const [t, v] of [
+  ['nau aath sath che panch char teen do ek shunya', P], ['Papa ka number hai nau ath sath chhe panch chaar tin do ek zero', P],
+  ['nau aath saaat chay paaanch char teeen do ek shuniya', P], ['nou aath sat chha panj chaar teen doo aik zeero', P],
+  ['sath aath nau che panch char teen do ek zero', '+917896543210'], ['nauaathsathchepanchchaarteendoekzero', P],
+  ['now nau aath sath che panch char teen do ek zero', P], ['nau aath sath chai panch char teen do ek o', P],
+  ['mere sath nau aath saat che panch char teen do ek zero', P], ['papa ke saath 9 8 7 6 5 4 3 2 1 0 pe baat karo', P],
+] as const) test(`seals: ${t}`, () => { const r = run(t); assert.equal(r.f[0]?.value, v); assert.equal(r.f.length, 1); assert.doesNotMatch(r.out, /\b(shunya|zero|do ek)\b/); });
+for (const t of ['main apne dost ke sath aana chahta hu, 2 log', 'papa ke sath 5 baje aaunga', 'chai pe milte hai 4 baje, sath me 3 dost', 'das hazaar fees hai aur pachas hazaar hostel', 'mere sath do dost hai aur teen bhai', 'marks assi pachasi nabbe sattar aur saath', 'call me now, 5 ya 6 baje', 'bees tarikh ko chaubis saal ka ho jaunga', 'sat sri akal, BBA ki fees?'])
+  test(`leaves alone: ${t}`, () => assert.equal(run(t).out, t));

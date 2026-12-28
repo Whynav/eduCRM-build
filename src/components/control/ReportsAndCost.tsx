@@ -14,7 +14,7 @@ export type CounsellorReportRow = {
   enrolled: number;
   overdue: number;
 };
-export type CostMeterView = CostMeter & { hasSimulated?: boolean; gstRate?: number };
+export type CostMeterView = CostMeter & { hasSimulated?: boolean; onFreePlans?: boolean; gstRate?: number };
 
 export function ReportsAndCost({
   funnel,
@@ -35,19 +35,18 @@ export function ReportsAndCost({
           <div>
             <h2 className="text-[18px] leading-[28px] font-semibold">Cost this month</h2>
             <p className="text-[13px] text-[var(--muted)]">
-              {cost ? `${cost.seats} counsellors, including ${Math.round((cost.gstRate ?? 0.18) * 100)}% GST` : 'Loading cost data'}
-              {cost?.hasSimulated ? '. Test messages, real prices' : ''}{cost ? '. AI summaries are not counted here.' : ''}
+              {cost ? `Including ${Math.round((cost.gstRate ?? 0.18) * 100)}% GST` : 'Loading cost data'}{cost?.hasSimulated ? '. Demo messages, at real prices.' : cost ? '.' : ''}
             </p>
           </div>
           {cost && (
             <div>
               <div className="text-[30px] leading-[38px] tracking-[-0.75px] font-semibold tabular-nums">
-                {rupees(cost.perSeatAt50Inr)} <span className="text-[14px] font-normal tracking-normal text-[var(--muted)]">a seat in an office of 50</span>
+                ₹{Math.round(cost.softwareAt50Inr)} <span className="text-[14px] font-normal tracking-normal text-[var(--muted)]">a seat for the software, for 50 counsellors</span>
               </div>
               <div className="text-[13px] text-[var(--muted)] tabular-nums">
-                {rupees(cost.perSeatInr)} a seat for these {cost.seats}: {rupees(cost.softwareInr / cost.seats)} server, {rupees(cost.usageInr / cost.seats)} messages and calls
+                Messages and calls are pay-as-you-use: {rupees(cost.usageInr)} so far this month.
               </div>
-              <div className="text-[13px] text-[var(--muted)]">On a computer the college already owns, the server part is ₹0.</div>
+              <div className="text-[13px] text-[var(--muted)]">{cost.onFreePlans ? 'This demo runs on free plans, so today it costs ₹0.' : 'On a computer the college already owns, the server part is ₹0.'}</div>
             </div>
           )}
         </div>

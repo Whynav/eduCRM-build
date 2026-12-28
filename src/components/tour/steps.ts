@@ -69,7 +69,7 @@ export const controlSteps = (tried: boolean, act: { report: Run; check: Run }): 
     why: 'Nobody can quietly rewrite what happened.' },
   { at: '#devices', side: 'top', title: 'Only these computers, only this network', text: 'A computer needs its own key and the office network. The manager can remove one at any time.',
     why: 'A stolen password alone opens nothing.' },
-  { at: '#cost', side: 'top', title: 'What each person costs', text: 'Software, messages and calls, worked out from what was used, for this office and for one of 50. On a computer the college already owns, the software part is ₹0.',
+  { at: '#cost', side: 'top', title: 'What each person costs', text: 'The software price for a college of 50, and every message and call with its cost. This demo itself runs on free plans, so today it costs ₹0.',
     why: 'A college can check the price for itself.' },
   { at: '#erasure', side: 'top', title: 'A student can ask to be deleted', text: 'Staff stop seeing them at once. After the year the law asks for, their contacts, their messages and the key that opened them are destroyed.',
     why: 'Hiding someone is not deleting them. Here the data is really gone.' },
