@@ -47,7 +47,7 @@ const md = `# Cost per counsellor seat per month
 - **${inr(ex.softwareGst)} a seat** for the software, in a college of 50 counsellors.
 - **Calls and messages are pay-as-you-use,** about ${inr(ex.totalGst - ex.softwareGst)} a seat if they are used every day. With them, the total is ${inr(ex.totalGst)}.
 
-GST of 18% is included everywhere.
+GST of 18% is included in these three prices.
 
 | Per seat a month | Version 1: what we use today | Version 2: a college using it every day |
 |---|---|---|
